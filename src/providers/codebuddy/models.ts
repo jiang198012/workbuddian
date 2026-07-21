@@ -1,6 +1,6 @@
-import { spawn, type SpawnOptions } from 'child_process';
+import { type ChildProcess, type SpawnOptions } from 'child_process';
 import { FALLBACK_MODEL_OPTIONS } from '../../shared/cliOptions';
-import { findNodeExecutable, isBareFallback, isWindowsWrapper, needsWindowsShell } from '../../utils/cliPath';
+import { spawnCli, needsWindowsShell } from '../../utils/cliPath';
 
 export interface ModelListResult {
     models: string[];
@@ -16,7 +16,7 @@ export function parseModelList(helpText: string): string[] {
         .filter(s => s && s !== 'auto');
 }
 
-export async function fetchModels(scriptPath: string, timeoutMs = 10_000): Promise<ModelListResult> {
+export async function fetchModels(scriptPath: string, nodePath?: string, timeoutMs = 10_000): Promise<ModelListResult> {
     const fallback: ModelListResult = {
         models: Object.keys(FALLBACK_MODEL_OPTIONS),
         source: 'fallback',
@@ -28,13 +28,7 @@ export async function fetchModels(scriptPath: string, timeoutMs = 10_000): Promi
             procOptions.shell = true;
         }
 
-        let proc: ReturnType<typeof spawn>;
-        if (isWindowsWrapper(scriptPath) || isBareFallback(scriptPath)) {
-            proc = spawn(scriptPath, ['--help'], procOptions);
-        } else {
-            const nodeBin = findNodeExecutable() || 'node';
-            proc = spawn(nodeBin, [scriptPath, '--help'], procOptions);
-        }
+        const proc: ChildProcess = spawnCli(scriptPath, ['--help'], procOptions, nodePath);
 
         let stdout = '';
         let stderr = '';

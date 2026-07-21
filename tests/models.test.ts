@@ -144,12 +144,31 @@ describe('fetchModels', () => {
         const { proc, emit } = createFakeProc();
         mockedSpawn.mockReturnValue(proc as any);
 
-        const promise = fetchModels('codebuddy', 50);
+        const promise = fetchModels('codebuddy', undefined, 50);
         // intentionally never emit 'close'
 
         const result = await promise;
         expect(result.source).toBe('fallback');
         expect(result.models).toEqual(Object.keys(FALLBACK_MODEL_OPTIONS));
         expect(proc.kill).toHaveBeenCalled();
+    });
+
+    it('uses custom node path when spawning a plain script', async () => {
+        const { proc, emit } = createFakeProc();
+        mockedSpawn.mockReturnValue(proc as any);
+
+        const help = '--model <model> ... Currently supported: (auto, hy3)';
+        const promise = fetchModels('/path/to/codebuddy', '/custom/node/bin/node');
+
+        emit('stdout', 'data', Buffer.from(help));
+        emit('', 'close', 0, null);
+
+        const result = await promise;
+        expect(result.source).toBe('cli');
+        expect(result.models).toEqual(['hy3']);
+        expect(mockedSpawn).toHaveBeenCalledTimes(1);
+        const [command, args] = mockedSpawn.mock.calls[0];
+        expect(command).toBe('/custom/node/bin/node');
+        expect(args).toEqual(['/path/to/codebuddy', '--help']);
     });
 });

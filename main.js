@@ -39,9 +39,6 @@ __export(main_exports, {
 module.exports = __toCommonJS(main_exports);
 var import_obsidian8 = require("obsidian");
 
-// src/providers/codebuddy/index.ts
-var import_child_process = require("child_process");
-
 // src/shared/cliOptions.ts
 var FALLBACK_MODEL_OPTIONS = {
   hy3: "hy3",
@@ -151,6 +148,7 @@ function exportSettings(settings) {
 // src/utils/cliPath.ts
 var path = __toESM(require("path"));
 var fs = __toESM(require("fs"));
+var import_child_process = require("child_process");
 var NODE_EXECUTABLE = process.platform === "win32" ? "node.exe" : "node";
 function findNodeExecutable() {
   const home = process.env.HOME || process.env.USERPROFILE || "";
@@ -310,6 +308,13 @@ function isBareFallback(scriptPath) {
 }
 function needsWindowsShell(scriptPath) {
   return process.platform === "win32" && (scriptPath.endsWith(".cmd") || scriptPath.endsWith(".bat"));
+}
+function spawnCli(scriptPath, args, options, nodeBin) {
+  if (isWindowsWrapper(scriptPath) || isBareFallback(scriptPath)) {
+    return (0, import_child_process.spawn)(scriptPath, args, options);
+  }
+  const node = nodeBin || findNodeExecutable() || "node";
+  return (0, import_child_process.spawn)(node, [scriptPath, ...args], options);
 }
 
 // src/providers/codebuddy/index.ts
@@ -480,13 +485,7 @@ var CodebuddyProvider = class {
     if (needsWindowsShell(scriptPath)) {
       procOptions.shell = true;
     }
-    let proc;
-    if (isWindowsWrapper(scriptPath) || isBareFallback(scriptPath)) {
-      proc = (0, import_child_process.spawn)(scriptPath, cliArgs, procOptions);
-    } else {
-      const nodeBin = this.nodePathOverride || findNodeExecutable() || "node";
-      proc = (0, import_child_process.spawn)(nodeBin, [scriptPath, ...cliArgs], procOptions);
-    }
+    const proc = spawnCli(scriptPath, cliArgs, procOptions, this.nodePathOverride);
     this.activeProc = proc;
     let buffer2 = "";
     let errOut = "";
@@ -586,14 +585,13 @@ var CodebuddyProvider = class {
 };
 
 // src/providers/codebuddy/models.ts
-var import_child_process2 = require("child_process");
 function parseModelList(helpText) {
   const match = helpText.match(/--model\s+<model>[^\n]*Currently supported:\s*\(([^)]+)\)/i);
   if (!match)
     return [];
   return match[1].split(",").map((s) => s.trim()).filter((s) => s && s !== "auto");
 }
-async function fetchModels(scriptPath, timeoutMs = 1e4) {
+async function fetchModels(scriptPath, nodePath, timeoutMs = 1e4) {
   const fallback = {
     models: Object.keys(FALLBACK_MODEL_OPTIONS),
     source: "fallback"
@@ -604,13 +602,7 @@ async function fetchModels(scriptPath, timeoutMs = 1e4) {
     if (needsWindowsShell(scriptPath)) {
       procOptions.shell = true;
     }
-    let proc;
-    if (isWindowsWrapper(scriptPath) || isBareFallback(scriptPath)) {
-      proc = (0, import_child_process2.spawn)(scriptPath, ["--help"], procOptions);
-    } else {
-      const nodeBin = findNodeExecutable() || "node";
-      proc = (0, import_child_process2.spawn)(nodeBin, [scriptPath, "--help"], procOptions);
-    }
+    const proc = spawnCli(scriptPath, ["--help"], procOptions, nodePath);
     let stdout = "";
     let stderr = "";
     (_a = proc.stdout) == null ? void 0 : _a.on("data", (d) => {
@@ -2362,7 +2354,7 @@ var WorkbuddianPlugin = class extends import_obsidian8.Plugin {
   }
   async refreshAvailableModels() {
     try {
-      const result = await fetchModels(this.api.getScriptPath());
+      const result = await fetchModels(this.api.getScriptPath(), this.settings.nodePath);
       if (result.source === "cli") {
         this.api.setAvailableModels(result.models);
       }

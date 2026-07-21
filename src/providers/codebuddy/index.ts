@@ -1,7 +1,7 @@
-import { spawn, type SpawnOptions } from 'child_process';
+import { type ChildProcess, type SpawnOptions } from 'child_process';
 import { getErrorMessage, getNumber, getString, isObject, type UsageInfo } from '../../types';
 import { FALLBACK_MODEL_OPTIONS, type PermissionMode } from '../../shared/cliOptions';
-import { findNodeExecutable, resolveCodebuddyPath, isWindowsWrapper, isBareFallback, needsWindowsShell } from '../../utils/cliPath';
+import { resolveCodebuddyPath, spawnCli, isWindowsWrapper, isBareFallback, needsWindowsShell } from '../../utils/cliPath';
 
 export { isWindowsWrapper, isBareFallback, needsWindowsShell } from '../../utils/cliPath';
 
@@ -162,7 +162,7 @@ export function parseStreamLine(line: string): StreamChunk | null {
 export class CodebuddyProvider {
     private timeout: number;
     private scriptPath: string;
-    private activeProc: ReturnType<typeof spawn> | null = null;
+    private activeProc: ChildProcess | null = null;
     private nodePathOverride: string = '';
     private model: string = 'auto';
     private permissionMode: PermissionMode = 'default';
@@ -231,17 +231,8 @@ export class CodebuddyProvider {
             procOptions.shell = true;
         }
 
-        // 根据实际路径类型选择启动方式：
-        // - .cmd/.exe/.bat → 直接 spawn（Windows 可执行/包装脚本）
-        // - 兜底 'codebuddy' → 直接 spawn（让 OS 在 PATH 中查找）
-        // - 纯脚本文件（无扩展名或 .js）→ spawn via node
-        let proc: ReturnType<typeof spawn>;
-        if (isWindowsWrapper(scriptPath) || isBareFallback(scriptPath)) {
-            proc = spawn(scriptPath, cliArgs, procOptions);
-        } else {
-            const nodeBin = this.nodePathOverride || findNodeExecutable() || 'node';
-            proc = spawn(nodeBin, [scriptPath, ...cliArgs], procOptions);
-        }
+        // 根据实际路径类型选择启动方式（包装器 / 裸命令 / 纯脚本 via node）
+        const proc = spawnCli(scriptPath, cliArgs, procOptions, this.nodePathOverride);
         this.activeProc = proc;
 
         let buffer = '';

@@ -111,7 +111,7 @@ export default class WorkbuddianPlugin extends Plugin {
 
     private async refreshAvailableModels(): Promise<void> {
         try {
-            const result = await fetchModels(this.api.getScriptPath());
+            const result = await fetchModels(this.api.getScriptPath(), this.settings.nodePath);
             if (result.source === 'cli') {
                 this.api.setAvailableModels(result.models);
             }
