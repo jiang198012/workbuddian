@@ -78,6 +78,27 @@ describe('ConversationManager', () => {
         await new Promise(r => setTimeout(r, 0));
     });
 
+    it('stores attachments when provided', () => {
+        const conv = manager.createConversation();
+        const msg = manager.addMessage(conv.id, 'user', 'hello', ['doc.pdf', 'img.png']);
+        expect(msg).not.toBeNull();
+        expect(msg!.attachments).toEqual(['doc.pdf', 'img.png']);
+    });
+
+    it('does not include attachments field when none provided', () => {
+        const conv = manager.createConversation();
+        const msg = manager.addMessage(conv.id, 'user', 'hello');
+        expect(msg).not.toBeNull();
+        expect(msg!.attachments).toBeUndefined();
+    });
+
+    it('does not include attachments field when empty array provided', () => {
+        const conv = manager.createConversation();
+        const msg = manager.addMessage(conv.id, 'user', 'hello', []);
+        expect(msg).not.toBeNull();
+        expect(msg!.attachments).toBeUndefined();
+    });
+
     it('updates an existing message', () => {
         const conv = manager.createConversation();
         const msg = manager.addMessage(conv.id, 'assistant', 'initial');
@@ -181,19 +202,5 @@ describe('ConversationManager', () => {
         manager.addMessage(conv.id, 'assistant', 'a');
         manager.addMessage(conv.id, 'user', 'b');
         expect(manager.deleteLastExchange(conv.id)).toBeNull();
-    });
-
-    it('stores attachments when provided', () => {
-        const conv = manager.createConversation();
-        const msg = manager.addMessage(conv.id, 'user', 'hello', ['doc.pdf', 'img.png']);
-        expect(msg).not.toBeNull();
-        expect(msg!.attachments).toEqual(['doc.pdf', 'img.png']);
-    });
-
-    it('does not include attachments field when none provided', () => {
-        const conv = manager.createConversation();
-        const msg = manager.addMessage(conv.id, 'user', 'hello');
-        expect(msg).not.toBeNull();
-        expect(msg!.attachments).toBeUndefined();
     });
 });
