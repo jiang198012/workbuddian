@@ -488,16 +488,16 @@ var CodebuddyProvider = class {
       proc = (0, import_child_process.spawn)(nodeBin, [scriptPath, ...cliArgs], procOptions);
     }
     this.activeProc = proc;
-    let buffer = "";
+    let buffer2 = "";
     let errOut = "";
     let hasOutput = false;
     const chunkQueue = [];
     let resolveQueue = null;
     let closed = false;
     proc.stdout.on("data", (d) => {
-      buffer += d.toString();
-      const lines = buffer.split("\n");
-      buffer = lines.pop() || "";
+      buffer2 += d.toString();
+      const lines = buffer2.split("\n");
+      buffer2 = lines.pop() || "";
       for (const line of lines) {
         const chunk = parseStreamLine(line);
         if (chunk) {
@@ -560,8 +560,8 @@ var CodebuddyProvider = class {
         }
       }
       if (closed) {
-        if (buffer.trim()) {
-          const chunk = parseStreamLine(buffer);
+        if (buffer2.trim()) {
+          const chunk = parseStreamLine(buffer2);
           if (chunk)
             yield chunk;
         }
@@ -584,6 +584,65 @@ var CodebuddyProvider = class {
     }
   }
 };
+
+// src/providers/codebuddy/models.ts
+var import_child_process2 = require("child_process");
+function parseModelList(helpText) {
+  const match = helpText.match(/--model\s+<model>[^\n]*Currently supported:\s*\(([^)]+)\)/i);
+  if (!match)
+    return [];
+  return match[1].split(",").map((s) => s.trim()).filter((s) => s && s !== "auto");
+}
+async function fetchModels(scriptPath, timeoutMs = 1e4) {
+  const fallback = {
+    models: Object.keys(FALLBACK_MODEL_OPTIONS),
+    source: "fallback"
+  };
+  return new Promise((resolve) => {
+    var _a, _b;
+    const procOptions = { stdio: ["ignore", "pipe", "pipe"] };
+    if (needsWindowsShell(scriptPath)) {
+      procOptions.shell = true;
+    }
+    let proc;
+    if (isWindowsWrapper(scriptPath) || isBareFallback(scriptPath)) {
+      proc = (0, import_child_process2.spawn)(scriptPath, ["--help"], procOptions);
+    } else {
+      const nodeBin = findNodeExecutable() || "node";
+      proc = (0, import_child_process2.spawn)(nodeBin, [scriptPath, "--help"], procOptions);
+    }
+    let stdout = "";
+    let stderr = "";
+    (_a = proc.stdout) == null ? void 0 : _a.on("data", (d) => {
+      stdout += d.toString();
+    });
+    (_b = proc.stderr) == null ? void 0 : _b.on("data", (d) => {
+      stderr += d.toString();
+    });
+    const timer = setTimeout(() => {
+      proc.kill();
+      resolve(fallback);
+    }, timeoutMs);
+    proc.on("error", () => {
+      clearTimeout(timer);
+      resolve(fallback);
+    });
+    proc.on("close", (code) => {
+      clearTimeout(timer);
+      if (code !== 0) {
+        resolve(fallback);
+        return;
+      }
+      const text = stdout || stderr;
+      const models = parseModelList(text);
+      if (models.length === 0) {
+        resolve(fallback);
+      } else {
+        resolve({ models, source: "cli" });
+      }
+    });
+  });
+}
 
 // src/features/chat/view.ts
 var import_obsidian5 = require("obsidian");
@@ -2197,6 +2256,33 @@ function runInlineEdit(app, api, editor, vaultPath) {
   }).open();
 }
 
+// src/shared/logBuffer.ts
+var MAX_ENTRIES = 300;
+var buffer = [];
+function stamp() {
+  const d = new Date();
+  const p = (n) => String(n).padStart(2, "0");
+  return `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+}
+function safeStringify(v) {
+  if (typeof v === "string")
+    return v;
+  try {
+    return JSON.stringify(v);
+  } catch (e) {
+    return String(v);
+  }
+}
+function push(line) {
+  buffer.push(line);
+  if (buffer.length > MAX_ENTRIES)
+    buffer.splice(0, buffer.length - MAX_ENTRIES);
+}
+function bbError(...args) {
+  push(`[${stamp()}] ERR ${args.map(safeStringify).join(" ")}`);
+  console.error(...args);
+}
+
 // src/main.ts
 var WorkbuddianPlugin = class extends import_obsidian8.Plugin {
   constructor() {
@@ -2211,6 +2297,7 @@ var WorkbuddianPlugin = class extends import_obsidian8.Plugin {
       applyPrimaryColor(this.settings.primaryColor);
       this.api = new CodebuddyProvider();
       this.applySettingsToApi();
+      void this.refreshAvailableModels();
       this.manager = new ConversationManager();
       this.manager.setPersistCallback(async (conversations) => {
         const data = normalizePersistedData(await this.loadData());
@@ -2272,6 +2359,16 @@ var WorkbuddianPlugin = class extends import_obsidian8.Plugin {
     this.api.setNodePath(this.settings.nodePath);
     this.api.setModel(this.settings.model);
     this.api.setPermissionMode(this.settings.permissionMode);
+  }
+  async refreshAvailableModels() {
+    try {
+      const result = await fetchModels(this.api.getScriptPath());
+      if (result.source === "cli") {
+        this.api.setAvailableModels(result.models);
+      }
+    } catch (e) {
+      bbError("[WB] \u62C9\u53D6\u6A21\u578B\u5217\u8868\u5931\u8D25:", e);
+    }
   }
   async activateView() {
     try {
