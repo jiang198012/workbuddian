@@ -1909,7 +1909,7 @@ var ConversationManager = class {
     });
   }
   /** 添加消息到当前活跃对话 */
-  addMessage(convId, role, content) {
+  addMessage(convId, role, content, attachments) {
     const conv = this.conversations.get(convId);
     if (!conv)
       return null;
@@ -1919,6 +1919,9 @@ var ConversationManager = class {
       content,
       timestamp: Date.now()
     };
+    if (attachments && attachments.length > 0) {
+      msg.attachments = attachments;
+    }
     conv.messages.push(msg);
     conv.updatedAt = Date.now();
     if (conv.title === "\u65B0\u5BF9\u8BDD" && role === "user" && content.trim()) {
