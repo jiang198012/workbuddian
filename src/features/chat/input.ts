@@ -9,7 +9,7 @@ import { parseSlashCommand, extractSlashQuery, filterSlashCommands, commandNameF
 import { fileBasename, buildAttachmentBlock } from '../../shared/attachments';
 import { buildSelectionBlock } from '../../shared/selection';
 import { pickFinalContent } from '../../shared/responseFinalize';
-import { FALLBACK_MODEL_OPTIONS, PERMISSION_MODE_CHOICES, type PermissionMode } from '../../shared/cliOptions';
+import { PERMISSION_MODE_CHOICES, type PermissionMode } from '../../shared/cliOptions';
 import { t } from '../../i18n';
 
 export function adjustTextareaHeight(view: WorkbuddianChatView) {
@@ -185,7 +185,8 @@ export function openPermissionMenu(view: WorkbuddianChatView, btn: HTMLElement, 
 /** 弹出模型选择菜单（供悬停/点击触发），选中后写设置 + 灌 CLI + 更新按钮文字 + 持久化 */
 export function openModelMenu(view: WorkbuddianChatView, btn: HTMLElement) {
     const menu = new Menu();
-    for (const id of ['auto', ...Object.keys(FALLBACK_MODEL_OPTIONS)]) {
+    const models = view.api.getAvailableModels();
+    for (const id of ['auto', ...models]) {
         menu.addItem(item => item
             .setTitle(id)
             .setChecked(view.settings.model === id)

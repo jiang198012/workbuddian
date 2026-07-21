@@ -1036,7 +1036,8 @@ function openPermissionMenu(view, btn, evt) {
 }
 function openModelMenu(view, btn) {
   const menu = new import_obsidian2.Menu();
-  for (const id of ["auto", ...Object.keys(FALLBACK_MODEL_OPTIONS)]) {
+  const models = view.api.getAvailableModels();
+  for (const id of ["auto", ...models]) {
     menu.addItem((item) => item.setTitle(id).setChecked(view.settings.model === id).onClick(async () => {
       view.settings.model = id;
       view.api.setModel(id);
