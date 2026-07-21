@@ -141,7 +141,7 @@ describe('fetchModels', () => {
     });
 
     it('resolves to fallback when the process hangs', async () => {
-        const { proc, emit } = createFakeProc();
+        const { proc } = createFakeProc();
         mockedSpawn.mockReturnValue(proc as any);
 
         const promise = fetchModels('codebuddy', undefined, 50);

@@ -1,5 +1,5 @@
 import { type ChildProcess, type SpawnOptions } from 'child_process';
-import { getErrorMessage, getNumber, getString, isObject, type UsageInfo } from '../../types';
+import { getNumber, getString, isObject, type UsageInfo } from '../../types';
 import { FALLBACK_MODEL_OPTIONS, type PermissionMode } from '../../shared/cliOptions';
 import { resolveCodebuddyPath, spawnCli, isWindowsWrapper, isBareFallback, needsWindowsShell } from '../../utils/cliPath';
 
