@@ -1,7 +1,12 @@
-import { spawn } from 'child_process';
-import { fetchModels, parseModelList } from '../src/providers/codebuddy/models';
+import { parseModelList, fetchModels } from '../src/providers/codebuddy/models';
+import { FALLBACK_MODEL_OPTIONS } from '../src/shared/cliOptions';
 
-jest.mock('child_process');
+jest.mock('child_process', () => ({
+    spawn: jest.fn(),
+}));
+
+import { spawn } from 'child_process';
+
 const mockedSpawn = spawn as jest.MockedFunction<typeof spawn>;
 
 function createFakeProc() {
@@ -33,22 +38,34 @@ function createFakeProc() {
 }
 
 describe('parseModelList', () => {
+    it('parses model list from --help output', () => {
+        const help = `
+--model <model>                                  Model for the current session. Please provide the model ID. Currently supported: (auto, hy3, glm-5.2, glm-5.1, glm-5v-turbo, minimax-m3, kimi-k2.7, kimi-k2.6, deepseek-v4-flash, deepseek-v4-pro)
+        `;
+        expect(parseModelList(help)).toEqual([
+            'hy3',
+            'glm-5.2',
+            'glm-5.1',
+            'glm-5v-turbo',
+            'minimax-m3',
+            'kimi-k2.7',
+            'kimi-k2.6',
+            'deepseek-v4-flash',
+            'deepseek-v4-pro',
+        ]);
+    });
+
+    it('returns empty array when --model line is missing', () => {
+        expect(parseModelList('some other help text')).toEqual([]);
+    });
+
+    it('excludes auto from the list', () => {
+        const help = '--model <model> Currently supported: (auto, hy3)';
+        expect(parseModelList(help)).toEqual(['hy3']);
+    });
+
     it('returns an empty array for empty help text', () => {
         expect(parseModelList('')).toEqual([]);
-    });
-
-    it('returns an empty array when no --model line is present', () => {
-        expect(parseModelList('Some unrelated help text\n')).toEqual([]);
-    });
-
-    it('parses comma-separated models from the --model help line', () => {
-        const help = '      --model <model>  Model to use. Currently supported: (auto, hy3, glm-5.2, deepseek-v4-pro)\n';
-        expect(parseModelList(help)).toEqual(['hy3', 'glm-5.2', 'deepseek-v4-pro']);
-    });
-
-    it('filters out the auto placeholder', () => {
-        const help = '--model <model> Currently supported: (auto, kimi-k2.7)\n';
-        expect(parseModelList(help)).toEqual(['kimi-k2.7']);
     });
 
     it('trims whitespace around model names', () => {
@@ -71,43 +88,68 @@ describe('fetchModels', () => {
         mockedSpawn.mockClear();
     });
 
-    it('resolves with CLI models when the process exits quickly', async () => {
+    it('returns CLI models when --help succeeds', async () => {
         const { proc, emit } = createFakeProc();
         mockedSpawn.mockReturnValue(proc as any);
 
-        const help = '--model <model> Currently supported: (auto, hy3, glm-5.2)';
-        const promise = fetchModels('/fake/codebuddy', 50);
+        const help = '--model <model> ... Currently supported: (auto, hy3)';
+        const promise = fetchModels('codebuddy');
 
         emit('stdout', 'data', Buffer.from(help));
         emit('', 'close', 0, null);
 
-        await expect(promise).resolves.toEqual({
-            models: ['hy3', 'glm-5.2'],
-            source: 'cli',
-        });
+        const result = await promise;
+        expect(result.source).toBe('cli');
+        expect(result.models).toEqual(['hy3']);
+    });
+
+    it('returns fallback models when CLI exits with non-zero', async () => {
+        const { proc, emit } = createFakeProc();
+        mockedSpawn.mockReturnValue(proc as any);
+
+        const promise = fetchModels('codebuddy');
+        emit('', 'close', 1, null);
+
+        const result = await promise;
+        expect(result.source).toBe('fallback');
+        expect(result.models).toEqual(Object.keys(FALLBACK_MODEL_OPTIONS));
+    });
+
+    it('returns fallback models when --help output has no model line', async () => {
+        const { proc, emit } = createFakeProc();
+        mockedSpawn.mockReturnValue(proc as any);
+
+        const promise = fetchModels('codebuddy');
+        emit('stdout', 'data', Buffer.from('some other help'));
+        emit('', 'close', 0, null);
+
+        const result = await promise;
+        expect(result.source).toBe('fallback');
+        expect(result.models).toEqual(Object.keys(FALLBACK_MODEL_OPTIONS));
+    });
+
+    it('returns fallback models on spawn error', async () => {
+        const { proc, emit } = createFakeProc();
+        mockedSpawn.mockReturnValue(proc as any);
+
+        const promise = fetchModels('codebuddy');
+        emit('', 'error', new Error('ENOENT'));
+
+        const result = await promise;
+        expect(result.source).toBe('fallback');
+        expect(result.models).toEqual(Object.keys(FALLBACK_MODEL_OPTIONS));
     });
 
     it('resolves to fallback when the process hangs', async () => {
         const { proc, emit } = createFakeProc();
         mockedSpawn.mockReturnValue(proc as any);
 
-        const promise = fetchModels('/fake/codebuddy', 50);
+        const promise = fetchModels('codebuddy', 50);
         // intentionally never emit 'close'
 
         const result = await promise;
         expect(result.source).toBe('fallback');
-        expect(result.models.length).toBeGreaterThan(0);
+        expect(result.models).toEqual(Object.keys(FALLBACK_MODEL_OPTIONS));
         expect(proc.kill).toHaveBeenCalled();
-    });
-
-    it('resolves to fallback on non-zero exit code', async () => {
-        const { proc, emit } = createFakeProc();
-        mockedSpawn.mockReturnValue(proc as any);
-
-        const promise = fetchModels('/fake/codebuddy', 50);
-        emit('', 'close', 1, null);
-
-        const result = await promise;
-        expect(result.source).toBe('fallback');
     });
 });
