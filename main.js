@@ -1414,6 +1414,14 @@ async function renderMessage(view, msg) {
   } else if (msg.role === "assistant") {
     await renderMarkdownContent(view, bubble, msg.content);
   } else {
+    if (msg.attachments && msg.attachments.length > 0) {
+      const attachmentsRow = bubble.createDiv({ cls: "workbuddian-message-attachments" });
+      for (const name of msg.attachments) {
+        const chip = attachmentsRow.createDiv({ cls: "workbuddian-attachment-chip" });
+        (0, import_obsidian3.setIcon)(chip.createSpan({ cls: "workbuddian-attachment-chip-icon" }), "paperclip");
+        chip.createSpan({ cls: "workbuddian-attachment-chip-name", text: name });
+      }
+    }
     bubble.createSpan({ text: msg.content });
   }
   return row;
