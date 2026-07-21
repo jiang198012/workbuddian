@@ -1209,7 +1209,8 @@ async function sendText(view, text) {
     conv.sessionId = view.api.generateId();
   }
   const convId = conv.id;
-  view.manager.addMessage(convId, "user", text);
+  const attachmentNames = view.attachments.map(fileBasename);
+  view.manager.addMessage(convId, "user", text, attachmentNames);
   await renderMessages(view);
   const aiMsg = view.manager.addMessage(convId, "assistant", "");
   if (!aiMsg)
