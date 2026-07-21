@@ -16,7 +16,7 @@ export function parseModelList(helpText: string): string[] {
         .filter(s => s && s !== 'auto');
 }
 
-export async function fetchModels(scriptPath: string): Promise<ModelListResult> {
+export async function fetchModels(scriptPath: string, timeoutMs = 10_000): Promise<ModelListResult> {
     const fallback: ModelListResult = {
         models: Object.keys(FALLBACK_MODEL_OPTIONS),
         source: 'fallback',
@@ -42,9 +42,18 @@ export async function fetchModels(scriptPath: string): Promise<ModelListResult> 
         proc.stdout?.on('data', (d: Buffer) => { stdout += d.toString(); });
         proc.stderr?.on('data', (d: Buffer) => { stderr += d.toString(); });
 
-        proc.on('error', () => resolve(fallback));
+        const timer = setTimeout(() => {
+            proc.kill();
+            resolve(fallback);
+        }, timeoutMs);
+
+        proc.on('error', () => {
+            clearTimeout(timer);
+            resolve(fallback);
+        });
 
         proc.on('close', (code) => {
+            clearTimeout(timer);
             if (code !== 0) {
                 resolve(fallback);
                 return;
