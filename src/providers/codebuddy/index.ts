@@ -1,9 +1,9 @@
 import { spawn, type SpawnOptions } from 'child_process';
-import * as path from 'path';
-import * as fs from 'fs';
 import { getErrorMessage, getNumber, getString, isObject, type UsageInfo } from '../../types';
 import { type PermissionMode } from '../../shared/cliOptions';
-import { findNodeExecutable, resolveCodebuddyPath } from '../../utils/cliPath';
+import { findNodeExecutable, resolveCodebuddyPath, isWindowsWrapper, isBareFallback, needsWindowsShell } from '../../utils/cliPath';
+
+export { isWindowsWrapper, isBareFallback, needsWindowsShell } from '../../utils/cliPath';
 
 const TIMEOUT = 300_000; // 5 分钟
 
@@ -158,19 +158,6 @@ export function parseStreamLine(line: string): StreamChunk | null {
 }
 
 // ===== 判断是否需要 node 来执行 =====
-
-export function isWindowsWrapper(scriptPath: string): boolean {
-    return scriptPath.endsWith('.cmd') || scriptPath.endsWith('.exe') || scriptPath.endsWith('.bat');
-}
-
-export function isBareFallback(scriptPath: string): boolean {
-    // 兜底值 'codebuddy' 不是真实文件路径，让 OS 在 PATH 里找
-    return scriptPath === 'codebuddy' || !path.isAbsolute(scriptPath);
-}
-
-export function needsWindowsShell(scriptPath: string): boolean {
-    return process.platform === 'win32' && (scriptPath.endsWith('.cmd') || scriptPath.endsWith('.bat'));
-}
 
 export class CodebuddyProvider {
     private timeout: number;

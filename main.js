@@ -41,10 +41,9 @@ var import_obsidian8 = require("obsidian");
 
 // src/providers/codebuddy/index.ts
 var import_child_process = require("child_process");
-var path2 = __toESM(require("path"));
 
 // src/shared/cliOptions.ts
-var MODEL_OPTIONS = {
+var FALLBACK_MODEL_OPTIONS = {
   hy3: "hy3",
   "glm-5.2": "glm-5.2",
   "glm-5.1": "glm-5.1",
@@ -303,6 +302,15 @@ function resolveCodebuddyPath(customPath) {
   }
   return "codebuddy";
 }
+function isWindowsWrapper(scriptPath) {
+  return scriptPath.endsWith(".cmd") || scriptPath.endsWith(".exe") || scriptPath.endsWith(".bat");
+}
+function isBareFallback(scriptPath) {
+  return scriptPath === "codebuddy" || !path.isAbsolute(scriptPath);
+}
+function needsWindowsShell(scriptPath) {
+  return process.platform === "win32" && (scriptPath.endsWith(".cmd") || scriptPath.endsWith(".bat"));
+}
 
 // src/providers/codebuddy/index.ts
 var TIMEOUT = 3e5;
@@ -416,15 +424,6 @@ function parseStreamLine(line) {
   } catch (e) {
     return { type: "text", content: line };
   }
-}
-function isWindowsWrapper(scriptPath) {
-  return scriptPath.endsWith(".cmd") || scriptPath.endsWith(".exe") || scriptPath.endsWith(".bat");
-}
-function isBareFallback(scriptPath) {
-  return scriptPath === "codebuddy" || !path2.isAbsolute(scriptPath);
-}
-function needsWindowsShell(scriptPath) {
-  return process.platform === "win32" && (scriptPath.endsWith(".cmd") || scriptPath.endsWith(".bat"));
 }
 var CodebuddyProvider = class {
   constructor(timeout = TIMEOUT) {
@@ -951,9 +950,9 @@ function renderAttachmentChips(view) {
     return;
   }
   view.attachChipsEl.removeClass("workbuddian-hidden");
-  view.attachments.forEach((path3, idx) => {
+  view.attachments.forEach((path2, idx) => {
     const chip = view.attachChipsEl.createDiv({ cls: "workbuddian-ref-chip" });
-    chip.createSpan({ cls: "workbuddian-ref-chip-name", text: fileBasename(path3), attr: { title: path3 } });
+    chip.createSpan({ cls: "workbuddian-ref-chip-name", text: fileBasename(path2), attr: { title: path2 } });
     const close = chip.createSpan({ cls: "workbuddian-ref-chip-close", attr: { "aria-label": t("input.removeReference"), role: "button", tabindex: "0" } });
     (0, import_obsidian2.setIcon)(close, "x");
     close.onclick = () => {
@@ -1027,7 +1026,7 @@ function openPermissionMenu(view, btn, evt) {
 }
 function openModelMenu(view, btn) {
   const menu = new import_obsidian2.Menu();
-  for (const id of ["auto", ...Object.keys(MODEL_OPTIONS)]) {
+  for (const id of ["auto", ...Object.keys(FALLBACK_MODEL_OPTIONS)]) {
     menu.addItem((item) => item.setTitle(id).setChecked(view.settings.model === id).onClick(async () => {
       view.settings.model = id;
       view.api.setModel(id);

@@ -1,5 +1,5 @@
 /** CodeBuddy CLI 可选模型白名单（与 `codebuddy --help` 的 --model 候选一致） */
-export const MODEL_OPTIONS: Record<string, string> = {
+export const FALLBACK_MODEL_OPTIONS: Record<string, string> = {
     hy3: 'hy3',
     'glm-5.2': 'glm-5.2',
     'glm-5.1': 'glm-5.1',

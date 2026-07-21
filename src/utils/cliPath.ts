@@ -167,3 +167,18 @@ export function resolveCodebuddyPath(customPath: string): string {
 
     return 'codebuddy';
 }
+
+// ===== 跨平台 spawn 策略辅助函数 =====
+
+export function isWindowsWrapper(scriptPath: string): boolean {
+    return scriptPath.endsWith('.cmd') || scriptPath.endsWith('.exe') || scriptPath.endsWith('.bat');
+}
+
+export function isBareFallback(scriptPath: string): boolean {
+    // 兜底值 'codebuddy' 不是真实文件路径，让 OS 在 PATH 里找
+    return scriptPath === 'codebuddy' || !path.isAbsolute(scriptPath);
+}
+
+export function needsWindowsShell(scriptPath: string): boolean {
+    return process.platform === 'win32' && (scriptPath.endsWith('.cmd') || scriptPath.endsWith('.bat'));
+}
