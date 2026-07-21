@@ -1,6 +1,6 @@
 import { spawn, type SpawnOptions } from 'child_process';
 import { getErrorMessage, getNumber, getString, isObject, type UsageInfo } from '../../types';
-import { type PermissionMode } from '../../shared/cliOptions';
+import { FALLBACK_MODEL_OPTIONS, type PermissionMode } from '../../shared/cliOptions';
 import { findNodeExecutable, resolveCodebuddyPath, isWindowsWrapper, isBareFallback, needsWindowsShell } from '../../utils/cliPath';
 
 export { isWindowsWrapper, isBareFallback, needsWindowsShell } from '../../utils/cliPath';
@@ -166,6 +166,7 @@ export class CodebuddyProvider {
     private nodePathOverride: string = '';
     private model: string = 'auto';
     private permissionMode: PermissionMode = 'default';
+    private availableModels: string[] = Object.keys(FALLBACK_MODEL_OPTIONS);
 
     constructor(timeout: number = TIMEOUT) {
         this.timeout = timeout;
@@ -190,6 +191,18 @@ export class CodebuddyProvider {
 
     setPermissionMode(mode: PermissionMode): void {
         this.permissionMode = mode;
+    }
+
+    setAvailableModels(models: string[]): void {
+        this.availableModels = models;
+    }
+
+    getAvailableModels(): string[] {
+        return [...this.availableModels];
+    }
+
+    getScriptPath(): string {
+        return this.scriptPath;
     }
 
     generateId(): string {

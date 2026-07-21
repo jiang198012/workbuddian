@@ -431,6 +431,7 @@ var CodebuddyProvider = class {
     this.nodePathOverride = "";
     this.model = "auto";
     this.permissionMode = "default";
+    this.availableModels = Object.keys(FALLBACK_MODEL_OPTIONS);
     this.timeout = timeout;
     this.scriptPath = resolveCodebuddyPath("");
   }
@@ -448,6 +449,15 @@ var CodebuddyProvider = class {
   }
   setPermissionMode(mode) {
     this.permissionMode = mode;
+  }
+  setAvailableModels(models) {
+    this.availableModels = models;
+  }
+  getAvailableModels() {
+    return [...this.availableModels];
+  }
+  getScriptPath() {
+    return this.scriptPath;
   }
   generateId() {
     return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
