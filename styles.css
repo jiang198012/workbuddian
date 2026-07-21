@@ -832,3 +832,27 @@
 .workbuddian-diff-line { padding: 1px 6px; border-radius: 2px; }
 .workbuddian-diff-add { background: var(--background-modifier-success); }
 .workbuddian-diff-remove { background: var(--background-modifier-error); }
+
+/* ===== 消息附件标签 ===== */
+.workbuddian-message-attachments {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 6px;
+}
+
+.workbuddian-attachment-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    background: var(--background-modifier-form-field);
+    font-size: 0.85em;
+    color: var(--text-muted);
+}
+
+.workbuddian-attachment-chip-icon svg {
+    width: 12px;
+    height: 12px;
+}
