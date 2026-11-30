@@ -42,6 +42,28 @@ describe('provider side channels', () => {
         await streaming;
     });
 
+    it('answerQuestion delivers the answer through the session that asked', async () => {
+        const kit = makeFakeClient(MockAcpClient);
+        const promptGate = hangPrompt(kit);
+        const api = new CodebuddyProvider();
+        api.onPermissionRequest('s1', () => {});
+        const streaming = consume(api.sendMessage('s1', 'ask me', '/v'));
+        await flush();
+        kit.events().onPermissionRequest(3, {
+            ...PERMISSION_PARAMS,
+            toolCall: {
+                toolCallId: 'ask-1', rawInput: { questions: [{ question: 'Q', options: [{ label: 'A' }] }] },
+                _meta: { 'codebuddy.ai/toolName': 'AskUserQuestion' },
+            },
+        });
+        await api.answerQuestion(3, { q_0: 'A' });
+        expect(kit.fake.request).toHaveBeenCalledWith('_codebuddy.ai/resolveInterruption',
+            { sessionId: 'acp-1', toolCallId: 'ask-1', decision: 'allow', answers: { q_0: 'A' } });
+        await expect(api.answerQuestion(99, { q_0: 'A' })).resolves.toBe(false); // 无此提问
+        promptGate.resolve({ stopReason: 'end_turn' });
+        await streaming;
+    });
+
     it('respondPermission answers the agent through the owning session', async () => {
         const kit = makeFakeClient(MockAcpClient);
         const promptGate = hangPrompt(kit);

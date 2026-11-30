@@ -30,6 +30,8 @@ export interface AcpBackendProfile {
     applyRemoteModel(client: ModelConfigClient, sessionId: string, model: string): Promise<void>;
     /** thoughtLevel 是否真下发（hermes 收下不执行 → false 跳过） */
     readonly supportsThoughtLevel: boolean;
+    /** agent 能否向用户提问（AskUserQuestion）：决定握手是否声明能力、权限请求是否按提问处理 */
+    readonly supportsQuestions: boolean;
     /** session/load 回放事件的 meta 判别（hermes 无标记 → 恒 false，靠引擎 load 窗口） */
     isReplayUpdate(update: AcpUpdate): boolean;
     /** extractToolName 读取的 _meta 键（空 = 只用 title 兜底） */
@@ -60,6 +62,7 @@ export const ACP_DEFAULT_PROFILE: AcpBackendProfile = {
         } catch { throw new Error(`模型设置失败：${model}`); }
     },
     supportsThoughtLevel: true,
+    supportsQuestions: true,
     isReplayUpdate: (update) => {
         const meta = update._meta as Record<string, unknown> | undefined;
         const cb = meta?.['codebuddy.ai'] as { mode?: unknown } | undefined;

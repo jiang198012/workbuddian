@@ -454,6 +454,20 @@ describe('profile 驱动的 spawn 策略（spawnViaNode）', () => {
         expect(mockedSpawn).toHaveBeenCalledWith('/Users/jiang/.local/bin/hermes', ['acp'], { shell: false, windowsHide: true });
     });
 
+    it('只有支持提问的后端才在握手里声明 question 能力（不声明 CLI 就不给模型提问工具）', async () => {
+        const capabilitiesOf = async (client: AcpClient, cli: string) => {
+            const { proc, emitJson, stdinWrites } = createFakeProc();
+            mockedSpawn.mockReturnValue(proc as any);
+            client.setCliPath(cli);
+            await startClient(client, emitJson);
+            return JSON.parse(stdinWrites[0]).params.clientCapabilities;
+        };
+        expect(await capabilitiesOf(new AcpClient(makeEvents()), '/usr/local/bin/codebuddy'))
+            .toEqual({ fs: { readTextFile: false, writeTextFile: false }, terminal: false, _meta: { 'codebuddy.ai': { question: true } } });
+        expect(await capabilitiesOf(new AcpClient(makeEvents(), HERMES_PROFILE), '/usr/local/bin/hermes'))
+            .toEqual({ fs: { readTextFile: false, writeTextFile: false }, terminal: false });
+    });
+
     it('codebuddy 默认 profile：纯路径仍走 node 解释（历史行为不变）', async () => {
         const { proc, emitJson } = createFakeProc();
         mockedSpawn.mockReturnValue(proc as any);

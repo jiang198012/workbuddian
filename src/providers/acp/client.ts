@@ -555,10 +555,14 @@ export class AcpClient {
                 if (!wasDisposed && hadStarted) this.events.onExit(code, signal);
             });
 
-            // 握手：initialize 成功即启动完成
+            // 握手：initialize 成功即启动完成。
+            // question 能力只在这条直连路径声明；WorkBuddy worker 路径（startWorkbuddy）实测答案能回传后再开
             this.request('initialize', {
                 protocolVersion: 1,
-                clientCapabilities: { fs: { readTextFile: false, writeTextFile: false }, terminal: false },
+                clientCapabilities: {
+                    fs: { readTextFile: false, writeTextFile: false }, terminal: false,
+                    ...(this.profile.supportsQuestions ? { _meta: { 'codebuddy.ai': { question: true } } } : {}),
+                },
             }).then(() => {
                 if (settled) return;
                 settled = true;

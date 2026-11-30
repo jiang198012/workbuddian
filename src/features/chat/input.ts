@@ -29,6 +29,8 @@ import { buildSelectionBlock } from '../../shared/selection';
 import { pickFinalContent, appendTextChunk } from '../../shared/responseFinalize';
 import { confirmExternalAccess } from './externalAccessModal';
 import { sanitizeTitle, shouldApplyAutoTitle } from '../../shared/autoTitle';
+import { applyTaskTool, carryOverTasks, type TaskItem } from '../../shared/taskProgress';
+import { buildAskAnswers, type AskAnswers, type AskDraft, type AskQuestion } from '../../shared/askQuestion';
 import { PERMISSION_MODE_CHOICES, isThoughtLevel, orderModels, modelLabel, type PermissionMode } from '../../shared/cliOptions';
 import { contextPercent, usageTooltip, isUsageWarning } from '../../shared/contextUsage';
 import { t } from '../../i18n';
@@ -348,6 +350,112 @@ async function renderApprovalCard(
             card.createDiv({ cls: 'workbuddian-approval-card-resolved', text: def.resolved });
         };
     }
+}
+
+/** 各会话的待办列表：两个面板共用，跨轮保留到全部完成；与工具行一样不持久化 */
+const taskLists = new Map<string, TaskItem[]>();
+
+const TASK_ICONS: Record<TaskItem['status'], string> = { pending: 'circle', in_progress: 'circle-dot', completed: 'check' };
+
+/** 在当前回复里就地刷新待办进度；列表为空时移除 */
+function renderTaskProgress(container: HTMLElement, tasks: TaskItem[]): void {
+    let box = container.querySelector('.workbuddian-task-progress');
+    if (!tasks.length) {
+        box?.remove();
+        return;
+    }
+    box ??= container.createDiv({ cls: 'workbuddian-task-progress' });
+    box.empty();
+    const done = tasks.filter((x) => x.status === 'completed').length;
+    box.createDiv({ cls: 'workbuddian-approval-card-title', text: `${t('task.title')} ${done}/${tasks.length}` });
+    for (const task of tasks) {
+        const row = box.createDiv({ cls: `workbuddian-task workbuddian-task-${task.status}` });
+        const icon = row.createSpan({ cls: 'workbuddian-task-icon', attr: { role: 'img', 'aria-label': t(`task.${task.status}`) } });
+        setIcon(icon, TASK_ICONS[task.status]);
+        row.createSpan({ text: task.subject });
+    }
+}
+
+/**
+ * agent 提问卡：逐题单选或多选，每题都可以自己填写；全部答完才能提交。
+ * 不复用批准卡的按钮：只放行不给答案会让 CLI 一直等，普通拒绝会取消整轮。
+ */
+function renderQuestionCard(
+    view: WorkbuddianChatView, container: HTMLElement, data: PermissionCardData, questions: AskQuestion[],
+): void {
+    if (!container.isConnected) {
+        // 用户已切走，卡片看不到也点不了：跳过，不让本轮干等
+        void view.api.answerQuestion(data.requestId, null);
+        return;
+    }
+    const card = container.createDiv({ cls: 'workbuddian-approval-card workbuddian-approval-card-pending' });
+    card.createDiv({ cls: 'workbuddian-approval-card-title', text: t('question.title') });
+    const form = card.createDiv();
+    const actions = card.createDiv({ cls: 'workbuddian-approval-card-actions' });
+    const submitBtn = actions.createEl('button', { text: t('question.submit'), cls: 'mod-cta' });
+    const skipBtn = actions.createEl('button', { text: t('question.skip') });
+    submitBtn.disabled = true;
+
+    const drafts: AskDraft[] = questions.map(() => ({ picked: [], other: '' }));
+    const refresh = () => { submitBtn.disabled = buildAskAnswers(questions, drafts) === null; };
+    questions.forEach((q, i) => {
+        const group = form.createDiv({
+            cls: 'workbuddian-question',
+            attr: { role: q.multiSelect ? 'group' : 'radiogroup', 'aria-label': q.question },
+        });
+        if (q.header) group.createDiv({ cls: 'workbuddian-question-header', text: q.header });
+        group.createDiv({ text: q.question });
+        const boxes = q.options.map((opt) => {
+            const row = group.createEl('label', { cls: 'workbuddian-question-option' });
+            const box = row.createEl('input', {
+                type: q.multiSelect ? 'checkbox' : 'radio',
+                attr: { name: `workbuddian-question-${data.requestId}-${i}` },
+            });
+            const text = row.createDiv();
+            text.createDiv({ text: opt.label });
+            if (opt.description) text.createDiv({ cls: 'workbuddian-question-desc', text: opt.description });
+            return box;
+        });
+        const other = group.createEl('input', {
+            type: 'text', cls: 'workbuddian-question-other',
+            attr: { placeholder: t('question.other'), 'aria-label': `${q.question} ${t('question.other')}` },
+        });
+        for (const box of boxes) {
+            box.onchange = () => {
+                drafts[i].picked = q.options.filter((_, n) => boxes[n].checked).map((o) => o.label);
+                if (!q.multiSelect) other.value = drafts[i].other = ''; // 单选：选项与自己填写二选一
+                refresh();
+            };
+        }
+        other.oninput = () => {
+            drafts[i].other = other.value;
+            if (!q.multiSelect && other.value.trim()) {
+                for (const box of boxes) box.checked = false;
+                drafts[i].picked = [];
+            }
+            refresh();
+        };
+    });
+
+    view.pendingApprovals.set(data.requestId, pickOptionId(data.options, 'reject') ?? 'reject');
+    const finish = async (answers: AskAnswers | null) => {
+        submitBtn.disabled = skipBtn.disabled = true;
+        view.pendingApprovals.delete(data.requestId);
+        const delivered = await view.api.answerQuestion(data.requestId, answers);
+        card.removeClass('workbuddian-approval-card-pending');
+        form.remove();
+        actions.remove();
+        const lines = !delivered ? [t('question.failed')]
+            : !answers ? [t('question.skipped')]
+            : questions.map((q, i) => `${q.question} ${[answers[`q_${i}`]].flat().join(', ')}`);
+        for (const text of lines) card.createDiv({ cls: 'workbuddian-approval-card-resolved', text });
+    };
+    submitBtn.onclick = () => {
+        const answers = buildAskAnswers(questions, drafts);
+        if (answers) void finish(answers);
+    };
+    skipBtn.onclick = () => void finish(null);
+    card.scrollIntoView({ block: 'nearest' }); // 本轮停在这里等用户，卡片要看得见
 }
 
 function renderApprovalDetail(body: HTMLElement, detail: PermissionDetail): void {
@@ -1050,8 +1158,12 @@ export async function sendText(view: WorkbuddianChatView, text: string, permissi
         // ACP 旁路注册：批准卡渲染进当前 assistant 气泡区；用量/配置回流按会话 key 路由到本面板
         const sessionKey = conv.sessionId;
         const msgEl = streamingBubble.closest('.workbuddian-message-assistant');
+        let tasks = carryOverTasks(taskLists.get(convId));
         view.api.onPermissionRequest(sessionKey, (data) => {
-            if (msgEl instanceof HTMLElement) {
+            if (!(msgEl instanceof HTMLElement)) return;
+            if (data.detail.kind === 'question') {
+                renderQuestionCard(view, msgEl, data, data.detail.questions);
+            } else {
                 void renderApprovalCard(view, msgEl as HTMLElement, data, (kind) => { if (kind === 'reject') turnRejected = true; });
             }
         });
@@ -1112,6 +1224,14 @@ export async function sendText(view: WorkbuddianChatView, text: string, permissi
                     body.setText(thinkingContent);
                 }
             } else if (chunk.type === 'tool') {
+                if (chunk.toolStatus === 'completed') {
+                    const next = applyTaskTool(tasks, chunk.toolName ?? '', chunk.toolDetail ?? '', chunk.toolOutput ?? '');
+                    if (next !== tasks) {
+                        tasks = next;
+                        taskLists.set(convId, tasks);
+                        if (msgEl instanceof HTMLElement) renderTaskProgress(msgEl, tasks);
+                    }
+                }
                 let toolsBlock = bubble.querySelector('.workbuddian-tools-block');
                 if (!(toolsBlock instanceof HTMLElement)) {
                     toolsBlock = bubble.createDiv({ cls: 'workbuddian-tools-block' });

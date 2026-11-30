@@ -1322,6 +1322,49 @@
     color: var(--text-muted);
 }
 
+/* 待办进度 */
+.workbuddian-task-progress {
+    margin: 7px 0;
+    padding: 9px 11px;
+    border: 1px solid var(--background-modifier-border);
+    border-radius: 7px;
+}
+
+.workbuddian-task {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-top: 3px;
+}
+
+.workbuddian-task-icon { display: flex; }
+
+.workbuddian-task-in_progress .workbuddian-task-icon { color: var(--interactive-accent); }
+
+.workbuddian-task-completed { color: var(--text-muted); }
+
+/* agent 提问卡（外框沿用批准卡） */
+.workbuddian-question { margin-top: 9px; }
+
+.workbuddian-question-header,
+.workbuddian-question-desc {
+    color: var(--text-muted);
+    font-size: var(--font-ui-smaller);
+}
+
+.workbuddian-question-option {
+    display: flex;
+    align-items: flex-start;
+    gap: 7px;
+    margin-top: 5px;
+    cursor: pointer;
+}
+
+.workbuddian-question-other {
+    width: 100%;
+    margin-top: 7px;
+}
+
 /* ==================== 弹窗类 ==================== */
 /* 日志查看 Modal */
 .workbuddian-log-body {

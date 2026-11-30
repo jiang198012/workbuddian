@@ -243,6 +243,7 @@ export class HermesProvider {
         this.acp.onConfigUpdate(k, cb); this.http.onConfigUpdate(k, cb);
     }
     respondPermission(id: number, o: string): void { this.acp.respondPermission(id, o); this.http.respondPermission(id, o); }
+    answerQuestion(id: number, a: Parameters<HermesAcpProvider['answerQuestion']>[1]): Promise<boolean> { return this.acp.answerQuestion(id, a); }
     rejectPendingPermissions(k?: string): void { this.acp.rejectPendingPermissions(k); this.http.rejectPendingPermissions(k); }
     cancel(k?: string): void { this.active().cancel(k); }
     forkSession(k: string, n: string, v?: string): Promise<string> { return this.active().forkSession(k, n, v); }

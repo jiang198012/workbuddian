@@ -1,4 +1,5 @@
 import { ACP_DEFAULT_PROFILE, type AcpBackendProfile } from './profile';
+import { parseAskQuestions, type AskQuestion } from '../../shared/askQuestion';
 
 export interface PermissionOptionData {
     optionId: string;
@@ -11,6 +12,7 @@ export type PermissionDetail =
     | { kind: 'edit'; path: string; oldText: string; newText: string }
     | { kind: 'bash'; command: string }
     | { kind: 'plan' }
+    | { kind: 'question'; toolCallId: string; questions: AskQuestion[] }
     | { kind: 'generic'; summary: string };
 
 export interface PermissionCardData {
@@ -77,6 +79,7 @@ export function mapPermissionRequest(
     // 计划批准特化只看内层工具：rawInput.toolName === 'ExitPlanMode'
     // （DeferExecuteTool 也会包装普通 MCP/委托调用——2026-08-03 实测 mcp__fake__echo 走同一包装器）
     const isPlan = rawToolName === 'ExitPlanMode';
+    const isQuestion = profile.supportsQuestions && toolName === 'AskUserQuestion';
     const options: PermissionOptionData[] = (Array.isArray(p.options) ? p.options : [])
         .map((o) => {
             const rec = asRecord(o);
@@ -91,7 +94,13 @@ export function mapPermissionRequest(
         requestId,
         sessionId: typeof p.sessionId === 'string' ? p.sessionId : '',
         toolName,
-        detail: buildDetail(toolName, rawInput, isPlan),
+        detail: isQuestion
+            ? {
+                kind: 'question',
+                toolCallId: typeof toolCall.toolCallId === 'string' ? toolCall.toolCallId : '',
+                questions: parseAskQuestions(rawInput),
+            }
+            : buildDetail(toolName, rawInput, isPlan),
         options,
         isPlanApproval: isPlan,
     };

@@ -283,6 +283,16 @@ var init_i18n = __esm({
       "approval.resolvedReject": { zh: "\u5DF2\u62D2\u7EDD", en: "Rejected" },
       "input.requestFailed": { zh: "\u8BF7\u6C42\u5931\u8D25", en: "Request failed" },
       "input.noResponse": { zh: "\uFF08\u65E0\u54CD\u5E94\uFF0C\u8BF7\u91CD\u8BD5\uFF09", en: "(No response, please retry)" },
+      "task.title": { zh: "\u4EFB\u52A1\u8FDB\u5EA6", en: "Tasks" },
+      "task.pending": { zh: "\u5F85\u5904\u7406", en: "Pending" },
+      "task.in_progress": { zh: "\u8FDB\u884C\u4E2D", en: "In progress" },
+      "task.completed": { zh: "\u5DF2\u5B8C\u6210", en: "Completed" },
+      "question.title": { zh: "Agent \u60F3\u95EE\u4F60", en: "The agent has a question" },
+      "question.other": { zh: "\u5176\u4ED6\uFF08\u81EA\u5DF1\u586B\u5199\uFF09", en: "Other (type your own)" },
+      "question.submit": { zh: "\u63D0\u4EA4", en: "Submit" },
+      "question.skip": { zh: "\u8DF3\u8FC7", en: "Skip" },
+      "question.skipped": { zh: "\u5DF2\u8DF3\u8FC7", en: "Skipped" },
+      "question.failed": { zh: "\u56DE\u7B54\u6CA1\u6709\u9001\u8FBE\uFF0C\u8BF7\u91CD\u65B0\u53D1\u9001\u6D88\u606F\u3002", en: "Your answer was not delivered. Please send your message again." },
       "input.rejectedTurn": { zh: "\u8BE5\u64CD\u4F5C\u5DF2\u88AB\u62D2\u7EDD\u3002", en: "The operation was rejected." },
       "input.thought": { zh: "\u5DF2\u601D\u8003", en: "Thought" },
       "input.send": { zh: "\u53D1\u9001", en: "Send" },
@@ -1052,6 +1062,7 @@ var ACP_DEFAULT_PROFILE = {
     }
   },
   supportsThoughtLevel: true,
+  supportsQuestions: true,
   isReplayUpdate: (update) => {
     const meta = update._meta;
     const cb = meta == null ? void 0 : meta["codebuddy.ai"];
@@ -3217,7 +3228,11 @@ var AcpClient = class {
       });
       this.request("initialize", {
         protocolVersion: 1,
-        clientCapabilities: { fs: { readTextFile: false, writeTextFile: false }, terminal: false }
+        clientCapabilities: {
+          fs: { readTextFile: false, writeTextFile: false },
+          terminal: false,
+          ...this.profile.supportsQuestions ? { _meta: { "codebuddy.ai": { question: true } } } : {}
+        }
       }).then(() => {
         if (settled)
           return;
@@ -3343,8 +3358,45 @@ function mapConfigUpdate(update) {
   return null;
 }
 
-// src/providers/acp/permission.ts
+// src/shared/askQuestion.ts
 function asRecord(v) {
+  return v && typeof v === "object" && !Array.isArray(v) ? v : {};
+}
+function parseAskQuestions(rawInput) {
+  const raw = asRecord(rawInput).questions;
+  if (!Array.isArray(raw))
+    return [];
+  const questions = [];
+  for (const item of raw) {
+    const q = asRecord(item);
+    if (typeof q.question !== "string" || !q.question)
+      return [];
+    questions.push({
+      question: q.question,
+      header: typeof q.header === "string" ? q.header : "",
+      multiSelect: q.multiSelect === true,
+      options: (Array.isArray(q.options) ? q.options : []).map(asRecord).filter((o) => typeof o.label === "string" && o.label).map((o) => ({
+        label: o.label,
+        description: typeof o.description === "string" ? o.description : ""
+      }))
+    });
+  }
+  return questions;
+}
+function buildAskAnswers(questions, drafts) {
+  const answers = {};
+  for (let i = 0; i < questions.length; i++) {
+    const other = drafts[i].other.trim();
+    const all = other ? [...drafts[i].picked, other] : drafts[i].picked;
+    if (!all.length)
+      return null;
+    answers[`q_${i}`] = questions[i].multiSelect ? all : all[all.length - 1];
+  }
+  return answers;
+}
+
+// src/providers/acp/permission.ts
+function asRecord2(v) {
   return v && typeof v === "object" && !Array.isArray(v) ? v : {};
 }
 function summarize(rawInput) {
@@ -3377,17 +3429,18 @@ function buildDetail(toolName, rawInput, isPlan) {
 }
 function mapPermissionRequest(requestId, params, profile = ACP_DEFAULT_PROFILE) {
   var _a, _b;
-  const p = asRecord(params);
-  const toolCall = asRecord(p.toolCall);
-  const meta = asRecord(toolCall._meta);
+  const p = asRecord2(params);
+  const toolCall = asRecord2(p.toolCall);
+  const meta = asRecord2(toolCall._meta);
   const norm = profile.normalizeToolCall(toolCall);
-  const rawInput = (_a = norm.rawInput) != null ? _a : asRecord(toolCall.rawInput);
+  const rawInput = (_a = norm.rawInput) != null ? _a : asRecord2(toolCall.rawInput);
   const metaName = meta["codebuddy.ai/toolName"];
   const rawToolName = typeof rawInput.toolName === "string" ? rawInput.toolName : "";
   const toolName = (_b = norm.toolName) != null ? _b : typeof metaName === "string" && metaName ? metaName === "DeferExecuteTool" && rawToolName ? rawToolName : metaName : rawToolName || (typeof toolCall.title === "string" ? toolCall.title : "tool");
   const isPlan = rawToolName === "ExitPlanMode";
+  const isQuestion = profile.supportsQuestions && toolName === "AskUserQuestion";
   const options = (Array.isArray(p.options) ? p.options : []).map((o) => {
-    const rec = asRecord(o);
+    const rec = asRecord2(o);
     return {
       optionId: typeof rec.optionId === "string" ? rec.optionId : "",
       kind: typeof rec.kind === "string" ? rec.kind : "",
@@ -3398,7 +3451,11 @@ function mapPermissionRequest(requestId, params, profile = ACP_DEFAULT_PROFILE) 
     requestId,
     sessionId: typeof p.sessionId === "string" ? p.sessionId : "",
     toolName,
-    detail: buildDetail(toolName, rawInput, isPlan),
+    detail: isQuestion ? {
+      kind: "question",
+      toolCallId: typeof toolCall.toolCallId === "string" ? toolCall.toolCallId : "",
+      questions: parseAskQuestions(rawInput)
+    } : buildDetail(toolName, rawInput, isPlan),
     options,
     isPlanApproval: isPlan
   };
@@ -3579,6 +3636,7 @@ var AcpSession = class {
     }
   }
   async prompt(text2, handlers, images) {
+    var _a;
     if (this.status !== "idle")
       throw new Error("session busy");
     if (!this.acpSessionId)
@@ -3588,7 +3646,7 @@ var AcpSession = class {
     try {
       const prompt = (images == null ? void 0 : images.length) ? [...images.map((i) => ({ type: "image", data: i.data, mimeType: i.mimeType })), { type: "text", text: text2 }] : [{ type: "text", text: text2 }];
       const result = await this.client.enqueuePrompt(async () => {
-        var _a, _b;
+        var _a2, _b;
         if (this.cancelPending)
           return { stopReason: "cancelled" };
         this.handlers = handlers;
@@ -3602,7 +3660,7 @@ var AcpSession = class {
           try {
             await this.client.request("session/load", {
               sessionId: acpId,
-              cwd: (_a = this.lastVaultPath) != null ? _a : "",
+              cwd: (_a2 = this.lastVaultPath) != null ? _a2 : "",
               mcpServers: (_b = this.config.mcpServers) != null ? _b : []
             });
             this.activation.current = acpId;
@@ -3622,7 +3680,11 @@ var AcpSession = class {
           throw e;
         }
       });
-      const stopReason = typeof result.stopReason === "string" ? result.stopReason : "end_turn";
+      let stopReason = typeof result.stopReason === "string" ? result.stopReason : "end_turn";
+      if (stopReason === "cancelled" && !this.cancelPending && ((_a = result._meta) == null ? void 0 : _a["codebuddy.ai/finishReason"]) === "stop") {
+        bbLog("[WB] \u5FFD\u7565\u6B8B\u7559\u7684\u53D6\u6D88\u6807\u8BB0\uFF0C\u6309\u6B63\u5E38\u7ED3\u675F\u5904\u7406");
+        stopReason = "end_turn";
+      }
       const detail = stopReason === "refusal" ? refusalDetail(result) : void 0;
       return detail ? { stopReason, detail } : { stopReason };
     } finally {
@@ -3733,6 +3795,16 @@ var AcpSession = class {
       this.toolNames.set(toolCallId, data.toolName);
     }
     const handlers = this.handlers;
+    if (data.detail.kind === "question") {
+      if (!(handlers == null ? void 0 : handlers.onPermissionRequest) || !data.detail.questions.length) {
+        void this.settleQuestion(data, null);
+        return;
+      }
+      this.pendingPermissions.set(requestId, data);
+      this.status = "awaitingPermission";
+      handlers.onPermissionRequest(data);
+      return;
+    }
     if (!(handlers == null ? void 0 : handlers.onPermissionRequest)) {
       this.client.respond(requestId, buildPermissionResult((_b = pickOptionId(data.options, "reject")) != null ? _b : "reject"));
       return;
@@ -3763,6 +3835,39 @@ var AcpSession = class {
     if (this.status === "awaitingPermission")
       this.status = "prompting";
     return true;
+  }
+  /** 回答 agent 的提问；answers 为 null 表示跳过。返回 false 表示没送达（已答过，或 CLI 没接收） */
+  async answerQuestion(requestId, answers) {
+    const data = this.pendingPermissions.get(requestId);
+    if ((data == null ? void 0 : data.detail.kind) !== "question")
+      return false;
+    this.pendingPermissions.delete(requestId);
+    if (this.status === "awaitingPermission")
+      this.status = "prompting";
+    return this.settleQuestion(data, answers);
+  }
+  /**
+   * 答案经 resolveInterruption 回传，再应答原权限请求。
+   * 跳过也应答允许：普通拒绝会取消整轮；回传失败则应答拒绝，避免 CLI 一直等答案。
+   */
+  async settleQuestion(data, answers) {
+    var _a, _b;
+    if (data.detail.kind !== "question")
+      return false;
+    let resolved = false;
+    try {
+      const result = await this.client.request("_codebuddy.ai/resolveInterruption", {
+        sessionId: data.sessionId,
+        toolCallId: data.detail.toolCallId,
+        ...answers ? { decision: "allow", answers } : { decision: "deny" }
+      });
+      resolved = (result == null ? void 0 : result.resolved) === true;
+    } catch (e) {
+      bbLog("[WB] \u63D0\u95EE\u7B54\u6848\u56DE\u4F20\u5931\u8D25:", e);
+    }
+    const optionId = resolved ? (_a = pickOptionId(data.options, "allow_once")) != null ? _a : "allow" : (_b = pickOptionId(data.options, "reject")) != null ? _b : "reject";
+    this.client.respond(data.requestId, buildPermissionResult(optionId));
+    return resolved;
   }
   rejectPendingPermissions() {
     var _a;
@@ -4132,6 +4237,11 @@ var AcpProvider = class {
     }
     bbLog("[WB] respondPermission \u672A\u627E\u5230\u60AC\u6302\u8BF7\u6C42:", requestId);
   }
+  /** 提问卡应答：answers 为 null 表示跳过；返回 false 表示没送达 */
+  async answerQuestion(requestId, answers) {
+    const session = this.registry.all().find((s) => s.hasPendingPermission(requestId));
+    return session ? session.answerQuestion(requestId, answers) : false;
+  }
   /** 悬挂边界：关面板/切会话/卸载前把批准请求统一答 reject，不悬挂到 CLI 侧干等 */
   rejectPendingPermissions(sessionKey) {
     for (const s of this.registry.all()) {
@@ -4480,6 +4590,8 @@ var HERMES_PROFILE = {
   },
   supportsThoughtLevel: false,
   // set_config_option 收下不执行（探针实证）→ 不下发
+  supportsQuestions: false,
+  // AskUserQuestion 是 codebuddy 的工具，hermes 未验证
   isReplayUpdate: () => false,
   // hermes 回放无 meta 标记：由引擎 load 窗口通用判别
   toolNameMetaKeys: [],
@@ -5018,6 +5130,9 @@ var HermesProvider = class {
   respondPermission(id, o) {
     this.acp.respondPermission(id, o);
     this.http.respondPermission(id, o);
+  }
+  answerQuestion(id, a) {
+    return this.acp.answerQuestion(id, a);
   }
   rejectPendingPermissions(k) {
     this.acp.rejectPendingPermissions(k);
@@ -6522,6 +6637,54 @@ function shouldApplyAutoTitle(currentTitle, userText) {
   return currentTitle === fallbackTitle(userText);
 }
 
+// src/shared/taskProgress.ts
+function isTaskStatus(v) {
+  return v === "pending" || v === "in_progress" || v === "completed";
+}
+function applyTaskTool(tasks, toolName, detailJson, output) {
+  var _a, _b, _c, _d, _e;
+  if (toolName !== "TaskCreate" && toolName !== "TaskUpdate")
+    return tasks;
+  let input;
+  try {
+    const parsed = JSON.parse(detailJson);
+    if (!parsed || typeof parsed !== "object")
+      return tasks;
+    input = parsed;
+  } catch (e) {
+    return tasks;
+  }
+  const subject = typeof input.subject === "string" && input.subject ? input.subject : void 0;
+  if (toolName === "TaskCreate") {
+    const id2 = (_a = /^Task #(\S+) created/.exec(output)) == null ? void 0 : _a[1];
+    if (!id2 || !subject)
+      return tasks;
+    const existing2 = tasks.find((x) => x.id === id2);
+    if ((existing2 == null ? void 0 : existing2.subject) === subject)
+      return tasks;
+    const created = { id: id2, subject, status: "pending" };
+    return existing2 ? tasks.map((x) => x === existing2 ? created : x) : [...tasks, created];
+  }
+  const id = (_b = /^Updated task #(\S+)/.exec(output)) == null ? void 0 : _b[1];
+  if (!id)
+    return tasks;
+  if (input.status === "deleted")
+    return tasks.filter((x) => x.id !== id);
+  if (input.status !== void 0 && !isTaskStatus(input.status))
+    return tasks;
+  const existing = tasks.find((x) => x.id === id);
+  const updated = {
+    id,
+    subject: (_c = subject != null ? subject : existing == null ? void 0 : existing.subject) != null ? _c : `#${id}`,
+    // 插件重启前建的任务没有标题，先显示编号
+    status: (_e = (_d = input.status) != null ? _d : existing == null ? void 0 : existing.status) != null ? _e : "pending"
+  };
+  return existing ? tasks.map((x) => x === existing ? updated : x) : [...tasks, updated];
+}
+function carryOverTasks(tasks) {
+  return (tasks == null ? void 0 : tasks.some((x) => x.status !== "completed")) ? tasks : [];
+}
+
 // src/shared/contextUsage.ts
 function formatTokenCount(n) {
   if (n < 1e3)
@@ -6811,6 +6974,105 @@ async function renderApprovalCard(view, container, data, onResolved) {
       card.createDiv({ cls: "workbuddian-approval-card-resolved", text: def.resolved });
     };
   }
+}
+var taskLists = /* @__PURE__ */ new Map();
+var TASK_ICONS = { pending: "circle", in_progress: "circle-dot", completed: "check" };
+function renderTaskProgress(container, tasks) {
+  let box = container.querySelector(".workbuddian-task-progress");
+  if (!tasks.length) {
+    box == null ? void 0 : box.remove();
+    return;
+  }
+  box != null ? box : box = container.createDiv({ cls: "workbuddian-task-progress" });
+  box.empty();
+  const done = tasks.filter((x) => x.status === "completed").length;
+  box.createDiv({ cls: "workbuddian-approval-card-title", text: `${t("task.title")} ${done}/${tasks.length}` });
+  for (const task of tasks) {
+    const row = box.createDiv({ cls: `workbuddian-task workbuddian-task-${task.status}` });
+    const icon = row.createSpan({ cls: "workbuddian-task-icon", attr: { role: "img", "aria-label": t(`task.${task.status}`) } });
+    (0, import_obsidian6.setIcon)(icon, TASK_ICONS[task.status]);
+    row.createSpan({ text: task.subject });
+  }
+}
+function renderQuestionCard(view, container, data, questions) {
+  var _a;
+  if (!container.isConnected) {
+    void view.api.answerQuestion(data.requestId, null);
+    return;
+  }
+  const card = container.createDiv({ cls: "workbuddian-approval-card workbuddian-approval-card-pending" });
+  card.createDiv({ cls: "workbuddian-approval-card-title", text: t("question.title") });
+  const form = card.createDiv();
+  const actions = card.createDiv({ cls: "workbuddian-approval-card-actions" });
+  const submitBtn = actions.createEl("button", { text: t("question.submit"), cls: "mod-cta" });
+  const skipBtn = actions.createEl("button", { text: t("question.skip") });
+  submitBtn.disabled = true;
+  const drafts = questions.map(() => ({ picked: [], other: "" }));
+  const refresh = () => {
+    submitBtn.disabled = buildAskAnswers(questions, drafts) === null;
+  };
+  questions.forEach((q, i) => {
+    const group = form.createDiv({
+      cls: "workbuddian-question",
+      attr: { role: q.multiSelect ? "group" : "radiogroup", "aria-label": q.question }
+    });
+    if (q.header)
+      group.createDiv({ cls: "workbuddian-question-header", text: q.header });
+    group.createDiv({ text: q.question });
+    const boxes = q.options.map((opt) => {
+      const row = group.createEl("label", { cls: "workbuddian-question-option" });
+      const box = row.createEl("input", {
+        type: q.multiSelect ? "checkbox" : "radio",
+        attr: { name: `workbuddian-question-${data.requestId}-${i}` }
+      });
+      const text2 = row.createDiv();
+      text2.createDiv({ text: opt.label });
+      if (opt.description)
+        text2.createDiv({ cls: "workbuddian-question-desc", text: opt.description });
+      return box;
+    });
+    const other = group.createEl("input", {
+      type: "text",
+      cls: "workbuddian-question-other",
+      attr: { placeholder: t("question.other"), "aria-label": `${q.question} ${t("question.other")}` }
+    });
+    for (const box of boxes) {
+      box.onchange = () => {
+        drafts[i].picked = q.options.filter((_, n) => boxes[n].checked).map((o) => o.label);
+        if (!q.multiSelect)
+          other.value = drafts[i].other = "";
+        refresh();
+      };
+    }
+    other.oninput = () => {
+      drafts[i].other = other.value;
+      if (!q.multiSelect && other.value.trim()) {
+        for (const box of boxes)
+          box.checked = false;
+        drafts[i].picked = [];
+      }
+      refresh();
+    };
+  });
+  view.pendingApprovals.set(data.requestId, (_a = pickOptionId(data.options, "reject")) != null ? _a : "reject");
+  const finish = async (answers) => {
+    submitBtn.disabled = skipBtn.disabled = true;
+    view.pendingApprovals.delete(data.requestId);
+    const delivered = await view.api.answerQuestion(data.requestId, answers);
+    card.removeClass("workbuddian-approval-card-pending");
+    form.remove();
+    actions.remove();
+    const lines = !delivered ? [t("question.failed")] : !answers ? [t("question.skipped")] : questions.map((q, i) => `${q.question} ${[answers[`q_${i}`]].flat().join(", ")}`);
+    for (const text2 of lines)
+      card.createDiv({ cls: "workbuddian-approval-card-resolved", text: text2 });
+  };
+  submitBtn.onclick = () => {
+    const answers = buildAskAnswers(questions, drafts);
+    if (answers)
+      void finish(answers);
+  };
+  skipBtn.onclick = () => void finish(null);
+  card.scrollIntoView({ block: "nearest" });
 }
 function renderApprovalDetail(body, detail) {
   switch (detail.kind) {
@@ -7273,7 +7535,7 @@ async function sendMessage(view) {
   await sendText(view, text2);
 }
 async function sendText(view, text2, permissionModeOverride) {
-  var _a, _b, _c, _d, _e;
+  var _a, _b, _c, _d, _e, _f, _g, _h;
   if (view.titleSessionKey)
     view.api.cancel(view.titleSessionKey);
   let conv = view.getActiveConversation();
@@ -7417,8 +7679,13 @@ async function sendText(view, text2, permissionModeOverride) {
     };
     const sessionKey = conv.sessionId;
     const msgEl = streamingBubble.closest(".workbuddian-message-assistant");
+    let tasks = carryOverTasks(taskLists.get(convId));
     view.api.onPermissionRequest(sessionKey, (data) => {
-      if (msgEl instanceof HTMLElement) {
+      if (!(msgEl instanceof HTMLElement))
+        return;
+      if (data.detail.kind === "question") {
+        renderQuestionCard(view, msgEl, data, data.detail.questions);
+      } else {
         void renderApprovalCard(view, msgEl, data, (kind) => {
           if (kind === "reject")
             turnRejected = true;
@@ -7475,6 +7742,15 @@ async function sendText(view, text2, permissionModeOverride) {
           body.setText(thinkingContent);
         }
       } else if (chunk.type === "tool") {
+        if (chunk.toolStatus === "completed") {
+          const next = applyTaskTool(tasks, (_a = chunk.toolName) != null ? _a : "", (_b = chunk.toolDetail) != null ? _b : "", (_c = chunk.toolOutput) != null ? _c : "");
+          if (next !== tasks) {
+            tasks = next;
+            taskLists.set(convId, tasks);
+            if (msgEl instanceof HTMLElement)
+              renderTaskProgress(msgEl, tasks);
+          }
+        }
         let toolsBlock = bubble.querySelector(".workbuddian-tools-block");
         if (!(toolsBlock instanceof HTMLElement)) {
           toolsBlock = bubble.createDiv({ cls: "workbuddian-tools-block" });
@@ -7509,9 +7785,9 @@ async function sendText(view, text2, permissionModeOverride) {
           const toolName = chunk.toolName || "";
           const toolDetail = chunk.toolDetail || "";
           const completedChange = chunk.toolStatus === "completed" ? parseFileChange(toolName, toolDetail) : null;
-          let rowText = chunk.toolStatus === "completed" ? `${toolName} ${(_a = completedChange == null ? void 0 : completedChange.path) != null ? _a : ""}`.trim() : `${toolName} ${toolDetail}`.trim();
+          let rowText = chunk.toolStatus === "completed" ? `${toolName} ${(_d = completedChange == null ? void 0 : completedChange.path) != null ? _d : ""}`.trim() : `${toolName} ${toolDetail}`.trim();
           if (chunk.toolStatus === "completed" && !(completedChange == null ? void 0 : completedChange.path) && chunk.toolCallId && toolRows.has(chunk.toolCallId)) {
-            rowText = ((_b = toolRows.get(chunk.toolCallId).querySelector(".workbuddian-tool-call-text")) == null ? void 0 : _b.textContent) || rowText;
+            rowText = ((_e = toolRows.get(chunk.toolCallId).querySelector(".workbuddian-tool-call-text")) == null ? void 0 : _e.textContent) || rowText;
           }
           let iconName = "wrench";
           if (toolName.includes("read") || toolName.includes("\u67E5\u770B") || toolName.includes("\u8BFB\u53D6")) {
@@ -7524,7 +7800,7 @@ async function sendText(view, text2, permissionModeOverride) {
           let row;
           if (chunk.toolCallId && toolRows.has(chunk.toolCallId)) {
             row = toolRows.get(chunk.toolCallId);
-            (_c = row.querySelector(".workbuddian-tool-call-text")) == null ? void 0 : _c.setText(rowText);
+            (_f = row.querySelector(".workbuddian-tool-call-text")) == null ? void 0 : _f.setText(rowText);
           } else {
             row = list.createDiv({ cls: "workbuddian-tool-call" });
             const icon = row.createSpan({ cls: "workbuddian-tool-call-icon" });
@@ -7533,7 +7809,7 @@ async function sendText(view, text2, permissionModeOverride) {
             if (chunk.toolCallId)
               toolRows.set(chunk.toolCallId, row);
           }
-          (_d = toolsBlock.querySelector(".workbuddian-tools-header-text")) == null ? void 0 : _d.setText(toolsHeaderText(
+          (_g = toolsBlock.querySelector(".workbuddian-tools-header-text")) == null ? void 0 : _g.setText(toolsHeaderText(
             Array.from(list.querySelectorAll(".workbuddian-tool-call-text"), (el) => {
               var _a2;
               return (_a2 = el.textContent) != null ? _a2 : "";
@@ -7662,7 +7938,7 @@ async function sendText(view, text2, permissionModeOverride) {
     if (isFirstExchange && view.settings.autoTitle)
       void maybeAutoTitle(view, convId, text2);
     if ((slash == null ? void 0 : slash.name) === "effort") {
-      const level = (_e = slash.rest.trim().split(/\s+/)[0]) != null ? _e : "";
+      const level = (_h = slash.rest.trim().split(/\s+/)[0]) != null ? _h : "";
       if (isThoughtLevel(level) && level !== workspace.thoughtLevel) {
         view.updateActiveWorkspace({ thoughtLevel: level });
       }

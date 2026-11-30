@@ -8,6 +8,7 @@ import {
 } from './permission';
 import { appendTextChunk } from '../../shared/responseFinalize';
 import type { PermissionMode } from '../../shared/cliOptions';
+import type { AskAnswers } from '../../shared/askQuestion';
 import { bbLog } from '../../shared/logBuffer';
 
 /** session 层对传输层的最小依赖（AcpClient 天然满足；测试用 fake） */
@@ -245,7 +246,14 @@ export class AcpSession {
                     throw e;
                 }
             });
-            const stopReason = typeof result.stopReason === 'string' ? result.stopReason : 'end_turn';
+            let stopReason = typeof result.stopReason === 'string' ? result.stopReason : 'end_turn';
+            // 拒绝一次批准后，CLI 会把下一轮正常答完的结果也标成 cancelled（2.177.1 实测）。
+            // 正常答完的 finishReason 是 stop；真取消没有该字段，被拒绝的那轮是 tool_calls
+            if (stopReason === 'cancelled' && !this.cancelPending
+                && result._meta?.['codebuddy.ai/finishReason'] === 'stop') {
+                bbLog('[WB] 忽略残留的取消标记，按正常结束处理');
+                stopReason = 'end_turn';
+            }
             const detail = stopReason === 'refusal' ? refusalDetail(result) : undefined;
             return detail ? { stopReason, detail } : { stopReason };
         } finally {
@@ -360,6 +368,17 @@ export class AcpSession {
             this.toolNames.set(toolCallId, data.toolName);
         }
         const handlers = this.handlers;
+        // 提问必须先于下面的统一拒绝和完全访问自动放行处理：只放行不给答案会让 CLI 一直等（2026-11-30 实测）
+        if (data.detail.kind === 'question') {
+            if (!handlers?.onPermissionRequest || !data.detail.questions.length) {
+                void this.settleQuestion(data, null); // 没有界面可答或题目读不出来：跳过，让模型继续
+                return;
+            }
+            this.pendingPermissions.set(requestId, data);
+            this.status = 'awaitingPermission';
+            handlers.onPermissionRequest(data);
+            return;
+        }
         if (!handlers?.onPermissionRequest) {
             // 未注册批准回调（含 sendText 之外的调用方）：安全兜底统一拒绝，不悬挂
             this.client.respond(requestId, buildPermissionResult(pickOptionId(data.options, 'reject') ?? 'reject'));
@@ -392,6 +411,37 @@ export class AcpSession {
         this.client.respond(requestId, buildPermissionResult(optionId));
         if (this.status === 'awaitingPermission') this.status = 'prompting';
         return true;
+    }
+
+    /** 回答 agent 的提问；answers 为 null 表示跳过。返回 false 表示没送达（已答过，或 CLI 没接收） */
+    async answerQuestion(requestId: number, answers: AskAnswers | null): Promise<boolean> {
+        const data = this.pendingPermissions.get(requestId);
+        if (data?.detail.kind !== 'question') return false;
+        this.pendingPermissions.delete(requestId);
+        if (this.status === 'awaitingPermission') this.status = 'prompting';
+        return this.settleQuestion(data, answers);
+    }
+
+    /**
+     * 答案经 resolveInterruption 回传，再应答原权限请求。
+     * 跳过也应答允许：普通拒绝会取消整轮；回传失败则应答拒绝，避免 CLI 一直等答案。
+     */
+    private async settleQuestion(data: PermissionCardData, answers: AskAnswers | null): Promise<boolean> {
+        if (data.detail.kind !== 'question') return false;
+        let resolved = false;
+        try {
+            const result = await this.client.request<{ resolved?: unknown }>('_codebuddy.ai/resolveInterruption', {
+                sessionId: data.sessionId,
+                toolCallId: data.detail.toolCallId,
+                ...(answers ? { decision: 'allow', answers } : { decision: 'deny' }),
+            });
+            resolved = result?.resolved === true;
+        } catch (e) { bbLog('[WB] 提问答案回传失败:', e); }
+        const optionId = resolved
+            ? pickOptionId(data.options, 'allow_once') ?? 'allow'
+            : pickOptionId(data.options, 'reject') ?? 'reject';
+        this.client.respond(data.requestId, buildPermissionResult(optionId));
+        return resolved;
     }
 
     rejectPendingPermissions(): void {

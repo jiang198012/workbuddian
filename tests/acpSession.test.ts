@@ -625,6 +625,29 @@ describe('AcpSession cancel & failure', () => {
         expect(s.status).toBe('idle');
     });
 
+    // 2026-11-30 活探针（CLI 2.177.1）：拒绝一次批准后，下一轮正常答完也会带着残留的 cancelled 返回
+    it.each([
+        ['正常答完但残留取消标记', { 'codebuddy.ai/finishReason': 'stop' }, false, 'end_turn'],
+        ['被拒绝的那一轮', { 'codebuddy.ai/finishReason': 'tool_calls' }, false, 'cancelled'],
+        ['没有 finishReason', undefined, false, 'cancelled'],
+        ['用户点了停止', { 'codebuddy.ai/finishReason': 'stop' }, true, 'cancelled'],
+    ])('a cancelled result is settled correctly: %s', async (_label, meta, userCancelled, expected) => {
+        const gate = deferred<{ stopReason: string; _meta?: Record<string, unknown> }>();
+        const client = makeFakeClient((m) => {
+            if (m === 'session/load') return LOAD_OK;
+            if (m === 'session/prompt') return gate.promise;
+            return undefined;
+        });
+        const lookup = makeLookup();
+        lookup.getAcpSessionId.mockReturnValue('acp-stored');
+        const s = new AcpSession('k', client, lookup, { model: '', mode: '' });
+        await s.ensureLoaded('/v');
+        const turn = s.prompt('hi', makeHandlers());
+        if (userCancelled) await s.cancelTurn();
+        gate.resolve({ stopReason: 'cancelled', _meta: meta });
+        await expect(turn).resolves.toEqual({ stopReason: expected });
+    });
+
     it('prompt rejection while cancel pending resolves as cancelled (hermes 取消竞争 -32603)', async () => {
         // hermes 取消与模型调用竞争时 prompt RPC 以 "Internal error" 收尾（源码主路径是
         // stop_reason=cancelled）：用户取消语义不变，引擎按 cancelled 落账而非错误卡

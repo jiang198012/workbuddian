@@ -9,6 +9,7 @@ import { mapConfigUpdate, type AcpUpdate } from './events';
 import { ACP_DEFAULT_PROFILE, type AcpBackendProfile } from './profile';
 import type { StreamChunk } from './events';
 import type { PermissionCardData } from './permission';
+import type { AskAnswers } from '../../shared/askQuestion';
 import { activeMcpServers, parseMcpServers } from '../../shared/mcpServers';
 
 const TIMEOUT = 300_000; // 5 分钟
@@ -208,6 +209,12 @@ export class AcpProvider {
             if (s.respondPermission(requestId, optionId)) return;
         }
         bbLog('[WB] respondPermission 未找到悬挂请求:', requestId);
+    }
+
+    /** 提问卡应答：answers 为 null 表示跳过；返回 false 表示没送达 */
+    async answerQuestion(requestId: number, answers: AskAnswers | null): Promise<boolean> {
+        const session = this.registry.all().find((s) => s.hasPendingPermission(requestId));
+        return session ? session.answerQuestion(requestId, answers) : false;
     }
 
     /** 悬挂边界：关面板/切会话/卸载前把批准请求统一答 reject，不悬挂到 CLI 侧干等 */
