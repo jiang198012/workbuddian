@@ -12,6 +12,41 @@ export function sanitizeTitle(raw: string): string {
     return stripped.slice(0, 20);
 }
 
+/** 标题请求对后端的最小依赖（两个 provider 天然满足） */
+export interface TitleApi {
+    sendMessage(
+        key: string, text: string, vaultPath?: string, addDirs?: string[], permissionModeOverride?: undefined,
+        images?: undefined, mcpNames?: undefined, configOverride?: { mode?: string },
+    ): AsyncIterable<{ type: string; content: string }>;
+    cancel(key: string): void;
+}
+
+/**
+ * 把用户消息单独放进 <message>，并去掉消息里自带的同名标签，防止提前闭合。
+ * 直接拼在提示词后面时，模型会把它当成任务执行（2026-11-30 实测 7/15 次调用了工具，隔离后 0/15）。
+ */
+export function buildTitlePrompt(instruction: string, userText: string): string {
+    return `${instruction}\n\n<message>\n${userText.replace(/<\s*\/?\s*message\b[^>]*>/gi, '')}\n</message>`;
+}
+
+/**
+ * 发一次标题请求并返回清洗后的标题；放弃时返回空串。
+ * 提示词隔离不是安全边界，所以还要：固定每步询问（不跟随全局的完全访问；没有批准卡，需要批准的操作会被拒绝），
+ * 并在出现工具调用时立即停止、丢弃已收到的内容。
+ */
+export async function requestTitle(api: TitleApi, key: string, prompt: string, vaultPath?: string): Promise<string> {
+    let out = '';
+    const stream = api.sendMessage(key, prompt, vaultPath, [], undefined, undefined, undefined, { mode: 'default' });
+    for await (const chunk of stream) {
+        if (chunk.type === 'tool') {
+            api.cancel(key);
+            return '';
+        }
+        if (chunk.type === 'text') out += chunk.content;
+    }
+    return sanitizeTitle(out);
+}
+
 /** 仅当当前标题仍是 fallback（用户未手动改名）时才允许自动标题覆盖 */
 export function shouldApplyAutoTitle(currentTitle: string, userText: string): boolean {
     return currentTitle === fallbackTitle(userText);

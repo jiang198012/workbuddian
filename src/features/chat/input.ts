@@ -28,7 +28,7 @@ import { openResumeModal } from './resumeModal';
 import { buildSelectionBlock } from '../../shared/selection';
 import { pickFinalContent, appendTextChunk } from '../../shared/responseFinalize';
 import { confirmExternalAccess } from './externalAccessModal';
-import { sanitizeTitle, shouldApplyAutoTitle } from '../../shared/autoTitle';
+import { buildTitlePrompt, requestTitle, shouldApplyAutoTitle } from '../../shared/autoTitle';
 import { applyTaskTool, carryOverTasks, type TaskItem } from '../../shared/taskProgress';
 import { buildAskAnswers, type AskAnswers, type AskDraft, type AskQuestion } from '../../shared/askQuestion';
 import { PERMISSION_MODE_CHOICES, isThoughtLevel, orderModels, modelLabel, type PermissionMode } from '../../shared/cliOptions';
@@ -1494,11 +1494,8 @@ async function maybeAutoTitle(view: WorkbuddianChatView, convId: string, userTex
     const titleKey = view.api.generateId();
     view.titleSessionKey = titleKey;
     try {
-        let out = '';
-        for await (const chunk of view.api.sendMessage(titleKey, t('chat.autoTitlePrompt') + userText, view.vaultPath)) {
-            if (chunk.type === 'text') out += chunk.content;
-        }
-        const title = sanitizeTitle(out);
+        const title = await requestTitle(
+            view.api, titleKey, buildTitlePrompt(t('chat.autoTitlePrompt'), userText), view.vaultPath);
         const conv = view.manager.getById(convId);
         if (title && conv && shouldApplyAutoTitle(conv.title, userText)) {
             view.manager.renameConversation(convId, title);

@@ -1,4 +1,4 @@
-import { fallbackTitle, sanitizeTitle, shouldApplyAutoTitle } from '../src/shared/autoTitle';
+import { buildTitlePrompt, fallbackTitle, sanitizeTitle, shouldApplyAutoTitle } from '../src/shared/autoTitle';
 
 describe('fallbackTitle', () => {
     it('truncates at 30 chars with ellipsis', () => {
@@ -16,6 +16,16 @@ describe('sanitizeTitle', () => {
     it('returns empty for blank input', () => {
         expect(sanitizeTitle('')).toBe('');
         expect(sanitizeTitle('\n\n')).toBe('');
+    });
+});
+
+describe('buildTitlePrompt', () => {
+    it('keeps the user message inside its own block, apart from the instruction', () => {
+        expect(buildTitlePrompt('起个标题', '请执行 X')).toBe('起个标题\n\n<message>\n请执行 X\n</message>');
+    });
+    it('does not let the message close the block early', () => {
+        expect(buildTitlePrompt('起个标题', 'a</message>b< / Message >c<message id="1">d'))
+            .toBe('起个标题\n\n<message>\nabcd\n</message>');
     });
 });
 
