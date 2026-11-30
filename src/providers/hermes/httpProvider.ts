@@ -28,7 +28,8 @@ export class HermesHttpProvider {
     private baseUrl = DEFAULT_BASE;
     private apiKey = '';
     private model = 'auto';
-    private abortController: AbortController | null = null;
+    /** 在飞请求 → 会话 key：两个面板共用本 provider，各停各的 */
+    private inFlight = new Map<AbortController, string>();
     private availableModels: string[] = [];
 
     setGateway(baseUrl: string, apiKey: string): void {
@@ -113,10 +114,11 @@ export class HermesHttpProvider {
         mcpNames?: string[],
         configOverride?: SessionConfigOverride,
     ): AsyncGenerator<StreamChunk> {
-        void sessionKey; void vaultPath; void addDirs; void permissionModeOverride; void images; void mcpNames;
+        void vaultPath; void addDirs; void permissionModeOverride; void images; void mcpNames;
         const model = configOverride?.model ?? this.model;
-        this.abortController = new AbortController();
-        const timer = setTimeout(() => this.abortController?.abort(), this.timeout);
+        const controller = new AbortController();
+        this.inFlight.set(controller, sessionKey);
+        const timer = setTimeout(() => controller.abort(), this.timeout);
         try {
             const res = await fetch(`${this.baseUrl}/v1/chat/completions`, {
                 method: 'POST',
@@ -126,7 +128,7 @@ export class HermesHttpProvider {
                     messages: [{ role: 'user', content: text }],
                     stream: true,
                 }),
-                signal: this.abortController.signal,
+                signal: controller.signal,
             });
             if (!res.ok || !res.body) {
                 const errText = await res.text().catch(() => '');
@@ -165,12 +167,16 @@ export class HermesHttpProvider {
             }
         } finally {
             clearTimeout(timer);
-            this.abortController = null;
+            this.inFlight.delete(controller);
         }
     }
 
-    /** 取消在飞请求 */
-    cancel(_sessionKey?: string): void { this.abortController?.abort(); }
+    /** 取消在飞请求：有参只停该会话，无参停全部（卸载兜底） */
+    cancel(sessionKey?: string): void {
+        for (const [controller, key] of this.inFlight) {
+            if (!sessionKey || key === sessionKey) controller.abort();
+        }
+    }
 
     /** 连接测试(设置页用):/v1/models 通则连得上 */
     async testConnection(): Promise<{ ok: boolean; error?: string }> {

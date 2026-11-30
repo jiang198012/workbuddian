@@ -4658,7 +4658,8 @@ var HermesHttpProvider = class {
     this.baseUrl = DEFAULT_BASE;
     this.apiKey = "";
     this.model = "auto";
-    this.abortController = null;
+    /** 在飞请求 → 会话 key：两个面板共用本 provider，各停各的 */
+    this.inFlight = /* @__PURE__ */ new Map();
     this.availableModels = [];
   }
   setGateway(baseUrl, apiKey) {
@@ -4726,11 +4727,9 @@ var HermesHttpProvider = class {
   async *sendMessage(sessionKey, text2, vaultPath, addDirs, permissionModeOverride, images, mcpNames, configOverride) {
     var _a, _b, _c, _d;
     const model = (_a = configOverride == null ? void 0 : configOverride.model) != null ? _a : this.model;
-    this.abortController = new AbortController();
-    const timer = setTimeout(() => {
-      var _a2;
-      return (_a2 = this.abortController) == null ? void 0 : _a2.abort();
-    }, this.timeout);
+    const controller = new AbortController();
+    this.inFlight.set(controller, sessionKey);
+    const timer = setTimeout(() => controller.abort(), this.timeout);
     try {
       const res = await fetch(`${this.baseUrl}/v1/chat/completions`, {
         method: "POST",
@@ -4740,7 +4739,7 @@ var HermesHttpProvider = class {
           messages: [{ role: "user", content: text2 }],
           stream: true
         }),
-        signal: this.abortController.signal
+        signal: controller.signal
       });
       if (!res.ok || !res.body) {
         const errText = await res.text().catch(() => "");
@@ -4782,13 +4781,15 @@ var HermesHttpProvider = class {
       }
     } finally {
       clearTimeout(timer);
-      this.abortController = null;
+      this.inFlight.delete(controller);
     }
   }
-  /** 取消在飞请求 */
-  cancel(_sessionKey) {
-    var _a;
-    (_a = this.abortController) == null ? void 0 : _a.abort();
+  /** 取消在飞请求：有参只停该会话，无参停全部（卸载兜底） */
+  cancel(sessionKey) {
+    for (const [controller, key] of this.inFlight) {
+      if (!sessionKey || key === sessionKey)
+        controller.abort();
+    }
   }
   /** 连接测试(设置页用):/v1/models 通则连得上 */
   async testConnection() {
@@ -7600,6 +7601,7 @@ async function sendText(view, text2, permissionModeOverride) {
   if (!aiMsg)
     return;
   view.streamingMsgId = aiMsg.id;
+  view.streamingSessionKey = conv.sessionId;
   view.isStreaming = true;
   (0, import_obsidian6.setIcon)(view.sendBtn, "square");
   view.sendBtn.setAttribute("aria-label", t("input.stop"));
@@ -7980,6 +7982,7 @@ async function sendText(view, text2, permissionModeOverride) {
   } finally {
     view.isStreaming = false;
     view.streamingMsgId = null;
+    view.streamingSessionKey = null;
     (0, import_obsidian6.setIcon)(view.sendBtn, "send");
     view.sendBtn.setAttribute("aria-label", t("input.send"));
     view.sendBtn.setAttribute("title", t("input.send"));
@@ -8396,6 +8399,12 @@ function showTabContextMenu(view, e, convId, tab, titleSpan) {
   menu.showAtMouseEvent(e);
 }
 
+// src/shared/stopTarget.ts
+function stopStreamingTurn(panel) {
+  if (panel.streamingSessionKey)
+    panel.api.cancel(panel.streamingSessionKey);
+}
+
 // src/features/chat/view.ts
 init_i18n();
 var VIEW_TYPE_CHAT = "workbuddian-panel";
@@ -8405,6 +8414,8 @@ var WorkbuddianChatView = class extends import_obsidian8.ItemView {
     this.searchQuery = "";
     this.isStreaming = false;
     this.streamingMsgId = null;
+    /** 本面板正在回复的会话 key：停止按钮只取消它，与当前显示哪个会话无关 */
+    this.streamingSessionKey = null;
     /** 本面板悬挂的批准卡：requestId → 兜底 reject optionId（关面板/切会话/卸载时统一答 reject） */
     this.pendingApprovals = /* @__PURE__ */ new Map();
     this.activeRename = null;
@@ -8719,9 +8730,8 @@ var WorkbuddianChatView = class extends import_obsidian8.ItemView {
     });
     (0, import_obsidian8.setIcon)(this.sendBtn, "send");
     this.sendBtn.onclick = () => {
-      var _a;
       if (this.isStreaming) {
-        this.api.cancel((_a = this.getActiveConversation()) == null ? void 0 : _a.sessionId);
+        stopStreamingTurn(this);
       } else {
         void sendMessage(this);
       }

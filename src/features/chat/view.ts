@@ -13,6 +13,7 @@ import { openInstructionModal } from './instructionModal';
 import type { SlashCommandInfo } from '../../shared/slashCommand';
 import type { SkillInfo } from '../../shared/skills';
 import { isActivationKey } from '../../shared/inputKeys';
+import { stopStreamingTurn } from '../../shared/stopTarget';
 import { t } from '../../i18n';
 import { bbError } from '../../shared/logBuffer';
 
@@ -39,6 +40,8 @@ export class WorkbuddianChatView extends ItemView {
     liteBannerEl!: HTMLElement;
     isStreaming: boolean = false;
     streamingMsgId: string | null = null;
+    /** 本面板正在回复的会话 key：停止按钮只取消它，与当前显示哪个会话无关 */
+    streamingSessionKey: string | null = null;
     /** 本面板悬挂的批准卡：requestId → 兜底 reject optionId（关面板/切会话/卸载时统一答 reject） */
     pendingApprovals = new Map<number, string>();
     /** CLI usage_update 上报的真实上下文窗口（用户未自定义 contextWindowSize 时优先于设置值） */
@@ -405,8 +408,8 @@ export class WorkbuddianChatView extends ItemView {
         setIcon(this.sendBtn, 'send');
         this.sendBtn.onclick = () => {
             if (this.isStreaming) {
-                // ACP 定向 cancel：只停本面板会话的在飞轮次，不误杀另一面板（v1 共享进程误杀已消灭）
-                this.api.cancel(this.getActiveConversation()?.sessionId);
+                // 定向 cancel：只停本面板发起的在飞轮次，不误杀另一面板（v1 共享进程误杀已消灭）
+                stopStreamingTurn(this);
             } else {
                 void sendMessage(this);
             }

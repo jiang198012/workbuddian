@@ -1060,6 +1060,7 @@ export async function sendText(view: WorkbuddianChatView, text: string, permissi
     if (!aiMsg) return;
 
     view.streamingMsgId = aiMsg.id;
+    view.streamingSessionKey = conv.sessionId;
     view.isStreaming = true;
     setIcon(view.sendBtn, 'square');
     view.sendBtn.setAttribute('aria-label', t('input.stop'));
@@ -1483,6 +1484,7 @@ export async function sendText(view: WorkbuddianChatView, text: string, permissi
     } finally {
         view.isStreaming = false;
         view.streamingMsgId = null;
+        view.streamingSessionKey = null;
         setIcon(view.sendBtn, 'send');
         view.sendBtn.setAttribute('aria-label', t('input.send'));
         view.sendBtn.setAttribute('title', t('input.send'));
