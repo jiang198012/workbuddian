@@ -17,6 +17,48 @@ describe('sanitizeTitle', () => {
         expect(sanitizeTitle('')).toBe('');
         expect(sanitizeTitle('\n\n')).toBe('');
     });
+    it.each([
+        // 前四条是 2026-11-30 glm-5.3-flash 的原始输出
+        ['标题，颜色水果偏好提问测试', '颜色水果偏好提问测试'],
+        ['会话标题：问卷两问颜色与水果', '问卷两问颜色与水果'],
+        ['会话标题：多选与单选偏好问答测试\n\n关于任务本身：', '多选与单选偏好问答测试'],
+        ['会话标题：**提问颜色与水果偏好测试**', '提问颜色与水果偏好测试'],
+        ['标题: 颜色与水果', '颜色与水果'],
+        ['对话标题：颜色与水果', '颜色与水果'],
+        ['聊天标题：颜色与水果', '颜色与水果'],
+        ['Title: Fruit survey', 'Fruit survey'],
+        ['title：Fruit survey', 'Fruit survey'],
+        ['Chat title: Fruit survey', 'Fruit survey'],
+        ['Conversation Title: Fruit survey', 'Fruit survey'],
+        ['Session title: Fruit survey', 'Fruit survey'],
+        ['「会话标题：颜色与水果」', '颜色与水果'],
+        ['标题：「颜色与水果」', '颜色与水果'],
+        ['**标题：**颜色与水果', '颜色与水果'],
+        ['**Title**: Fruit survey', 'Fruit survey'],
+    ])('drops the label in %j', (raw, title) => {
+        expect(sanitizeTitle(raw)).toBe(title);
+    });
+    it('applies the 20-character cap after dropping the label', () => {
+        expect(sanitizeTitle('会话标题：' + 't'.repeat(30))).toBe('t'.repeat(20));
+    });
+    it('returns empty when the model outputs only a label', () => {
+        expect(sanitizeTitle('会话标题：')).toBe('');
+        expect(sanitizeTitle('**Title:**')).toBe('');
+    });
+    it.each([
+        '标题样式调整',
+        '会话标题生成优化',
+        '标题、正文与页脚排版',
+        '论文标题：拟定与修改',
+        '自动标题：前缀清理',
+        'Title case rules',
+        'Title, meta, links',
+        'Titles: a short list',
+        'Subtitle: font size',
+        '**kwargs 参数用法',
+    ])('keeps the normal title %j unchanged', (title) => {
+        expect(sanitizeTitle(title)).toBe(title);
+    });
 });
 
 describe('buildTitlePrompt', () => {
