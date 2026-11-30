@@ -69,6 +69,58 @@ describe('HermesHttpProvider (MVP)', () => {
         expect((await gen.next()).done).toBe(true); // 完成生成器，执行 finally 清除超时器
     });
 
+    it('cancel(key) aborts only that conversation while another panel is also streaming', async () => {
+        const p = new HermesHttpProvider();
+        const signals: AbortSignal[] = [];
+        const endAll: Array<() => void> = [];
+        globalThis.fetch = jest.fn().mockImplementation((_url: string, init: { signal: AbortSignal }) => new Promise((_resolve, reject) => {
+            const end = () => reject(new DOMException('Aborted', 'AbortError'));
+            signals.push(init.signal);
+            endAll.push(end);
+            init.signal.addEventListener('abort', end);
+        })) as unknown as typeof fetch;
+        const sidebar = p.sendMessage('sidebar', 'x');
+        const main = p.sendMessage('main', 'y');
+        const turns = [sidebar.next(), main.next()];
+        const aborted = () => signals.map((s) => s.aborted);
+        try {
+            p.cancel('idle');
+            expect(aborted()).toEqual([false, false]);
+            p.cancel('sidebar');
+            expect(aborted()).toEqual([true, false]);
+            await turns[0];
+            await sidebar.next(); // 侧边栏收尾后，主面板仍然能停止
+            p.cancel('main');
+            expect(aborted()).toEqual([true, true]);
+        } finally {
+            endAll.forEach((end) => end()); // 断言失败时也要结束请求并清掉超时器
+            await sidebar.return(undefined);
+            await main.return(undefined);
+        }
+    });
+
+    it('cancel(key) aborts every request of the same conversation', async () => {
+        const p = new HermesHttpProvider();
+        const signals: AbortSignal[] = [];
+        const endAll: Array<() => void> = [];
+        globalThis.fetch = jest.fn().mockImplementation((_url: string, init: { signal: AbortSignal }) => new Promise((_resolve, reject) => {
+            const end = () => reject(new DOMException('Aborted', 'AbortError'));
+            signals.push(init.signal);
+            endAll.push(end);
+            init.signal.addEventListener('abort', end);
+        })) as unknown as typeof fetch;
+        const first = p.sendMessage('same', 'x');
+        const second = p.sendMessage('same', 'y');
+        const turns = [first.next(), second.next()];
+        p.cancel('same');
+        const aborted = signals.map((s) => s.aborted);
+        endAll.forEach((end) => end()); // 先收尾再断言，失败时也不留下超时器
+        await Promise.all(turns);
+        await first.return(undefined);
+        await second.return(undefined);
+        expect(aborted).toEqual([true, true]);
+    });
+
     it('lists models from the current provider instead of the first provider with models', async () => {
         const p = new HermesHttpProvider();
         globalThis.fetch = jest.fn().mockResolvedValue(new Response(JSON.stringify({

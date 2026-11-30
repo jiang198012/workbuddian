@@ -1094,7 +1094,7 @@ export async function sendText(view: WorkbuddianChatView, text: string, permissi
 
     const sessionKey = conv.sessionId;
     view.streamingMsgId = aiMsg.id;
-    view.streamingKey = sessionKey;
+    view.streamingSessionKey = sessionKey;
     view.streamingRow = null;
     view.isStreaming = true;
     updateSendButton(view);
@@ -1512,7 +1512,7 @@ export async function sendText(view: WorkbuddianChatView, text: string, permissi
     } finally {
         view.isStreaming = false;
         view.streamingMsgId = null;
-        view.streamingKey = null;
+        view.streamingSessionKey = null;
         view.streamingRow = null;
         updateSendButton(view);
     }

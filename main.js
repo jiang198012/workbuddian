@@ -4871,7 +4871,7 @@ var HermesHttpProvider = class {
     this.baseUrl = DEFAULT_GATEWAY;
     this.apiKey = "";
     this.model = "auto";
-    /** 每个会话各自的在飞请求：停止一个面板不能影响另一个，也不能被自动标题请求冲掉 */
+    /** 在飞请求 → 会话 key：两个面板和自动标题共用本 provider，各停各的；同一会话有多个请求时都能停 */
     this.inFlight = /* @__PURE__ */ new Map();
     this.availableModels = [];
   }
@@ -4942,7 +4942,7 @@ var HermesHttpProvider = class {
     var _a, _b, _c, _d;
     const model = (_a = configOverride == null ? void 0 : configOverride.model) != null ? _a : this.model;
     const controller = new AbortController();
-    this.inFlight.set(sessionKey, controller);
+    this.inFlight.set(controller, sessionKey);
     const timer = setTimeout(() => controller.abort(), this.timeout);
     try {
       const res = await fetch(`${this.baseUrl}/v1/chat/completions`, {
@@ -5001,13 +5001,12 @@ var HermesHttpProvider = class {
       }
     } finally {
       clearTimeout(timer);
-      if (this.inFlight.get(sessionKey) === controller)
-        this.inFlight.delete(sessionKey);
+      this.inFlight.delete(controller);
     }
   }
-  /** 取消在飞请求 */
+  /** 取消在飞请求：有参只停该会话，无参停全部（卸载兜底） */
   cancel(sessionKey) {
-    for (const [key, controller] of this.inFlight) {
+    for (const [controller, key] of this.inFlight) {
       if (!sessionKey || key === sessionKey)
         controller.abort();
     }
@@ -6839,9 +6838,10 @@ function confirmExternalAccess(app, paths) {
 function fallbackTitle(content) {
   return content.substring(0, 30) + (content.length > 30 ? "..." : "");
 }
+var TITLE_LABEL = /^["'「『《<*]*(?:(?:会话|对话|聊天)?标题[\s*]*[：:，]|(?:(?:chat|conversation|session)\s+)?title[\s*]*[：:])(.*)/i;
 function sanitizeTitle(raw) {
   var _a;
-  const firstLine = ((_a = raw.split("\n")[0]) != null ? _a : "").trim().replace(/^(?:会话|对话)?标题\s*[:：,，]\s*/, "");
+  const firstLine = ((_a = raw.split("\n")[0]) != null ? _a : "").trim().replace(TITLE_LABEL, (_, title) => title.replace(/\*\*/g, "").trim());
   const stripped = firstLine.replace(/^["'「『《<]+|["'」』》>。.!?！？]+$/g, "").trim();
   return stripped.slice(0, 20);
 }
@@ -7842,7 +7842,7 @@ async function sendText(view, text2, permissionModeOverride, resend) {
     return;
   const sessionKey = conv.sessionId;
   view.streamingMsgId = aiMsg.id;
-  view.streamingKey = sessionKey;
+  view.streamingSessionKey = sessionKey;
   view.streamingRow = null;
   view.isStreaming = true;
   updateSendButton(view);
@@ -8215,7 +8215,7 @@ async function sendText(view, text2, permissionModeOverride, resend) {
   } finally {
     view.isStreaming = false;
     view.streamingMsgId = null;
-    view.streamingKey = null;
+    view.streamingSessionKey = null;
     view.streamingRow = null;
     updateSendButton(view);
   }
@@ -8638,6 +8638,12 @@ function showTabContextMenu(view, e, convId, tab, titleSpan) {
   menu.showAtMouseEvent(e);
 }
 
+// src/shared/stopTarget.ts
+function stopStreamingTurn(panel) {
+  if (panel.streamingSessionKey)
+    panel.api.cancel(panel.streamingSessionKey);
+}
+
 // src/features/chat/view.ts
 init_i18n();
 var VIEW_TYPE_CHAT = "workbuddian-panel";
@@ -8648,7 +8654,7 @@ var WorkbuddianChatView = class extends import_obsidian8.ItemView {
     this.isStreaming = false;
     this.streamingMsgId = null;
     /** 正在生成的会话 key：切到别的会话后，「停止」仍要停它，而不是当前显示的会话 */
-    this.streamingKey = null;
+    this.streamingSessionKey = null;
     /** 正在生成的回复所在行：切走会话或重建界面时保留，切回来原样放回（流式正文、工具行、批准卡都在里面） */
     this.streamingRow = null;
     /** renderMessages 的代次：新一次渲染开始后，旧的那次停止追加，避免两个会话的消息混在一起 */
@@ -8974,8 +8980,7 @@ var WorkbuddianChatView = class extends import_obsidian8.ItemView {
     updateSendButton(this);
     this.sendBtn.onclick = () => {
       if (this.isStreaming) {
-        if (this.streamingKey)
-          this.api.cancel(this.streamingKey);
+        stopStreamingTurn(this);
       } else {
         void sendMessage(this);
       }

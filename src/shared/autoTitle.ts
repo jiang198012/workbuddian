@@ -5,9 +5,16 @@ export function fallbackTitle(content: string): string {
     return content.substring(0, 30) + (content.length > 30 ? '...' : '');
 }
 
-/** 清洗模型输出的标题：取首行、去引号句号、限 20 字；空则返回空串（调用方放弃） */
+/**
+ * 模型有时会加的标签，如「会话标题：」「标题，」「**Title:**」，后面是标题正文。
+ * 必须带分隔符，「标题样式调整」这类正常标题才不会被误删；英文逗号不算，"Title, meta, links" 是正常标题。
+ */
+const TITLE_LABEL = /^["'「『《<*]*(?:(?:会话|对话|聊天)?标题[\s*]*[：:，]|(?:(?:chat|conversation|session)\s+)?title[\s*]*[：:])(.*)/i;
+
+/** 清洗模型输出的标题：取首行、去标签（连同加粗标记）、去引号句号、限 20 字；空则返回空串（调用方放弃） */
 export function sanitizeTitle(raw: string): string {
-    const firstLine = (raw.split('\n')[0] ?? '').trim().replace(/^(?:会话|对话)?标题\s*[:：,，]\s*/, '');
+    const firstLine = (raw.split('\n')[0] ?? '').trim()
+        .replace(TITLE_LABEL, (_, title: string) => title.replace(/\*\*/g, '').trim());
     const stripped = firstLine.replace(/^["'「『《<]+|["'」』》>。.!?！？]+$/g, '').trim();
     return stripped.slice(0, 20);
 }

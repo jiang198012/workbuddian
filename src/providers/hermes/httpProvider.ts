@@ -28,8 +28,8 @@ export class HermesHttpProvider {
     private baseUrl = DEFAULT_GATEWAY;
     private apiKey = '';
     private model = 'auto';
-    /** 每个会话各自的在飞请求：停止一个面板不能影响另一个，也不能被自动标题请求冲掉 */
-    private readonly inFlight = new Map<string, AbortController>();
+    /** 在飞请求 → 会话 key：两个面板和自动标题共用本 provider，各停各的；同一会话有多个请求时都能停 */
+    private inFlight = new Map<AbortController, string>();
     private availableModels: string[] = [];
 
     setGateway(baseUrl: string, apiKey: string): void {
@@ -118,7 +118,7 @@ export class HermesHttpProvider {
         void vaultPath; void addDirs; void permissionModeOverride; void images; void mcpNames;
         const model = configOverride?.model ?? this.model;
         const controller = new AbortController();
-        this.inFlight.set(sessionKey, controller);
+        this.inFlight.set(controller, sessionKey);
         const timer = setTimeout(() => controller.abort(), this.timeout);
         try {
             const res = await fetch(`${this.baseUrl}/v1/chat/completions`, {
@@ -170,13 +170,13 @@ export class HermesHttpProvider {
             }
         } finally {
             clearTimeout(timer);
-            if (this.inFlight.get(sessionKey) === controller) this.inFlight.delete(sessionKey);
+            this.inFlight.delete(controller);
         }
     }
 
-    /** 取消在飞请求 */
+    /** 取消在飞请求：有参只停该会话，无参停全部（卸载兜底） */
     cancel(sessionKey?: string): void {
-        for (const [key, controller] of this.inFlight) {
+        for (const [controller, key] of this.inFlight) {
             if (!sessionKey || key === sessionKey) controller.abort();
         }
     }

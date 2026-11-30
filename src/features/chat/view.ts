@@ -13,6 +13,7 @@ import { openInstructionModal } from './instructionModal';
 import type { SlashCommandInfo } from '../../shared/slashCommand';
 import type { SkillInfo } from '../../shared/skills';
 import { isActivationKey } from '../../shared/inputKeys';
+import { stopStreamingTurn } from '../../shared/stopTarget';
 import { t } from '../../i18n';
 import { bbError } from '../../shared/logBuffer';
 
@@ -41,7 +42,7 @@ export class WorkbuddianChatView extends ItemView {
     isStreaming: boolean = false;
     streamingMsgId: string | null = null;
     /** 正在生成的会话 key：切到别的会话后，「停止」仍要停它，而不是当前显示的会话 */
-    streamingKey: string | null = null;
+    streamingSessionKey: string | null = null;
     /** 正在生成的回复所在行：切走会话或重建界面时保留，切回来原样放回（流式正文、工具行、批准卡都在里面） */
     streamingRow: HTMLElement | null = null;
     /** renderMessages 的代次：新一次渲染开始后，旧的那次停止追加，避免两个会话的消息混在一起 */
@@ -419,9 +420,8 @@ export class WorkbuddianChatView extends ItemView {
         updateSendButton(this); // 生成中重建界面时，新按钮仍要是「停止」
         this.sendBtn.onclick = () => {
             if (this.isStreaming) {
-                // ACP 定向 cancel：只停本面板正在生成的会话。不能用当前显示的会话：它可能是切过去的另一个，
-                // 新会话还没有 key，传空值会把所有面板都停掉
-                if (this.streamingKey) this.api.cancel(this.streamingKey);
+                // 定向 cancel：只停本面板发起的在飞轮次，不误杀另一面板（v1 共享进程误杀已消灭）
+                stopStreamingTurn(this);
             } else {
                 void sendMessage(this);
             }
