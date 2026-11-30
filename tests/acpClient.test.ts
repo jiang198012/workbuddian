@@ -702,6 +702,22 @@ describe('AcpClient WorkBuddy hosted transport', () => {
         return { runtime, connection, receive: (message: Record<string, unknown>) => receive(message), disconnect: (error: Error) => disconnected(error) };
     }
 
+    // 2026-11-30 实测（WorkBuddy 5.11.3）：原生账号代理能把提问答案传回 CLI；sidecar 没能测到，保持原样。
+    // 两者的区别：只有原生代理自建 worker，runtime 才带 killNow。
+    it.each([
+        ['原生账号代理', { killNow: jest.fn() },
+            { fs: { readTextFile: false, writeTextFile: false }, terminal: false, _meta: { 'codebuddy.ai': { question: true } } }],
+        ['sidecar', {}, { fs: { readTextFile: false, writeTextFile: false }, terminal: false }],
+    ])('声明的客户端能力：%s', async (_label, extra, expected) => {
+        const host = hostTransport();
+        Object.assign(host.runtime, extra);
+        const { client } = makeClient();
+        await client.ensureStarted('/vault');
+        const initialize = host.connection.send.mock.calls.map(([m]) => m).find((m) => m.method === 'initialize');
+        expect((initialize?.params as { clientCapabilities: unknown }).clientCapabilities).toEqual(expected);
+        client.dispose();
+    });
+
     it('starts a dedicated Vault worker and uses the original ACP dispatch for replies and permissions', async () => {
         const host = hostTransport();
         const { client, events } = makeClient();

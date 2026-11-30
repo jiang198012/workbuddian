@@ -2974,6 +2974,14 @@ var AcpClient = class {
     if (hadStarted)
       this.events.onExit(null, null);
   }
+  /** 握手声明的客户端能力；声明 question 后 CLI 才给模型提问工具（AskUserQuestion） */
+  clientCapabilities(questions) {
+    return {
+      fs: { readTextFile: false, writeTextFile: false },
+      terminal: false,
+      ...questions ? { _meta: { "codebuddy.ai": { question: true } } } : {}
+    };
+  }
   async startWorkbuddy(cwd, generation) {
     this.hostCwd = cwd;
     const controller = new AbortController();
@@ -3038,7 +3046,8 @@ var AcpClient = class {
       await this.request("initialize", {
         protocolVersion: 1,
         clientInfo: { name: "workbuddian", version: "2" },
-        clientCapabilities: { fs: { readTextFile: false, writeTextFile: false }, terminal: false }
+        // 只有原生账号代理自建 worker、带 killNow，并已实测答案能传回（5.11.3）；sidecar 未测，不声明
+        clientCapabilities: this.clientCapabilities(this.profile.supportsQuestions && !!runtime.killNow)
       });
       if (this.generation !== generation)
         throw new Error("acp client disposed");
@@ -3228,11 +3237,7 @@ var AcpClient = class {
       });
       this.request("initialize", {
         protocolVersion: 1,
-        clientCapabilities: {
-          fs: { readTextFile: false, writeTextFile: false },
-          terminal: false,
-          ...this.profile.supportsQuestions ? { _meta: { "codebuddy.ai": { question: true } } } : {}
-        }
+        clientCapabilities: this.clientCapabilities(this.profile.supportsQuestions)
       }).then(() => {
         if (settled)
           return;

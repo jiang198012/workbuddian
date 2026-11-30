@@ -301,6 +301,14 @@ export class AcpClient {
         if (hadStarted) this.events.onExit(null, null);
     }
 
+    /** 握手声明的客户端能力；声明 question 后 CLI 才给模型提问工具（AskUserQuestion） */
+    private clientCapabilities(questions: boolean): Record<string, unknown> {
+        return {
+            fs: { readTextFile: false, writeTextFile: false }, terminal: false,
+            ...(questions ? { _meta: { 'codebuddy.ai': { question: true } } } : {}),
+        };
+    }
+
     private async startWorkbuddy(cwd: string, generation: number): Promise<void> {
         this.hostCwd = cwd;
         const controller = new AbortController();
@@ -352,7 +360,8 @@ export class AcpClient {
             await this.request('initialize', {
                 protocolVersion: 1,
                 clientInfo: { name: 'workbuddian', version: '2' },
-                clientCapabilities: { fs: { readTextFile: false, writeTextFile: false }, terminal: false },
+                // 只有原生账号代理自建 worker、带 killNow，并已实测答案能传回（5.11.3）；sidecar 未测，不声明
+                clientCapabilities: this.clientCapabilities(this.profile.supportsQuestions && !!runtime.killNow),
             });
             if (this.generation !== generation) throw new Error('acp client disposed');
             this.handshakeDone = true;
@@ -555,14 +564,10 @@ export class AcpClient {
                 if (!wasDisposed && hadStarted) this.events.onExit(code, signal);
             });
 
-            // 握手：initialize 成功即启动完成。
-            // question 能力只在这条直连路径声明；WorkBuddy worker 路径（startWorkbuddy）实测答案能回传后再开
+            // 握手：initialize 成功即启动完成
             this.request('initialize', {
                 protocolVersion: 1,
-                clientCapabilities: {
-                    fs: { readTextFile: false, writeTextFile: false }, terminal: false,
-                    ...(this.profile.supportsQuestions ? { _meta: { 'codebuddy.ai': { question: true } } } : {}),
-                },
+                clientCapabilities: this.clientCapabilities(this.profile.supportsQuestions),
             }).then(() => {
                 if (settled) return;
                 settled = true;
