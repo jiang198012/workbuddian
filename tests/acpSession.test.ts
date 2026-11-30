@@ -4,6 +4,7 @@ import {
 } from '../src/providers/acp/session';
 import type { PermissionCardData } from '../src/providers/acp/permission';
 import { ACP_DEFAULT_PROFILE } from '../src/providers/acp/profile';
+import { HERMES_PROFILE } from '../src/providers/hermes/profile';
 import type { AcpUpdate } from '../src/providers/acp/events';
 
 type FakeClient = AcpClientFacade & {
@@ -447,6 +448,72 @@ describe('AcpSession.prompt + updates', () => {
         expect(completed.toolOutput).toBe('审查结论：这段代码存在三个需要修复的问题，分别是空指针、越界与资源泄漏。');
     });
 
+    it('resends a prompt the CLI dropped right after a cancel, without repeating one that ran (WB-11c)', async () => {
+        const results = [{ stopReason: 'cancelled' }, { stopReason: 'cancelled' }, { stopReason: 'end_turn' }];
+        let prompts = 0;
+        const client = makeFakeClient((m) => {
+            if (m === 'session/load') return LOAD_OK;
+            if (m === 'session/prompt') return results[prompts++];
+            return undefined;
+        });
+        const s = await loadedSession(client);
+        await expect(s.prompt('next', makeHandlers())).resolves.toEqual({ stopReason: 'end_turn' });
+        expect(prompts).toBe(3);
+    });
+
+    it('keeps a cancelled result when the turn produced content (WB-11c)', async () => {
+        let prompts = 0;
+        const client = makeFakeClient((m) => {
+            if (m === 'session/load') return LOAD_OK;
+            if (m === 'session/prompt') {
+                prompts++;
+                s.handleUpdate({ sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: '已执行' } });
+                return { stopReason: 'cancelled' };
+            }
+            return undefined;
+        });
+        const s = await loadedSession(client);
+        await expect(s.prompt('run', makeHandlers())).resolves.toEqual({ stopReason: 'cancelled' });
+        expect(prompts).toBe(1);
+    });
+
+    const agentTurn = async () => {
+        const gate = deferred<{ stopReason: string }>();
+        const client = makeFakeClient((m) => {
+            if (m === 'session/load') return LOAD_OK;
+            if (m === 'session/prompt') return gate.promise as unknown as { stopReason: string };
+            return undefined;
+        });
+        const s = await loadedSession(client);
+        const handlers = makeHandlers();
+        const done = s.prompt('use agents', handlers);
+        const start = (id: string) => s.handleUpdate({ sessionUpdate: 'tool_call', toolCallId: id, title: 'Agent', rawInput: {}, _meta: { 'codebuddy.ai/toolName': 'Agent' } });
+        const say = (text: string, parent?: string) => s.handleUpdate({
+            sessionUpdate: 'agent_message_chunk', content: { type: 'text', text },
+            ...(parent ? { _meta: { 'codebuddy.ai/parentToolCallId': parent } } : {}),
+        });
+        const end = (id: string, status: string) => s.handleUpdate({ sessionUpdate: 'tool_call_update', toolCallId: id, status });
+        const finish = async () => { gate.resolve({ stopReason: 'end_turn' }); await done; return handlers.onChunk.mock.calls.map((c) => c[0]); };
+        return { start, say, end, finish };
+    };
+
+    it('keeps the output of concurrent Agent calls on their own rows (WB-21)', async () => {
+        const turn = await agentTurn();
+        turn.start('a1'); turn.start('a2');
+        turn.say('甲的结论', 'a1'); turn.say('乙的结论', 'a2');
+        turn.end('a1', 'completed'); turn.end('a2', 'completed');
+        const rows = (await turn.finish()).filter((c) => c.toolStatus === 'completed');
+        expect(rows.map((c) => [c.toolCallId, c.toolOutput])).toEqual([['a1', '甲的结论'], ['a2', '乙的结论']]);
+    });
+
+    it('returns to the main reply after an Agent call fails (WB-32)', async () => {
+        const turn = await agentTurn();
+        turn.start('a1'); turn.say('子代理说到一半', 'a1'); turn.end('a1', 'failed');
+        turn.say('子代理失败了，我直接回答。');
+        const text = (await turn.finish()).filter((c) => c.type === 'text').map((c) => c.content);
+        expect(text).toEqual(['子代理失败了，我直接回答。']);
+    });
+
     it('drops replay-flagged updates during prompting', async () => {
         const client = makeFakeClient((m) => m === 'session/load' ? LOAD_OK : m === 'session/prompt' ? { stopReason: 'end_turn' } : undefined);
         const s = await loadedSession(client);
@@ -888,6 +955,50 @@ describe('AcpSession.prompt images', () => {
         expect(s.status).not.toBe('awaitingPermission');
         // rawInput 快照仍采集(diff 数据不丢)
         await done; // prompt 正常结束
+    });
+
+    it.each(['default', 'plan'])('asks in a conversation set to %s even when the global setting is full access (WB-40)', async (mode) => {
+        const gate = deferred<{ stopReason: string }>();
+        const client = makeFakeClient((m) => {
+            if (m === 'session/load') return LOAD_OK;
+            if (m === 'session/prompt') return gate.promise as unknown as { stopReason: string };
+            return undefined;
+        });
+        const lookup = makeLookup();
+        lookup.getAcpSessionId.mockReturnValue('acp-stored');
+        const s = new AcpSession('k', client, lookup, { model: '', mode: 'bypassPermissions' });
+        await s.ensureLoaded('/v', undefined, { mode });
+        const handlers = makeHandlers();
+        const done = s.prompt('go', handlers);
+        s.handlePermissionRequest(0, PERMISSION_PARAMS);
+        expect(handlers.onPermissionRequest).toHaveBeenCalledTimes(1);
+        expect(client.respond).not.toHaveBeenCalled();
+        s.respondPermission(0, 'reject');
+        gate.resolve({ stopReason: 'cancelled' });
+        await done;
+    });
+
+    it.each([
+        ['hermes', 'reject', 1], ['hermes', 'allow', 0], ['codebuddy', 'reject', 0],
+    ] as const)('%s: answering %s stops the turn %i time(s) (WB-41)', async (id, optionId, cancels) => {
+        const gate = deferred<{ stopReason: string }>();
+        const client = makeFakeClient((m) => {
+            if (m === 'session/load') return LOAD_OK;
+            if (m === 'session/prompt') return gate.promise as unknown as { stopReason: string };
+            return undefined;
+        });
+        const lookup = makeLookup();
+        lookup.getAcpSessionId.mockReturnValue('acp-stored');
+        const profile = id === 'hermes' ? HERMES_PROFILE : ACP_DEFAULT_PROFILE;
+        const s = new AcpSession('k', client, lookup, { model: '', mode: 'default' }, profile);
+        await s.ensureLoaded('/v');
+        const done = s.prompt('write', makeHandlers());
+        s.handlePermissionRequest(0, PERMISSION_PARAMS);
+        s.respondPermission(0, optionId);
+        const sent = client.notify.mock.calls.filter(([method]) => method === 'session/cancel');
+        expect(sent).toHaveLength(cancels);
+        gate.resolve({ stopReason: cancels ? 'cancelled' : 'end_turn' });
+        await done;
     });
 
     it('bypassPermissions falls back to allow_once when no allow_always option', async () => {

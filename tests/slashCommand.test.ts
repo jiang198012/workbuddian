@@ -84,4 +84,13 @@ describe('parseCommandFrontmatter', () => {
         const md = '---\ndescription: Only desc\n---\n';
         expect(parseCommandFrontmatter(md)).toEqual({ description: 'Only desc', argumentHint: '' });
     });
+
+    it('reads command frontmatter saved with Windows CRLF line endings (WB-07)', () => {
+        expect(parseCommandFrontmatter('---\r\ndescription: 描述\r\nargument-hint: x\r\n---\r\n正文'))
+            .toEqual({ description: '描述', argumentHint: 'x' });
+    });
+
+    it('does not offer /status, which the CLI does not expose over ACP (WB-29)', () => {
+        expect(filterSlashCommands('').map((c) => c.name)).not.toContain('status');
+    });
 });

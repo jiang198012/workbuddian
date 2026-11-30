@@ -8,7 +8,7 @@ import { resolveConversationWorkspace } from '../../shared/chatWorkspace';
 import { WORKBUDDIAN_ICON_ID } from '../../shared/icon';
 import { renderTabs, createNewChat, openTemplateMenu } from './tabs';
 import { renderMessages } from './render';
-import { handleKeydown, sendMessage, adjustTextareaHeight, updateAtSuggest, updateSlashSuggest, loadCustomCommands, renderReferenceChips, renderAttachmentChips, openAttachmentPicker, openPermissionMenu, openModelMenu, updateModelButton, permissionIcon, captureNoteSelection, handlePaste, handleDrop } from './input';
+import { handleKeydown, sendMessage, adjustTextareaHeight, updateAtSuggest, updateSlashSuggest, loadCustomCommands, renderReferenceChips, renderAttachmentChips, openAttachmentPicker, openPermissionMenu, openModelMenu, updateModelButton, permissionIcon, captureNoteSelection, handlePaste, handleDrop, updateSendButton } from './input';
 import { openInstructionModal } from './instructionModal';
 import type { SlashCommandInfo } from '../../shared/slashCommand';
 import type { SkillInfo } from '../../shared/skills';
@@ -33,12 +33,19 @@ export class WorkbuddianChatView extends ItemView {
     /** 会话搜索框(标签栏,搜索态过滤 tab;空串=显示全部) */
     searchInputEl!: HTMLInputElement;
     searchQuery: string = '';
+    private searchBarEl!: HTMLElement;
     /** 上下文用量预警条(用量 ≥80% 显示,提示压缩/新建) */
     usageBannerEl!: HTMLElement;
-    /** Hermes 轻量模式顶条(http 降级时显示,工具/批准卡不可用提示) */
+    /** Hermes 顶条：轻量模式的风险提示，或本机 ACP 不可用时询问是否改用轻量模式 */
     liteBannerEl!: HTMLElement;
     isStreaming: boolean = false;
     streamingMsgId: string | null = null;
+    /** 正在生成的会话 key：切到别的会话后，「停止」仍要停它，而不是当前显示的会话 */
+    streamingKey: string | null = null;
+    /** 正在生成的回复所在行：切走会话或重建界面时保留，切回来原样放回（流式正文、工具行、批准卡都在里面） */
+    streamingRow: HTMLElement | null = null;
+    /** renderMessages 的代次：新一次渲染开始后，旧的那次停止追加，避免两个会话的消息混在一起 */
+    renderGeneration = 0;
     /** 本面板悬挂的批准卡：requestId → 兜底 reject optionId（关面板/切会话/卸载时统一答 reject） */
     pendingApprovals = new Map<number, string>();
     /** CLI usage_update 上报的真实上下文窗口（用户未自定义 contextWindowSize 时优先于设置值） */
@@ -72,7 +79,7 @@ export class WorkbuddianChatView extends ItemView {
     constructor(leaf: WorkspaceLeaf, api: CodebuddyProvider | HermesProvider, manager: ConversationManager, settings: WorkbuddianSettings, loadDataCallback: () => Promise<Conversation[]>, saveSettingsCallback: () => Promise<void>) {
         super(leaf);
         this.api = api;
-        // ACP↔HTTP 模式翻转时就地刷新降级顶条（init 异步落锤/粘性降级都会触发）
+        // 检测结果、用户确认等状态变化时就地刷新顶条
         if (api instanceof HermesProvider) api.onModeChange(() => this.refreshHermesLiteBanner());
         this.loadDataCallback = loadDataCallback;
         this.saveSettingsCallback = saveSettingsCallback;
@@ -223,6 +230,7 @@ export class WorkbuddianChatView extends ItemView {
             attr: { title: t('tabs.searchPlaceholder'), 'aria-label': t('tabs.searchPlaceholder') },
         });
         setIcon(btn, 'search');
+        this.searchBarEl = parent;
         btn.onclick = () => {
             const hidden = this.searchInputEl.classList.contains('workbuddian-hidden');
             if (hidden) {
@@ -245,6 +253,11 @@ export class WorkbuddianChatView extends ItemView {
         input.style.top = `${top}px`;
         input.removeClass('workbuddian-hidden');
         input.focus();
+    }
+
+    /** 展开并聚焦搜索框（命令面板「搜索会话」用；搜索框平时是隐藏的，直接 focus 无效） */
+    openSearch(): void {
+        this.openSearchDropdown(this.searchBarEl);
     }
 
     /** 收起搜索:清空查询并隐藏搜索框 */
@@ -284,6 +297,7 @@ export class WorkbuddianChatView extends ItemView {
         if (this.isMainPane) {
             // 左侧会话列表栏:header(新建 + 放大镜) + tabBar(竖向会话列表)
             const sidebar = container.createDiv({ cls: 'workbuddian-sidebar' });
+            container.prepend(sidebar); // 聊天区先建好了，列表要排在它前面才会显示在左侧
             const header = sidebar.createDiv({ cls: 'workbuddian-sidebar-header' });
             this.createNewChatBtn(header);
             this.createSearchToggle(header);
@@ -402,11 +416,12 @@ export class WorkbuddianChatView extends ItemView {
             cls: 'workbuddian-send-btn',
             attr: { 'aria-label': t('view.send'), title: t('view.send') }
         });
-        setIcon(this.sendBtn, 'send');
+        updateSendButton(this); // 生成中重建界面时，新按钮仍要是「停止」
         this.sendBtn.onclick = () => {
             if (this.isStreaming) {
-                // ACP 定向 cancel：只停本面板会话的在飞轮次，不误杀另一面板（v1 共享进程误杀已消灭）
-                this.api.cancel(this.getActiveConversation()?.sessionId);
+                // ACP 定向 cancel：只停本面板正在生成的会话。不能用当前显示的会话：它可能是切过去的另一个，
+                // 新会话还没有 key，传空值会把所有面板都停掉
+                if (this.streamingKey) this.api.cancel(this.streamingKey);
             } else {
                 void sendMessage(this);
             }
@@ -427,13 +442,16 @@ export class WorkbuddianChatView extends ItemView {
         this.restoreActiveDraft();
     }
 
-    /** Hermes http 轻量模式时显示降级顶条；codebuddy/ACP 模式恒隐藏 */
+    /** Hermes 轻量模式时提示风险；本机 ACP 不可用时询问是否改用，点按钮才切换（WB-42）；其它情况隐藏 */
     refreshHermesLiteBanner() {
         if (!this.liteBannerEl) return;
-        const lite = this.settings.backend === 'hermes'
-            && this.api instanceof HermesProvider && this.api.liteConfirmed;
-        this.liteBannerEl.toggleClass('workbuddian-hidden', !lite);
-        if (lite) this.liteBannerEl.setText(t('hermes.liteBanner'));
+        const hermes = this.settings.backend === 'hermes' && this.api instanceof HermesProvider ? this.api : null;
+        const offered = !!hermes?.liteOffered;
+        this.liteBannerEl.toggleClass('workbuddian-hidden', !offered && !hermes?.liteConfirmed);
+        this.liteBannerEl.setText(t(offered ? 'hermes.liteOffer' : 'hermes.liteBanner'));
+        if (!offered) return;
+        const btn = this.liteBannerEl.createEl('button', { text: t('hermes.liteAccept'), cls: 'workbuddian-usage-banner-btn' });
+        btn.onclick = () => hermes?.acceptLite();
     }
 
     /** 按当前会话工作区指令刷新工具栏 # 指示按钮的高亮与提示 */

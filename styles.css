@@ -1019,7 +1019,7 @@
 }
 .workbuddian-usage-banner.workbuddian-hidden { display: none; }
 
-/* Hermes 轻量模式降级顶条：淡黄底提示工具/批准卡不可用 */
+/* Hermes 顶条：轻量模式的风险提示，或询问是否改用轻量模式 */
 .wb-hermes-lite-banner {
     padding: 6px 12px;
     margin-bottom: var(--workbuddian-gap-xs);
@@ -1030,6 +1030,7 @@
     font-size: var(--font-ui-smaller);
 }
 .wb-hermes-lite-banner.workbuddian-hidden { display: none; }
+.wb-hermes-lite-banner .workbuddian-usage-banner-btn { display: block; margin-top: 6px; }
 
 /* 设置页 Hermes 高级折叠组 */
 .wb-hermes-advanced {
@@ -1474,4 +1475,9 @@
         animation: none;
         transition: none;
     }
+}
+
+/* Obsidian 会给代码块加自带的复制按钮；聊天里已有自己的按钮，自带的那个没有定位样式，会单独占一行 */
+.workbuddian-markdown-content .copy-code-button {
+    display: none;
 }

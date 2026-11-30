@@ -11,10 +11,13 @@ import type { StreamChunk } from './events';
 import type { PermissionCardData } from './permission';
 import type { AskAnswers } from '../../shared/askQuestion';
 import { activeMcpServers, parseMcpServers } from '../../shared/mcpServers';
+import { parseSlashCommand } from '../../shared/slashCommand';
 
+/** 首份命令列表后，等 Skill 和自定义命令载入的上限 */
+const COMMANDS_LOAD_MS = 3_000;
 const TIMEOUT = 300_000; // 5 分钟
 
-/** 启动阶段（ensureStarted/ensureLoaded）失败标记：hermes 路由器据此做粘性降级，轮中错误不降级 */
+/** 启动阶段（ensureStarted/ensureLoaded）失败标记：hermes 路由器据此询问是否改用轻量版，轮中错误不询问 */
 export class AcpStartFailure extends Error {
     constructor(message: string, readonly tier?: AcpStartTier) { super(message); }
 }
@@ -38,6 +41,9 @@ export class AcpProvider {
     private timeout: number;
     protected readonly client: AcpClient;
     private readonly registry: SessionRegistry;
+    private commands = new Set<string>(); // CLI 已载入的命令名（内置、Skill、自定义命令）
+    private commandsSince = 0; // 本进程首次报告命令列表的时间，0 = 还没有
+    private readonly commandWaiters = new Set<() => void>();
     protected readonly config: SessionConfig = { model: 'auto', mode: 'default', mcpServers: [] };
     private lookup: ConversationLookup = NOOP_LOOKUP;
     private availableModels: string[] = [];
@@ -85,17 +91,27 @@ export class AcpProvider {
 
     setModel(model: string): void {
         this.config.model = model;
-        for (const s of this.registry.all()) void s.applyRemoteConfig().catch(() => bbLog('[WB] 后台模型配置失败'));
+        this.applyRemoteConfigs('模型');
     }
 
     setPermissionMode(mode: PermissionMode): void {
         this.config.mode = mode;
-        for (const s of this.registry.all()) void s.applyRemoteConfig().catch(() => bbLog('[WB] 后台权限配置失败'));
+        this.applyRemoteConfigs('权限');
     }
 
     setThoughtLevel(level: string): void {
         this.config.thoughtLevel = level;
-        for (const s of this.registry.all()) void s.applyRemoteConfig().catch(() => bbLog('[WB] 后台思考力度配置失败'));
+        this.applyRemoteConfigs('思考力度');
+    }
+
+    /**
+     * session/load、set_mode 等都会切换或作用于 CLI 的活动会话，必须和 prompt 排同一个队列：
+     * 插进别的会话正在生成的轮次，会让两边都不结束（双面板实测），权限也可能设到那个会话上
+     */
+    private applyRemoteConfigs(label: string): void {
+        for (const s of this.registry.all()) {
+            void this.client.enqueuePrompt(() => s.applyRemoteConfig()).catch(() => bbLog(`[WB] 后台${label}配置失败`));
+        }
     }
 
     setAvailableModels(models: string[]): void {
@@ -244,7 +260,7 @@ export class AcpProvider {
         const session = this.registry.get(sessionKey);
         try {
             await this.client.ensureStarted(vaultPath);
-            await session.ensureLoaded(vaultPath);
+            await this.client.enqueuePrompt(() => session.ensureLoaded(vaultPath)); // 排队原因见 applyRemoteConfigs
         } catch (e) {
             throw new AcpStartFailure(this.startErrorMessage(e), e instanceof AcpStartError ? e.tier : undefined);
         }
@@ -257,7 +273,7 @@ export class AcpProvider {
         this.client.restart();
     }
 
-    /** 窗口关闭时同步终止自有 worker（不做异步清理） */
+    /** 窗口关闭时同步终止自有 worker 和 CLI（不做异步清理） */
     killOwnedWorkersNow(): void {
         this.client.killOwnedWorkersNow();
     }
@@ -285,6 +301,7 @@ export class AcpProvider {
         if (this.startingTurns.has(sessionId)) throw new Error(t('provider.busy'));
         const session = this.registry.get(sessionId);
         let preflightCancelled = false;
+        let busy = false;
         let cancelPreflight!: () => void;
         const cancellation = new Promise<void>(resolve => {
             cancelPreflight = () => { preflightCancelled = true; resolve(); };
@@ -294,8 +311,16 @@ export class AcpProvider {
             await Promise.race([(async () => {
                 await this.client.ensureStarted(vaultPath);
                 if (preflightCancelled) return;
-                const mcpOverride = this.resolveMcpForMessage(mcpNames);
-                await session.ensureLoaded(vaultPath, mcpOverride, configOverride);
+                await session.settleCancelledTurn();
+                // 同一会话还在响应时立即报忙，不能悄悄排到它后面
+                if (session.status === 'prompting' || session.status === 'awaitingPermission') { busy = true; return; }
+                // 排队原因见 applyRemoteConfigs
+                await this.client.enqueuePrompt(async () => {
+                    if (preflightCancelled) return;
+                    const mcpOverride = this.resolveMcpForMessage(mcpNames);
+                    await session.ensureLoaded(vaultPath, mcpOverride, configOverride);
+                });
+                if (!preflightCancelled) await this.waitForSlashCommand(text);
             })(), cancellation]);
         } catch (e) {
             if (preflightCancelled) return;
@@ -304,6 +329,7 @@ export class AcpProvider {
             if (this.startingTurns.get(sessionId) === cancelPreflight) this.startingTurns.delete(sessionId);
         }
         if (preflightCancelled) return;
+        if (busy) throw new Error(t('provider.busy'));
 
         const cbs = this.callbacks.get(sessionId) ?? {};
         type QueueItem = { chunk?: StreamChunk; end?: boolean; error?: string };
@@ -398,8 +424,33 @@ export class AcpProvider {
         }
     }
 
+    private noteCommands(list: unknown): void {
+        if (!Array.isArray(list)) return;
+        this.commands = new Set(list.map((c) => (c as { name?: unknown } | null)?.name).filter((n): n is string => typeof n === 'string'));
+        if (!this.commandsSince) this.commandsSince = Date.now();
+        for (const check of [...this.commandWaiters]) check();
+    }
+
+    /**
+     * CLI 进程的首个会话先报内置命令，约 1 秒后才载入 Skill 和自定义命令；在那之前发送会被当成普通文字
+     *（2.177.1 实测）。等到该命令出现再发，最多等到首份列表后 3 秒；之后仍没有的按原样交给 CLI。
+     */
+    private async waitForSlashCommand(text: string): Promise<void> {
+        const name = this.profile.id === 'codebuddy' ? parseSlashCommand(text)?.name : undefined;
+        if (!name || this.commands.has(name)) return;
+        const left = this.commandsSince ? this.commandsSince + COMMANDS_LOAD_MS - Date.now() : COMMANDS_LOAD_MS;
+        if (left <= 0) return;
+        await new Promise<void>((resolve) => {
+            const finish = () => { clearTimeout(timer); this.commandWaiters.delete(check); resolve(); };
+            const check = () => { if (this.commands.has(name)) finish(); };
+            const timer = setTimeout(finish, left);
+            this.commandWaiters.add(check);
+        });
+    }
+
     /** session/update 路由：按 acpSessionId 归会话；fork 回报可能挂在新 id 下，归给正在 fork 的会话；无归属记日志不再静默丢 */
     private routeSessionUpdate(acpSessionId: string, update: AcpUpdate): void {
+        if (update.sessionUpdate === 'available_commands_update') this.noteCommands(update.availableCommands);
         const target = this.registry.byAcpId(acpSessionId);
         // 明确的 load 回放必须归原目标登记消息 ID，不能纠偏进另一会话的在飞轮次。
         if (target && (target.inTurn || target.status === 'loading')) {
@@ -469,6 +520,8 @@ export class AcpProvider {
     private handleProcessExit(code: number | null, signal: string | null): void {
         bbLog('[WB] acp 进程退出:', code, signal);
         this.modelDiscoveryComplete = false;
+        this.commands.clear(); // 新进程要重新载入命令
+        this.commandsSince = 0;
         this.config.currentModel = '';
         this.availableModels = [...this.profile.fallbackModels];
         this.modelPairs = this.availableModels.map((id) => ({ id }));

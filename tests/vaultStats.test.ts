@@ -37,4 +37,11 @@ describe('buildVaultStats (vault 上下文统计)', () => {
         expect(out).toContain('文件总数: 0');
         expect(out).toContain('(无标签)');
     });
+
+    it('counts tags supplied by the metadata cache without file content (WB-04)', () => {
+        const out = buildVaultStats([{ path: 'a.md', tags: ['#RAG', '#LLM'] }, { path: 'b.md', tags: ['#RAG', '#RAG'] }], 0);
+        expect(out).toContain('- #RAG × 2');
+        expect(out).toContain('- #LLM × 1');
+        expect(out).not.toContain('(无标签)');
+    });
 });

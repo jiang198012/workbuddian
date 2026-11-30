@@ -58,6 +58,9 @@ export function refusalDetail(result: { _meta?: Record<string, unknown> } | unde
 /** provider 级当前配置；对象引用在 provider/registry/各 session 间共享，改字段即对新会话生效 */
 export interface SessionConfig { model: string; mode: string; mcpServers?: unknown[]; thoughtLevel?: string; /** 会话当前模型（session/new|load 返回），用于跳过同模型 set_model */ currentModel?: string }
 
+/** prompt 在这么短的时间内返回「已取消」且没有任何内容，说明 CLI 没有执行它 */
+const DROPPED_PROMPT_MS = 500;
+
 /** 单次消息可覆盖的会话配置；全局 provider 配置仍作为默认值。 */
 export type SessionConfigOverride = Partial<Pick<SessionConfig, 'model' | 'mode' | 'thoughtLevel'>>;
 
@@ -80,8 +83,10 @@ export class AcpSession {
     private toolNames = new Map<string, string>(); // toolCallId → toolName（update 缺 _meta 时兜底）
     private lastForkedSessionId: string | null = null; // /branch 分叉后 CLI 经 session_info_update 回报的新会话 id
     private lastVaultPath: string | undefined; // ensureLoaded 记录，prompt 前再激活重放用
-    private agentInFlight = new Set<string>(); // 在飞 Agent 工具调用（窗口内文本=子代理中继，WB-RT-007）
-    private agentRelay = ''; // Agent 窗口内累积的中继文本，完成时挂为该行输出块
+    /** 在飞 Agent 调用的 toolCallId → 累积的中继文本（窗口内文本=子代理中继，WB-RT-007），结束时挂为该行输出块 */
+    private agentRelays = new Map<string, string>();
+    private turnDone: Promise<void> | null = null; // 当前轮次落账（含取消）的时刻
+    private turnHadContent = false; // 本次 prompt 收到过正文、思考或工具事件，说明 CLI 真的执行了
     private cancelPending = false; // 排队/在飞轮次被取消：到队首直接作废，不再占用 CLI
     private configOverride: SessionConfigOverride = {};
     private completedMessageIds = new Set<string>();
@@ -205,6 +210,8 @@ export class AcpSession {
         // status 从调用时起占住（busy 护栏）；handlers 与再激活到队首才生效——
         // 排队期间到达的事件不属于本轮，不该进这一轮的 handlers
         this.status = 'prompting';
+        let settle!: () => void;
+        this.turnDone = new Promise<void>((resolve) => { settle = resolve; });
         try {
             const prompt: Array<Record<string, unknown>> = images?.length
                 ? [...images.map((i) => ({ type: 'image', data: i.data, mimeType: i.mimeType })), { type: 'text', text }]
@@ -215,8 +222,7 @@ export class AcpSession {
                 this.handlers = handlers;
                 this.toolInputs.clear();
                 this.toolNames.clear();
-                this.agentInFlight.clear();
-                this.agentRelay = '';
+                this.agentRelays.clear();
                 // CLI 的流式事件与模型上下文跟随"最近 new/load 的会话"而非 prompt 的 sessionId
                 //（acp-probe reactivate2/titlefix 实证）：到队首才再激活，排队期间指针不会被抢走。
                 // 不激活则本轮事件被打到别的会话名下、模型用错上下文（WB-RT-001/005）
@@ -235,10 +241,21 @@ export class AcpSession {
                 }
                 // 必须走 rawRequest：request('session/prompt') 会再排队，造成自等待死锁
                 try {
-                    return await this.client.rawRequest<{ stopReason?: string; _meta?: Record<string, unknown> }>('session/prompt', {
-                        sessionId: acpId,
-                        prompt,
-                    });
+                    for (let attempt = 0; ; attempt++) {
+                        const startedAt = Date.now();
+                        this.turnHadContent = false;
+                        const result = await this.client.rawRequest<{ stopReason?: string; _meta?: Record<string, unknown> }>('session/prompt', {
+                            sessionId: acpId,
+                            prompt,
+                        });
+                        // 上一轮刚取消完，CLI 的取消状态还没复位：100ms 内发的下一条会在几毫秒内直接返回 cancelled，
+                        // 没有任何内容（2.177.1 实测，也没有可等的事件）。它没有执行过，重发不会重复
+                        const dropped = result.stopReason === 'cancelled' && !this.turnHadContent
+                            && Date.now() - startedAt < DROPPED_PROMPT_MS;
+                        if (!dropped || this.cancelPending || attempt >= 5) return result;
+                        await new Promise((resolve) => setTimeout(resolve, 200));
+                        if (this.cancelPending) return { stopReason: 'cancelled' };
+                    }
                 } catch (e) {
                     // hermes 取消与模型调用竞争时 prompt RPC 以 -32603 "Internal error" 收尾
                     //（其源码主路径是 stop_reason=cancelled）：用户已取消，按 cancelled 落账
@@ -263,6 +280,8 @@ export class AcpSession {
             this.status = 'idle';
             this.handlers = null;
             this.cancelPending = false;
+            this.turnDone = null;
+            settle();
         }
     }
 
@@ -285,6 +304,7 @@ export class AcpSession {
         }
         const handlers = this.handlers;
         if (!handlers) return;
+        if (['agent_message_chunk', 'agent_thought_chunk', 'tool_call'].includes(String(update.sessionUpdate))) this.turnHadContent = true;
         if (update.sessionUpdate === 'tool_call_update') {
             const id = typeof update.toolCallId === 'string' ? update.toolCallId : '';
             if (!id) return;
@@ -300,14 +320,14 @@ export class AcpSession {
                 if (update.status === 'completed') {
                     // 诊断：完成态是否有 diff 数据源（WB-RT-003/004 若再失败先看这行）
                     bbLog('[WB] 工具完成:', chunk.toolName ?? '?', '| 快照:', this.toolInputs.has(id) ? '有' : '无');
-                    if (this.agentInFlight.delete(id) && this.agentRelay) {
-                        // Agent 完成：窗口内累积的子代理中继挂为该行输出块，正文由主代理总结承担（WB-RT-007）
-                        chunk.toolOutput = this.agentRelay;
-                        this.agentRelay = '';
-                    }
+                    const relay = this.agentRelays.get(id);
+                    // Agent 完成：窗口内累积的子代理中继挂为该行输出块，正文由主代理总结承担（WB-RT-007）
+                    if (relay) chunk.toolOutput = relay;
                 }
                 handlers.onChunk(chunk);
             }
+            // 失败也要结束窗口，否则之后主代理的正文会一直被当成中继吞掉
+            if (update.status === 'completed' || update.status === 'failed') this.agentRelays.delete(id);
             return;
         }
         const usage = mapUsageUpdate(update);
@@ -333,12 +353,15 @@ export class AcpSession {
                 this.toolNames.set(update.toolCallId, chunk.toolName ?? 'tool');
                 this.toolInputs.set(update.toolCallId,
                     this.profile.normalizeToolCall(update).rawInput ?? update.rawInput ?? {});
-                if (chunk.toolName === 'Agent') this.agentInFlight.add(update.toolCallId);
+                if (chunk.toolName === 'Agent') this.agentRelays.set(update.toolCallId, '');
             }
-            if (chunk.type === 'text' && this.agentInFlight.size > 0) {
+            if (chunk.type === 'text' && this.agentRelays.size > 0) {
                 // Agent 调用窗口内的文本是子代理中继：不入正文主流（主代理完成后会自行总结，两遍都进正文即 WB-RT-007 的重复），
-                // 累积后挂为 Agent 行的输出块
-                this.agentRelay = appendTextChunk(this.agentRelay, chunk.content);
+                // 按事件自带的父调用归到对应 Agent 行；没带时归最近启动的那个
+                const parent = meta?.['codebuddy.ai/parentToolCallId'];
+                const owner = typeof parent === 'string' && this.agentRelays.has(parent)
+                    ? parent : [...this.agentRelays.keys()].pop()!;
+                this.agentRelays.set(owner, appendTextChunk(this.agentRelays.get(owner)!, chunk.content));
                 return;
             }
             handlers.onChunk(chunk);
@@ -382,12 +405,14 @@ export class AcpSession {
         if (!handlers?.onPermissionRequest) {
             // 未注册批准回调（含 sendText 之外的调用方）：安全兜底统一拒绝，不悬挂
             this.client.respond(requestId, buildPermissionResult(pickOptionId(data.options, 'reject') ?? 'reject'));
+            this.stopAfterReject();
             return;
         }
         // 完全访问（bypassPermissions）：CLI 侧 mode 虽已生效，但部分工具链仍会发权限请求
         // （历史 WB-R2-001：完全访问仍弹 Write/Edit 批准卡）。这里兜底自动选 allow_always，
         // 不再弹卡；rawInput 快照已在上方采集，diff/撤销数据不受影响。
-        if (this.config.mode === 'bypassPermissions') {
+        // 按本会话实际生效的权限判断：全局是完全访问、会话选了默认或计划模式时，必须照常询问
+        if ((this.configOverride.mode ?? this.config.mode) === 'bypassPermissions') {
             const allowAlways = pickOptionId(data.options, 'allow_always');
             if (allowAlways) {
                 this.client.respond(requestId, buildPermissionResult(allowAlways));
@@ -407,10 +432,22 @@ export class AcpSession {
     hasPendingPermission(requestId: number): boolean { return this.pendingPermissions.has(requestId); }
 
     respondPermission(requestId: number, optionId: string): boolean {
-        if (!this.pendingPermissions.delete(requestId)) return false;
+        const data = this.pendingPermissions.get(requestId);
+        if (!data) return false;
+        this.pendingPermissions.delete(requestId);
         this.client.respond(requestId, buildPermissionResult(optionId));
         if (this.status === 'awaitingPermission') this.status = 'prompting';
+        const answered = data.options.find((o) => o.optionId === optionId);
+        if (!answered?.kind.startsWith('allow')) this.stopAfterReject();
         return true;
+    }
+
+    /**
+     * Hermes 收到拒绝后会换别的工具继续：实测拒绝 write_file 后，它改用终端命令写出了同一个文件，不再询问。
+     * 所以拒绝后由插件停止本轮；CodeBuddy 被拒绝后会自己结束，不需要。
+     */
+    private stopAfterReject(): void {
+        if (this.profile.cancelAfterReject) void this.cancelTurn();
     }
 
     /** 回答 agent 的提问；answers 为 null 表示跳过。返回 false 表示没送达（已答过，或 CLI 没接收） */
@@ -497,6 +534,14 @@ export class AcpSession {
         this.cancelPending = true; // 还在排队的轮次到队首直接作废（prompt 的 finally 统一清旗标）
         if (this.acpSessionId) this.client.notify('session/cancel', { sessionId: this.acpSessionId });
         // status 归 idle 由 prompt() 的 finally 在 cancelled 响应落账时完成——这里不抢跑（spike 瑕疵⑤）
+    }
+
+    /** 点了停止、CLI 还在收尾时等它落账，紧接着的下一条才不会误报「正在响应」；超时交给 prompt 的 busy 护栏 */
+    async settleCancelledTurn(timeoutMs = 10_000): Promise<void> {
+        if (!this.cancelPending || !this.turnDone) return;
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        await Promise.race([this.turnDone, new Promise<void>((resolve) => { timer = setTimeout(resolve, timeoutMs); })]);
+        clearTimeout(timer);
     }
 
     failTurn(message: string): void {

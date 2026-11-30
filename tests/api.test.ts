@@ -80,6 +80,102 @@ describe('CodebuddyProvider v2 sendMessage', () => {
         expect(fake.dispose).not.toHaveBeenCalled(); // 进程保活
     });
 
+    it('waits for a stopped turn to settle instead of reporting busy on the next message (WB-11b)', async () => {
+        const { fake } = makeFakeClient(MockAcpClient);
+        const first = deferred<{ stopReason: string }>();
+        let prompts = 0;
+        fake.request.mockImplementation(async (method: string, params: Record<string, unknown>) => {
+            if (method === 'session/prompt') return ++prompts === 1 ? first.promise : { stopReason: 'end_turn' };
+            if (method === 'session/new') return { sessionId: 'acp-1' };
+            if (method === 'session/load') {
+                if (String(params.sessionId).startsWith('acp-')) return {};
+                throw new Error('not found');
+            }
+            return {};
+        });
+        const api = new CodebuddyProvider();
+        const stopped = api.sendMessage('s1', 'long answer', '/v').next();
+        await flush();
+        api.cancel('s1');
+        expect((await stopped).done).toBe(true); // 界面已恢复，CLI 还没落账
+        const next = consume(api.sendMessage('s1', 'next', '/v'));
+        await flush();
+        expect(prompts).toBe(1);
+        first.resolve({ stopReason: 'cancelled' });
+        await expect(next).resolves.toBeDefined();
+        expect(prompts).toBe(2);
+    });
+
+    it('never loads or configures another conversation while a turn is running (WB-37)', async () => {
+        const { fake } = makeFakeClient(MockAcpClient);
+        let chain: Promise<unknown> = Promise.resolve(); // 与真实 AcpClient 相同的串行队列
+        fake.enqueuePrompt.mockImplementation((fn: () => Promise<unknown>) => {
+            const run = chain.then(fn);
+            chain = run.catch(() => undefined);
+            return run;
+        });
+        const gate = deferred<{ stopReason: string }>();
+        const intruders: string[] = [];
+        let running = false;
+        let prompts = 0;
+        let created = 0;
+        fake.request.mockImplementation(async (method: string, params: Record<string, unknown>) => {
+            if (method === 'session/prompt') {
+                if (++prompts > 1) return { stopReason: 'end_turn' };
+                running = true;
+                const result = await gate.promise;
+                running = false;
+                return result;
+            }
+            if (running) intruders.push(method);
+            if (method === 'session/new') return { sessionId: `acp-${++created}` };
+            if (method === 'session/load') {
+                if (String(params.sessionId).startsWith('acp-')) return {};
+                throw new Error('not found');
+            }
+            return {};
+        });
+        const api = new CodebuddyProvider();
+        const a = consume(api.sendMessage('a', 'long answer', '/v'));
+        for (let i = 0; i < 5; i++) await flush();
+        expect(running).toBe(true);
+        const b = consume(api.sendMessage('b', 'hi', '/v', [], undefined, undefined, undefined, { mode: 'bypassPermissions' }));
+        const fork = api.forkSession('c', 'copy', '/v').catch(() => undefined);
+        api.setThoughtLevel('high');
+        for (let i = 0; i < 5; i++) await flush();
+        expect(intruders).toEqual([]);
+        gate.resolve({ stopReason: 'end_turn' });
+        await Promise.all([a, b, fork]);
+        expect(prompts).toBeGreaterThanOrEqual(2);
+    });
+
+    it('holds a slash command until the CLI has loaded it, but not plain text (WB-33)', async () => {
+        const { fake, events } = makeFakeClient(MockAcpClient);
+        const emitUpdate = (id: string, update: Record<string, unknown>) =>
+            events().onSessionUpdate(id, update as Parameters<ReturnType<typeof events>['onSessionUpdate']>[1]);
+        const sent: string[] = [];
+        fake.request.mockImplementation(async (method: string, params: Record<string, unknown>) => {
+            if (method === 'session/prompt') { sent.push((params.prompt as Array<{ text: string }>)[0].text); return { stopReason: 'end_turn' }; }
+            if (method === 'session/new') return { sessionId: 'acp-1' };
+            if (method === 'session/load') {
+                if (String(params.sessionId).startsWith('acp-')) return {};
+                throw new Error('not found');
+            }
+            return {};
+        });
+        const api = new CodebuddyProvider();
+        const pending = consume(api.sendMessage('s1', '/my-skill go', '/v'));
+        await flush();
+        emitUpdate('acp-1', { sessionUpdate: 'available_commands_update', availableCommands: [{ name: 'context' }] });
+        await flush();
+        expect(sent).toEqual([]); // 第一份列表只有内置命令
+        emitUpdate('acp-1', { sessionUpdate: 'available_commands_update', availableCommands: [{ name: 'context' }, { name: 'my-skill' }] });
+        await pending;
+        expect(sent).toEqual(['/my-skill go']);
+        await consume(api.sendMessage('s1', 'hello', '/v'));
+        expect(sent).toHaveLength(2);
+    });
+
     it('cancels a cold startup immediately and never sends its late user prompt', async () => {
         const { fake } = makeFakeClient(MockAcpClient);
         const gate = deferred<void>();

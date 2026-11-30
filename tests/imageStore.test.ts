@@ -1,7 +1,7 @@
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { extForMime, mimeForExt, pastedImageName, isImagePath, writeImageFile, pruneImages } from '../src/shared/imageStore';
+import { extForMime, mimeForExt, pastedImageName, isImagePath, writeImageFile, pruneImages, isRichTextPaste } from '../src/shared/imageStore';
 
 describe('imageStore', () => {
     it('extForMime maps known mimes and falls back to .png', () => {
@@ -86,5 +86,11 @@ describe('imageStore', () => {
         }
         pruneImages(dir, undefined as unknown as number);
         expect(fs.readdirSync(dir).sort()).toEqual(['f0.png', 'f1.png', 'f2.png']);
+    });
+
+    it('pastes spreadsheet or document text as text even when a preview image comes with it (WB-08)', () => {
+        expect(isRichTextPaste('A1\tB1', '<table><tr><td>A1</td></tr></table>')).toBe(true);
+        expect(isRichTextPaste('', '<img src="x">')).toBe(false); // 浏览器「复制图片」
+        expect(isRichTextPaste('photo.png', '')).toBe(false); // Finder 复制图片文件
     });
 });

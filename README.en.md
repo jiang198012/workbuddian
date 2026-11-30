@@ -41,7 +41,7 @@ license: MIT
 
 | Feature | What it does |
 | --- | --- |
-| **Two backends** | The **CodeBuddy CLI** (the official CLI, or the one bundled with the WorkBuddy desktop app) and **Hermes Agent**. Both run over ACP with tool calls, approval cards, thinking, context usage and conversation forking. When no local Hermes CLI is available or a remote gateway is configured, Hermes switches to a chat-only lite mode |
+| **Two backends** | The **CodeBuddy CLI** (the official CLI, or the one bundled with the WorkBuddy desktop app) and **Hermes Agent**. Both run over ACP with tool calls, approval cards, thinking, context usage and conversation forking. Hermes uses a lite mode without approval cards only with a remote gateway, or after you confirm it when the local CLI is not working |
 | **Streaming chat** | In the sidebar or a full-width panel in the main area; collapsible thinking and tool-call cards; full Markdown rendering |
 | **`@` references** | Attach notes, any file, subagents and MCP servers to one message; text selected in a note is sent as context automatically |
 | **`/` commands and Skills** | Built-in commands, prompt templates, installed WorkBuddy / CodeBuddy Skills and custom commands in your vault; any other `/command` is passed to the CLI as is |
@@ -111,7 +111,7 @@ Keep in mind:
 2. Choose **Hermes** as the backend. "Hermes CLI path", "Gateway URL" and "API Key" can stay empty: the plugin reads `config.yaml` and `.env` from `HERMES_HOME`, `%LOCALAPPDATA%\hermes` and `~/.hermes`, in that order, to find the gateway URL and API key.
 3. The "Run mode" row shows the current mode:
    - **ACP full**: the local hermes CLI passed its self-check. Tool calls, approval cards, thinking and conversation forking are available. If the gateway is not running, the plugin starts `hermes gateway run` in the background.
-   - **HTTP lite**: chat only. Used when the gateway URL points to another machine or the local CLI self-check fails; a notice bar appears at the top of the chat panel.
+   - **HTTP lite**: the plugin shows only the conversation, with no tool calls or approval cards. It is used when the gateway URL points to another machine; a notice bar appears at the top of the chat panel. If the local CLI fails its self-check or does not start, the plugin **does not switch automatically**: your next message tries ACP again. If lite mode is reachable, the top of the panel asks you, and it switches only when you click "Switch to lite mode". That choice ends when you reload the plugin or change the Hermes CLI path or gateway URL. **In lite mode, Hermes can still use its tools on the gateway side, and may read or write files or run commands without asking.** The plugin cannot see or block this; to restrict it, change Hermes's own configuration.
 
 The Hermes backend on Windows has not been verified on real hardware by the maintainer yet (self-check, whether background processes open a window, where `gateway.pid` lives, and so on); see the [CHANGELOG](CHANGELOG.md).
 
@@ -153,14 +153,13 @@ Type `/` to open the completion list:
 | `/cost` | Show session cost |
 | `/effort` | Set thinking effort |
 | `/resume` | Resume a past session |
-| `/status` | Show status |
 
 The list also includes:
 
 - **Skills**: discovered from `~/.workbuddy/skills`, `~/.codebuddy/skills`, and `.workbuddy/skills` / `.codebuddy/skills` inside the vault (vault skills win on name clashes). Pick one to insert `/skill-name`, then describe the task. The plugin only reads a skill's name and description for completion; it does not send the full skill to the model.
 - **Prompt templates**: `/translate`, `/summarize`, `/rewrite`, `/polish`, `/review`, `/explain` fill the input with a preset prompt that you can edit before sending.
 - **Custom commands**: Markdown files in `.codebuddy/commands/` inside the vault; subfolders are joined with `:` in the command name.
-- **Commands handled by the CLI**: `/compact`, `/context`, `/cost` and `/status`, marked "(CLI)" in the list, are run by the CLI; any `/command` that is not in the list is passed to the CLI as is when you type it.
+- **Commands handled by the CLI**: `/compact`, `/context` and `/cost`, marked "(CLI)" in the list, are run by the CLI; any `/command` that is not in the list is passed to the CLI as is when you type it.
 
 ### Approvals and permission modes
 
@@ -171,6 +170,8 @@ Select the shield icon in the input toolbar to switch the permission mode:
 - **Default (ask each step)**: an approval card for every step.
 - **Plan (read-only)**: the agent first writes a plan without changing anything and shows a "Plan ready" card with "Execute", "Always execute" and "Cancel". If you choose to execute, it continues in the same turn.
 - **Full access**: no prompts; actions run directly. Use it only when you trust the current task.
+
+The permission mode applies to each conversation. With the Hermes backend, the plugin can only show cards for the requests Hermes sends, and Hermes decides when to ask: in our tests it asked before writing a file, but ran ordinary terminal commands such as `echo` and `mkdir` directly, and terminal commands can also write files. When you select "Reject" on a card, the plugin stops that turn so Hermes cannot carry on through the terminal. To restrict terminal commands, change Hermes's own configuration.
 
 ### Question cards
 
@@ -233,7 +234,7 @@ Pasted images are stored in the plugin folder and sent to the model as image con
 | Backend Connection | Backend | CodeBuddy or Hermes | CodeBuddy |
 | | Run mode | Hermes only: shows ACP full or HTTP lite, and "Detecting run mode…" while checking | — |
 | | Hermes CLI path | Hermes only; leave empty to auto-discover | Auto |
-| | Gateway URL | Hermes only, in the collapsed "Advanced" group; leave empty to auto-discover; a URL on another machine uses lite mode | Auto |
+| | Gateway URL | Hermes only, in the collapsed "Advanced" group; leave empty to auto-discover it (always treated as local); a URL on another machine goes straight to lite mode | Auto |
 | | API Key | Hermes only, in the collapsed "Advanced" group; with a local gateway the auto-discovered value wins | Auto |
 | | CodeBuddy path | CodeBuddy only; leave empty to auto-detect (official CLI first) | Auto |
 | | CodeBuddy sign-in | CodeBuddy only; one-click browser sign-in for the official CLI | — |
@@ -307,7 +308,7 @@ Workbuddian lets the AI agent on your computer read and write files and run comm
 **What it accesses**
 
 - It runs the CodeBuddy CLI, the CLI bundled with WorkBuddy, or the hermes CLI on your computer, and starts the Hermes gateway when needed.
-- Reading files usually does not show an approval card: the CLI allows reads by default, including paths outside the vault. Writes, edits, shell commands and MCP calls need your confirmation on an approval card.
+- Reading files usually does not show an approval card: the CLI allows reads by default, including paths outside the vault. With the CodeBuddy backend, writes, edits, shell commands and MCP calls need your confirmation on an approval card. For the Hermes exceptions, see [Approvals and permission modes](#approvals-and-permission-modes).
 - With the WorkBuddy desktop app, it uses the account signed in to WorkBuddy through WorkBuddy's local interface. The plugin does not read, copy or decrypt WorkBuddy's sign-in credentials.
 
 **When it goes online or runs in the background**
@@ -320,7 +321,7 @@ Workbuddian lets the AI agent on your computer read and write files and run comm
 
 **How you approve**
 
-- File writes, edits, shell commands and MCP calls need your confirmation on an approval card, unless you switch to "Full access".
+- With the CodeBuddy backend, file writes, edits, shell commands and MCP calls need your confirmation on an approval card, unless you switch to "Full access". Hermes is different: ordinary terminal commands may run without confirmation. See [Approvals and permission modes](#approvals-and-permission-modes).
 - Files outside the vault that you add as attachments need your confirmation before they are sent; files the agent reads with its own tools do not go through this confirmation.
 
 **How you control it**
@@ -341,7 +342,7 @@ If WorkBuddy is not in a default folder, enter `<install folder>\resources\app.a
 WorkBuddy is probably running as administrator while Obsidian is not. Quit WorkBuddy completely (including the tray icon) and open it normally.
 
 **Hermes stays in lite mode?**
-Check the "Run mode" row in settings first: a remote gateway URL always uses lite mode; if the local CLI self-check fails, check "Hermes CLI path" and run `hermes acp --check` in a terminal. The plugin checks again after you change the settings.
+Check the "Run mode" row in settings first: a remote gateway URL always uses lite mode. If you confirmed the switch yourself, reload the plugin, or change "Hermes CLI path" or the gateway URL, to check again. If the local CLI is not working, check "Hermes CLI path", make sure `hermes acp --check` passes in a terminal, then send again.
 
 **Node.js not found?**
 This only happens with the official CLI and other setups that need Node. Install Node.js, or enter the full path to node in "Node.js path (manual)". The CLI bundled with WorkBuddy does not need Node.

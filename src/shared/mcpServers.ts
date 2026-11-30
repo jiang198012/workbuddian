@@ -9,6 +9,14 @@ export interface McpServerEntry {
     env: McpServerEnv[];
     /** 停用标记：保留在设置 JSON 里，注入 CLI 前被过滤 */
     disabled?: boolean;
+    /** 远程服务器（http / sse）的 type、url、headers 等字段，编辑列表时原样保留 */
+    remote?: Record<string, unknown> & { url: string };
+}
+
+function pickRemote(rec: Record<string, unknown>): McpServerEntry['remote'] {
+    if (typeof rec.url !== 'string' || !rec.url) return undefined;
+    const { name: _n, disabled: _d, command: _c, args: _a, env: _e, ...rest } = rec;
+    return { ...rest, url: rec.url };
 }
 
 /** 解析设置 JSON 为条目数组；env 兼容 record 与 {name,value}[] 两种形态；非法返回 [] */
@@ -31,6 +39,7 @@ export function parseMcpServers(json: string): McpServerEntry[] {
             args: Array.isArray(rec.args) ? rec.args.filter((a): a is string => typeof a === 'string') : [],
             env: normalizeEnv(rec.env),
             disabled: rec.disabled === true ? true : undefined,
+            ...(pickRemote(rec) ? { remote: pickRemote(rec) } : {}),
         });
     }
     return out;
@@ -53,9 +62,7 @@ function normalizeEnv(env: unknown): McpServerEnv[] {
 export function serializeMcpServers(servers: McpServerEntry[]): string {
     return JSON.stringify(servers.map((s) => ({
         name: s.name,
-        command: s.command,
-        args: s.args,
-        env: s.env,
+        ...(s.remote ?? { command: s.command, args: s.args, env: s.env }),
         ...(s.disabled ? { disabled: true } : {}),
     })));
 }
@@ -63,7 +70,7 @@ export function serializeMcpServers(servers: McpServerEntry[]): string {
 /** 注入 CLI 前过滤停用项（并剥掉 disabled 键） */
 export function activeMcpServers(servers: McpServerEntry[]): Array<Record<string, unknown>> {
     return servers
-        .filter((s) => !s.disabled)
+        .filter((s) => !s.disabled && !s.remote) // 远程形态 ACP 不接受（spec R5）：只保留在设置里，不注入
         .map((s) => ({ name: s.name, command: s.command, args: s.args, env: s.env }));
 }
 
@@ -107,6 +114,7 @@ export function parseClipboardServers(text: string): McpServerEntry[] {
                     command: typeof c.command === 'string' ? c.command : '',
                     args: Array.isArray(c.args) ? c.args.filter((a): a is string => typeof a === 'string') : [],
                     env: normalizeEnv(c.env),
+                    ...(pickRemote(c) ? { remote: pickRemote(c) } : {}),
                 };
             });
         }

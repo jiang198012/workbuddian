@@ -273,6 +273,13 @@ export function normalizePersistedData(raw: unknown): PersistedData {
     };
 }
 
+/** 解析导入的设置文件。导出的文件都带 version；没有它说明选错了文件，必须报错，否则会把全部设置重置成默认 */
+export function parseImportedSettings(text: string): WorkbuddianSettings {
+    const raw: unknown = JSON.parse(text);
+    if (!isObject(raw) || getNumber(raw, 'version') === undefined) throw new Error('not a settings file');
+    return migrateSettings(raw);
+}
+
 /** 把设置序列化为可导出的 JSON 字符串 */
 export function exportSettings(settings: WorkbuddianSettings): string {
     return JSON.stringify(settings, null, 2);

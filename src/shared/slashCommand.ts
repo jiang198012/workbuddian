@@ -16,7 +16,7 @@ export function parseSlashCommand(text: string): SlashCommand | null {
 export interface SlashCommandInfo { name: string; desc: string; }
 
 /** 透传给 CLI 的命令(加 '(CLI)' 标注,区分插件本地命令) */
-const CLI_PASSTHROUGH = new Set(['context', 'cost', 'status', 'compact']);
+const CLI_PASSTHROUGH = new Set(['context', 'cost', 'compact']);
 
 export const BUILTIN_SLASH_COMMANDS: { name: string; descKey: string }[] = [
     { name: 'clear', descKey: 'slash.clear' },
@@ -26,7 +26,6 @@ export const BUILTIN_SLASH_COMMANDS: { name: string; descKey: string }[] = [
     { name: 'compact', descKey: 'slash.compact' },
     { name: 'context', descKey: 'slash.context' },
     { name: 'cost', descKey: 'slash.cost' },
-    { name: 'status', descKey: 'slash.status' },
 ];
 
 /** 光标在第一行、该行以 / 开头、/ 后无空白（仍在命令名 token 内）时，返回命令名前缀，否则 null */
@@ -59,7 +58,7 @@ export interface CommandFrontmatter { description: string; argumentHint: string;
 
 /** 从命令 md 的 YAML frontmatter 提取 description / argument-hint（缺失为空串） */
 export function parseCommandFrontmatter(content: string): CommandFrontmatter {
-    const m = content.match(/^---\n([\s\S]*?)\n---/);
+    const m = content.match(/^---\r?\n([\s\S]*?)\r?\n---/);
     const fm = m ? m[1] : '';
     const desc = fm.match(/^description:\s*(.*)$/m);
     const hint = fm.match(/^argument-hint:\s*(.*)$/m);

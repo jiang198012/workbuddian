@@ -1,4 +1,4 @@
-import { spawn } from 'child_process';
+import { execFile, spawn, spawnSync } from 'child_process';
 import { AcpClient, buildSpawnCommand, classifyHandshakeFailure, isAuthError, type AcpClientEvents } from '../src/providers/acp/client';
 import { HERMES_PROFILE } from '../src/providers/hermes/profile';
 import { ACP_DEFAULT_PROFILE } from '../src/providers/acp/profile';
@@ -7,6 +7,8 @@ jest.mock('child_process');
 jest.mock('../src/providers/codebuddy/workbuddySidecar', () => ({ startWorkbuddySidecar: jest.fn() }));
 jest.mock('../src/providers/codebuddy/workbuddyHost', () => ({ WorkbuddyHostConnection: { connect: jest.fn() } }));
 const mockedSpawn = spawn as jest.MockedFunction<typeof spawn>;
+const mockedSpawnSync = spawnSync as jest.MockedFunction<typeof spawnSync>;
+const mockedExecFile = execFile as unknown as jest.Mock;
 
 beforeEach(() => { mockedSpawn.mockReset(); });
 
@@ -468,6 +470,21 @@ describe('profile 驱动的 spawn 策略（spawnViaNode）', () => {
             .toEqual({ fs: { readTextFile: false, writeTextFile: false }, terminal: false });
     });
 
+    it('starts the official CLI in the vault so it can find vault skills and commands (WB-33)', async () => {
+        const { proc, emitJson } = createFakeProc();
+        mockedSpawn.mockReturnValue(proc as any);
+        const client = new AcpClient(makeEvents());
+        client.setCliPath('/usr/local/bin/codebuddy');
+        client.setNodePath('/fake/node');
+        mockedSpawn.mockClear();
+        const started = client.ensureStarted('/vault');
+        while (!mockedSpawn.mock.calls.length) await new Promise((r) => setImmediate(r)); // 先异步排除 WorkBuddy 内置 CLI
+        emitJson({ jsonrpc: '2.0', id: 1, result: { protocolVersion: 1, agentCapabilities: {} } });
+        await started;
+        expect(mockedSpawn).toHaveBeenCalledWith('/fake/node', ['/usr/local/bin/codebuddy', '--acp'],
+            { shell: false, windowsHide: true, cwd: '/vault' });
+    });
+
     it('codebuddy 默认 profile：纯路径仍走 node 解释（历史行为不变）', async () => {
         const { proc, emitJson } = createFakeProc();
         mockedSpawn.mockReturnValue(proc as any);
@@ -642,6 +659,125 @@ describe('AcpClient lifecycle', () => {
         expect(proc.kill).toHaveBeenCalled();
         expect(events.onExit).not.toHaveBeenCalled();
         expect(client.running).toBe(false);
+    });
+});
+
+// 官方 CLI 在管道断开后不会自己退出（2.177.1 实测），必须主动结束
+describe('结束官方 CLI（WB-44、WB-45）', () => {
+    const realPlatform = process.platform;
+    const setPlatform = (value: string) => Object.defineProperty(process, 'platform', { value });
+    const TREE = ['/pid', '4321', '/T', '/F'];
+    beforeEach(() => { mockedSpawnSync.mockReset(); mockedExecFile.mockReset(); });
+    afterEach(() => { setPlatform(realPlatform); });
+
+    /** proc 的 pid 和退出状态与真实 ChildProcess 一致 */
+    function fakeCli(exitCode: number | null = null) {
+        const fake = createFakeProc();
+        Object.assign(fake.proc, { pid: 4321, exitCode, signalCode: null });
+        mockedSpawn.mockReturnValue(fake.proc as any);
+        return fake;
+    }
+    async function started(exitCode: number | null = null) {
+        const { proc, emitJson } = fakeCli(exitCode);
+        const { client } = makeClient();
+        await startClient(client, emitJson);
+        return { client, proc };
+    }
+
+    it.each<[string, (c: AcpClient) => void]>([
+        ['停用插件', (c) => c.dispose()],
+        ['重启 CLI', (c) => c.restart()],
+        ['修改 CLI 路径', (c) => c.setCliPath('C:\\other\\codebuddy.exe')],
+    ])('Windows：%s时在后台结束整个进程树，不卡界面', async (_label, act) => {
+        setPlatform('win32');
+        const { client, proc } = await started();
+        act(client);
+        expect(mockedExecFile).toHaveBeenCalledTimes(1);
+        expect(mockedExecFile).toHaveBeenCalledWith('taskkill', TREE,
+            expect.objectContaining({ windowsHide: true, timeout: expect.any(Number) }), expect.any(Function));
+        expect(mockedSpawnSync).not.toHaveBeenCalled();
+        expect(proc.kill).not.toHaveBeenCalled(); // 先结束 cmd.exe 的话，就找不到它启动的 CLI 了
+        expect(client.running).toBe(false);
+    });
+
+    it('Windows：握手失败时也结束整个进程树', async () => {
+        setPlatform('win32');
+        const { proc, emitJson } = fakeCli();
+        const { client } = makeClient();
+        const start = client.ensureStarted();
+        emitJson({ jsonrpc: '2.0', id: 1, error: { code: -32603, message: 'boom' } });
+        await expect(start).rejects.toMatchObject({ tier: 'handshake-failed' });
+        expect(mockedExecFile).toHaveBeenCalledWith('taskkill', TREE, expect.anything(), expect.any(Function));
+        expect(proc.kill).not.toHaveBeenCalled();
+    });
+
+    it('Windows：taskkill 失败时退回 proc.kill()，成功时不重复结束', async () => {
+        setPlatform('win32');
+        const { client, proc } = await started();
+        client.dispose();
+        const done = mockedExecFile.mock.calls[0][3] as (error: Error | null) => void;
+        done(null);
+        expect(proc.kill).not.toHaveBeenCalled();
+        done(new Error('spawn taskkill ENOENT'));
+        expect(proc.kill).toHaveBeenCalledTimes(1);
+    });
+
+    it('Windows：停用时进程已经退出，不按 pid 结束', async () => {
+        setPlatform('win32');
+        const { client } = await started(0);
+        client.dispose();
+        expect(mockedExecFile).not.toHaveBeenCalled();
+    });
+
+    it('macOS：停用插件时仍直接发送结束信号', async () => {
+        setPlatform('darwin');
+        const { client, proc } = await started();
+        client.dispose();
+        expect(proc.kill).toHaveBeenCalledTimes(1);
+        expect(mockedExecFile).not.toHaveBeenCalled();
+    });
+
+    it('macOS：关窗时同步发送结束信号', async () => {
+        setPlatform('darwin');
+        const { client, proc } = await started();
+        client.killOwnedWorkersNow();
+        expect(proc.kill).toHaveBeenCalledTimes(1);
+        expect(mockedSpawnSync).not.toHaveBeenCalled();
+    });
+
+    it('启动途中（还没握手）关窗也会结束', () => {
+        setPlatform('darwin');
+        const { proc } = createFakeProc();
+        mockedSpawn.mockReturnValue(proc as any);
+        const { client } = makeClient();
+        void client.ensureStarted().catch(() => {});
+        client.killOwnedWorkersNow();
+        expect(proc.kill).toHaveBeenCalledTimes(1);
+        client.dispose();
+    });
+
+    it('Windows：关窗时同步结束整个进程树，不能只结束外层的 cmd.exe', async () => {
+        setPlatform('win32');
+        const { client, proc } = await started();
+        client.killOwnedWorkersNow();
+        expect(mockedSpawnSync).toHaveBeenCalledTimes(1);
+        expect(mockedSpawnSync).toHaveBeenCalledWith('taskkill', TREE,
+            expect.objectContaining({ windowsHide: true, timeout: expect.any(Number) }));
+        expect(proc.kill).not.toHaveBeenCalled(); // 先结束 cmd.exe 的话，就找不到它启动的 CLI 了
+    });
+
+    it('Windows：关窗时进程已经退出，不按 pid 结束（可能已经分给别的程序）', async () => {
+        setPlatform('win32');
+        const { client } = await started(0);
+        client.killOwnedWorkersNow();
+        expect(mockedSpawnSync).not.toHaveBeenCalled();
+    });
+
+    it('关窗时 CLI 没有启动，什么都不做', () => {
+        setPlatform('win32');
+        const { client } = makeClient();
+        expect(() => client.killOwnedWorkersNow()).not.toThrow();
+        expect(mockedSpawnSync).not.toHaveBeenCalled();
     });
 });
 

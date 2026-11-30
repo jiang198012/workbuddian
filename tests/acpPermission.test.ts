@@ -38,6 +38,12 @@ describe('mapPermissionRequest', () => {
         expect(data.isPlanApproval).toBe(true);
         expect(data.detail).toEqual({ kind: 'plan' });
     });
+    it('flags a direct ExitPlanMode call with empty input as plan approval (CLI 2.177, WB-31)', () => {
+        const data = mapPermissionRequest(9, paramsOf('ExitPlanMode', {}, 'ExitPlanMode'));
+        expect(data.isPlanApproval).toBe(true);
+        expect(data.detail).toEqual({ kind: 'plan' });
+    });
+
     it('flags rawInput ExitPlanMode as plan approval even without _meta', () => {
         const data = mapPermissionRequest(5, paramsOf('tool', { params: {}, toolName: 'ExitPlanMode' }));
         expect(data.isPlanApproval).toBe(true);

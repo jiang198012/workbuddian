@@ -32,6 +32,8 @@ export interface AcpBackendProfile {
     readonly supportsThoughtLevel: boolean;
     /** agent 能否向用户提问（AskUserQuestion）：决定握手是否声明能力、权限请求是否按提问处理 */
     readonly supportsQuestions: boolean;
+    /** 用户拒绝一次批准后，是否要由插件停止本轮（agent 自己会结束的后端不需要） */
+    readonly cancelAfterReject?: boolean;
     /** session/load 回放事件的 meta 判别（hermes 无标记 → 恒 false，靠引擎 load 窗口） */
     isReplayUpdate(update: AcpUpdate): boolean;
     /** extractToolName 读取的 _meta 键（空 = 只用 title 兜底） */

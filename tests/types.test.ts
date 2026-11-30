@@ -1,4 +1,4 @@
-import { DEFAULT_SETTINGS, migrateSettings, isObject, getString, getNumber, getBoolean, getErrorMessage, normalizePersistedData, exportSettings, MAX_PASTED_IMAGE_KEEP, type Conversation } from '../src/types';
+import { DEFAULT_SETTINGS, migrateSettings, isObject, getString, getNumber, getBoolean, getErrorMessage, normalizePersistedData, exportSettings, parseImportedSettings, MAX_PASTED_IMAGE_KEEP, type Conversation } from '../src/types';
 import { resolveConversationWorkspace } from '../src/shared/chatWorkspace';
 
 describe('DEFAULT_SETTINGS', () => {
@@ -359,5 +359,18 @@ describe('conversation workspace', () => {
             injectVaultContext: true,
             injectCurrentNoteLink: false,
         });
+    });
+});
+
+describe('parseImportedSettings', () => {
+    it('round-trips an exported file', () => {
+        const settings = { ...DEFAULT_SETTINGS, cliTimeoutMinutes: 42 };
+        expect(parseImportedSettings(exportSettings(settings))).toEqual(settings);
+    });
+
+    it('rejects files that are not exported settings instead of silently resetting everything (WB-35)', () => {
+        for (const text of ['{"foo":1}', '[]', '123', 'null', '{bad']) {
+            expect(() => parseImportedSettings(text)).toThrow();
+        }
     });
 });

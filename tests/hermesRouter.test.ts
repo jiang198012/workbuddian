@@ -17,10 +17,11 @@ jest.mock('../src/utils/cliPath', () => ({
 jest.mock('../src/shared/hermesDiscover', () => ({
     ...jest.requireActual('../src/shared/hermesDiscover'),
     hermesGatewayRunning: jest.fn(() => false),
+    localGatewayUrl: jest.fn(),
 }));
 import { execFile, spawn } from 'child_process';
 import { needsWindowsShell, resolveHermesPath } from '../src/utils/cliPath';
-import { hermesGatewayRunning } from '../src/shared/hermesDiscover';
+import { hermesGatewayRunning, localGatewayUrl } from '../src/shared/hermesDiscover';
 import { HermesHttpProvider } from '../src/providers/hermes/httpProvider';
 import { AcpStartFailure } from '../src/providers/acp/provider';
 const execFileMock = execFile as unknown as jest.Mock;
@@ -28,6 +29,7 @@ const spawnMock = spawn as unknown as jest.Mock;
 const resolveHermesMock = resolveHermesPath as unknown as jest.Mock;
 const windowsShellMock = needsWindowsShell as unknown as jest.Mock;
 const gatewayRunningMock = hermesGatewayRunning as unknown as jest.Mock;
+const localGatewayMock = localGatewayUrl as unknown as jest.Mock;
 const lastInstance = (ctor: unknown) => {
     const results = (ctor as jest.Mock).mock.results;
     return results[results.length - 1].value;
@@ -55,6 +57,7 @@ describe('HermesProvider 路由器', () => {
         resolveHermesMock.mockReturnValue('/fake/hermes');
         windowsShellMock.mockReturnValue(false);
         gatewayRunningMock.mockReset().mockReturnValue(false);
+        localGatewayMock.mockReset().mockReturnValue('http://127.0.0.1:8642');
         // 默认 gateway 已在监听：把探测从测试里摘掉，只测路由决策
         (globalThis as unknown as { fetch: unknown }).fetch = jest.fn(async () => ({}));
     });
@@ -75,38 +78,125 @@ describe('HermesProvider 路由器', () => {
         await p.init();
         expect(p.mode).toBe('acp');
     });
-    it('本机 CLI 自检失败 → http 降级', async () => {
-        execFileMock.mockImplementation((_c: string, _a: string[], _o: object, cb: Function) => cb(new Error('exit 1'), '', 'fail'));
-        const p = new HermesProvider();
-        p.setGateway('', '');
-        await p.init();
-        expect(p.mode).toBe('http');
-    });
-    it('ACP 启动失败 → 粘性降级 http 并触发 onModeChange', async () => {
-        execFileMock.mockImplementation((_c: string, _a: string[], _o: object, cb: Function) => cb(null, 'ok', ''));
-        const p = new HermesProvider();
-        p.setGateway('', '');
-        await p.init();
-        expect(p.mode).toBe('acp');
-        const seen: string[] = [];
-        p.onModeChange((m) => seen.push(m));
-        p.demoteToHttp(new Error('spawn ENOENT'));
-        expect(p.mode).toBe('http');
-        expect(seen).toEqual(['http']);
-        // 粘性：再次 init 探测成功也不再回到 acp
-        await p.init();
-        expect(p.mode).toBe('http');
-        // 但用户改 CLI 路径 = 显式重试信号：解除粘性，init 可重回 acp
-        p.setHermesCliPath('/fake/hermes');
-        await p.init();
-        expect(p.mode).toBe('acp');
+    describe('轻量版要用户确认才启用（WB-42）', () => {
+        const drain = async (gen: AsyncGenerator<unknown>) => { for await (const _ of gen) { /* consume */ } };
+        const send = (p: HermesProvider) => drain(p.sendMessage('conv-1', 'hi', '/vault') as AsyncGenerator<unknown>);
+        /** 本机 CLI 自检失败的路由器 */
+        async function failedCheck(httpUsable = true) {
+            execFileMock.mockImplementation((_c: string, _a: string[], _o: object, cb: Function) => cb(new Error('exit 1'), '', 'fail'));
+            const p = new HermesProvider();
+            const acp = lastInstance(HermesAcpProvider);
+            const http = lastInstance(HermesHttpProvider);
+            acp.sendMessage = jest.fn(async function* () { throw new AcpStartFailure('hermes CLI not found'); });
+            http.sendMessage = jest.fn(async function* () { yield { type: 'done' }; });
+            http.testConnection = jest.fn(async () => (httpUsable ? { ok: true } : { ok: false, error: 'Failed to fetch' }));
+            p.setGateway('', '');
+            await p.init();
+            return { p, acp, http };
+        }
+
+        it('自检失败只提示，确认前发送不会到 gateway', async () => {
+            const { p, http } = await failedCheck();
+            expect(p.mode).toBe('acp');
+            expect(p.acpUnavailable).toBe(true);
+            expect(p.liteOffered).toBe(true);
+            expect(p.liteConfirmed).toBe(false);
+            await expect(send(p)).rejects.toThrow('hermes CLI not found');
+            await expect(send(p)).rejects.toThrow('hermes CLI not found');
+            expect(http.sendMessage).not.toHaveBeenCalled();
+        });
+
+        it('轻量版连不上时不提示切换，但仍报告 CLI 不可用', async () => {
+            const { p } = await failedCheck(false);
+            expect(p.acpUnavailable).toBe(true);
+            expect(p.liteOffered).toBe(false);
+        });
+
+        it('检测过程出错也不会自动切换', async () => {
+            execFileMock.mockImplementation(() => { throw new Error('spawn EINVAL'); });
+            const p = new HermesProvider();
+            p.setGateway('', '');
+            await p.init();
+            expect(p.mode).toBe('acp');
+            expect(p.acpUnavailable).toBe(true);
+            expect(p.modeSettled).toBe(true);
+        });
+
+        it('确认后改用轻量版，并通知界面', async () => {
+            const { p, acp, http } = await failedCheck();
+            const seen: string[] = [];
+            p.onModeChange((m) => seen.push(m));
+            p.acceptLite();
+            expect(seen).toEqual(['http']);
+            expect(p.liteConfirmed).toBe(true);
+            expect(p.liteOffered).toBe(false);
+            await send(p);
+            expect(http.sendMessage).toHaveBeenCalledTimes(1);
+            expect(acp.sendMessage).not.toHaveBeenCalled();
+        });
+
+        it('改 CLI 路径或 gateway 地址后，之前的确认立即失效', async () => {
+            const { p } = await failedCheck();
+            p.acceptLite();
+            p.setHermesCliPath('/other/hermes');
+            expect(p.mode).toBe('acp');
+            await p.init();
+            expect(p.liteOffered).toBe(true); // 仍不可用：重新请用户确认
+            p.acceptLite();
+            p.setGateway('http://127.0.0.1:9000', '');
+            expect(p.mode).toBe('acp');
+        });
+
+        it('只改 API key 不影响已有的确认', async () => {
+            const { p } = await failedCheck();
+            p.acceptLite();
+            p.setGateway('', 'new-key');
+            expect(p.mode).toBe('http');
+            expect(lastInstance(HermesHttpProvider).setGateway).toHaveBeenLastCalledWith('', 'new-key');
+        });
+
+        it('从远程地址改回本机后，不等检测完成也不再走 HTTP', async () => {
+            const p = new HermesProvider();
+            p.setGateway('http://10.100.0.1:8642', 'key');
+            await p.init();
+            expect(p.mode).toBe('http');
+            expect(p.liteOffered).toBe(false); // 远程地址是用户自己填的，不再询问
+            p.setGateway('', '');
+            expect(p.mode).toBe('acp');
+        });
+
+        it('留空时即使本机 Hermes 监听局域网地址，也要先确认（WB-43）', async () => {
+            localGatewayMock.mockReturnValue('http://192.168.1.5:9000');
+            const { p, http } = await failedCheck();
+            // 探测 gateway 用的是自动发现的地址，不是写死的 8642
+            expect((globalThis as unknown as { fetch: jest.Mock }).fetch)
+                .toHaveBeenCalledWith('http://192.168.1.5:9000/v1/models', expect.anything());
+            expect(p.mode).toBe('acp');
+            expect(p.liteOffered).toBe(true);
+            await expect(send(p)).rejects.toThrow('hermes CLI not found');
+            expect(http.sendMessage).not.toHaveBeenCalled();
+        });
+
+        it.each(['http://0.0.0.0:8642', 'http://[::]:8642', 'http://[::1]:8642'])('%s 只可能是本机，不算远程（WB-43）', (url) => {
+            const p = new HermesProvider();
+            p.setGateway(url, '');
+            expect(p.mode).toBe('acp');
+        });
+
+        it('ACP 回合进行中改用轻量版，停止仍能停掉这一轮', async () => {
+            const { p, acp, http } = await failedCheck();
+            p.acceptLite();
+            p.cancel('conv-1');
+            expect(acp.cancel).toHaveBeenCalledWith('conv-1');
+            expect(http.cancel).toHaveBeenCalledWith('conv-1');
+        });
     });
     it('init 探测未落定时不算轻量模式，落定为 ACP 后也不算（#15 顶条误报）', async () => {
         let finishCheck: Function = () => {};
         execFileMock.mockImplementation((_c: string, _a: string[], _o: object, cb: Function) => { finishCheck = () => cb(null, 'ok', ''); });
         const p = new HermesProvider();
         p.setGateway('', '');
-        expect(p.mode).toBe('http'); // 占位值
+        expect(p.mode).toBe('acp'); // 本机地址在确认前不会是 http
         expect(p.liteConfirmed).toBe(false); // 尚未探测
         const pending = p.init();
         await new Promise((r) => setImmediate(r));
@@ -118,10 +208,9 @@ describe('HermesProvider 路由器', () => {
         expect(p.liteConfirmed).toBe(false);
         expect(p.modeSettled).toBe(true);
     });
-    it('探测落定为 HTTP 时确认轻量模式，并通知视图刷新（mode 值未变也通知）', async () => {
-        execFileMock.mockImplementation((_c: string, _a: string[], _o: object, cb: Function) => cb(new Error('exit 1'), '', 'fail'));
+    it('远程地址落定后确认轻量模式，并通知视图刷新（mode 值未变也通知）', async () => {
         const p = new HermesProvider();
-        p.setGateway('', '');
+        p.setGateway('http://10.100.0.1:8642', 'key');
         const seen: boolean[] = [];
         p.onModeChange(() => seen.push(p.liteConfirmed));
         await p.init();
@@ -226,17 +315,49 @@ describe('HermesProvider 路由器', () => {
             const { p, acp, http } = await acpRouter(false);
             await expect(send(p)).rejects.toThrow('gateway restarting');
             expect(p.mode).toBe('acp');
+            expect(p.liteOffered).toBe(false);
             await send(p);
             expect(acp.sendMessage).toHaveBeenCalledTimes(2);
             expect(http.sendMessage).not.toHaveBeenCalled();
         });
 
-        it('HTTP 轻量版可用 → 照旧降级 http', async () => {
-            const { p, http } = await acpRouter(true);
+        it('HTTP 轻量版可用 → 只提示；重试仍走 ACP，成功后撤下提示（WB-42）', async () => {
+            const { p, acp, http } = await acpRouter(true);
+            const seen: boolean[] = [];
+            p.onModeChange(() => seen.push(p.liteOffered));
             await expect(send(p)).rejects.toThrow('gateway restarting');
-            expect(p.mode).toBe('http');
+            expect(p.mode).toBe('acp');
+            expect(p.liteOffered).toBe(true);
             await send(p);
-            expect(http.sendMessage).toHaveBeenCalledTimes(1);
+            expect(acp.sendMessage).toHaveBeenCalledTimes(2);
+            expect(http.sendMessage).not.toHaveBeenCalled();
+            expect(p.acpUnavailable).toBe(false);
+            expect(seen).toEqual([true, false]);
         });
+
+        it('检查轻量版期间改了设置 → 旧的失败结果作废', async () => {
+            const { p, http } = await acpRouter(true);
+            http.testConnection = jest.fn(async () => { p.setHermesCliPath('/other/hermes'); return { ok: true }; });
+            await expect(send(p)).rejects.toThrow('gateway restarting');
+            expect(p.acpUnavailable).toBe(false);
+        });
+    });
+
+    it('ignores a stale probe that finishes after the configuration changed (WB-25)', async () => {
+        const cbs: Function[] = [];
+        execFileMock.mockImplementation((_c: string, _a: string[], _o: object, cb: Function) => { cbs.push(cb); });
+        const p = new HermesProvider();
+        p.setGateway('', '');
+        const stale = p.init();
+        await new Promise((r) => setTimeout(r, 0));
+        p.setHermesCliPath('/other/hermes');
+        const fresh = p.init();
+        await new Promise((r) => setTimeout(r, 0));
+        expect(cbs).toHaveLength(2);
+        cbs[1](null, 'ok', '');
+        await fresh;
+        cbs[0](new Error('exit 1'), '', '');
+        await stale;
+        expect(p.acpUnavailable).toBe(false); // 旧探测的结果不能生效
     });
 });

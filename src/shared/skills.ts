@@ -16,7 +16,7 @@ export interface SkillFrontmatter {
 
 /** 读取 SKILL.md 的最小元数据，不把技能正文默认注入聊天。 */
 export function parseSkillFrontmatter(content: string): SkillFrontmatter {
-    const match = content.match(/^---\n([\s\S]*?)\n---/);
+    const match = content.match(/^---\r?\n([\s\S]*?)\r?\n---/);
     const frontmatter = match ? match[1] : '';
     const name = frontmatter.match(/^name:\s*(.*)$/m)?.[1]?.trim() ?? '';
     const description = frontmatter.match(/^description(?:_zh)?:\s*["']?(.+?)["']?\s*$/m)?.[1]?.trim() ?? '';

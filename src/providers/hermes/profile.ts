@@ -33,6 +33,7 @@ export const HERMES_PROFILE: AcpBackendProfile = {
     },
     supportsThoughtLevel: false, // set_config_option 收下不执行（探针实证）→ 不下发
     supportsQuestions: false, // AskUserQuestion 是 codebuddy 的工具，hermes 未验证
+    cancelAfterReject: true, // 拒绝后会换用终端等工具继续，且普通终端命令不询问（v0.22.5 实测）
     isReplayUpdate: () => false, // hermes 回放无 meta 标记：由引擎 load 窗口通用判别
     toolNameMetaKeys: [], // _meta 恒空：工具名走 normalizeToolCall 的 rawInput.tool
     forkMode: 'native-rpc',

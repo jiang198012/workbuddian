@@ -68,7 +68,7 @@ export class ConversationManager {
     getAll(): Conversation[] {
         // 置顶的排最前(各自内部按 updatedAt 降序)
         return [...this.conversations.values()].sort((a, b) => {
-            if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
+            if (!!a.pinned !== !!b.pinned) return a.pinned ? -1 : 1; // 取消置顶后是 false、从未置顶是 undefined，按同一种处理
             return b.updatedAt - a.updatedAt;
         });
     }
@@ -259,8 +259,8 @@ export class ConversationManager {
         this.commit();
     }
 
-    /** 删除最后一对 user+assistant 消息，返回该 user 文本（供重试重发）；结构不满足返回 null */
-    deleteLastExchange(convId: string): string | null {
+    /** 删除最后一对 user+assistant 消息，返回该 user 的文本和附件（供重试重发）；结构不满足返回 null */
+    deleteLastExchange(convId: string): { text: string; attachments: string[] } | null {
         const conv = this.conversations.get(convId);
         const messages = conv?.messages;
         if (!conv || !messages || messages.length < 2) return null;
@@ -270,7 +270,7 @@ export class ConversationManager {
         messages.length -= 2;
         conv.updatedAt = Date.now();
         this.commit();
-        return prev.content;
+        return { text: prev.content, attachments: [...(prev.attachments ?? [])] };
     }
 
     /**

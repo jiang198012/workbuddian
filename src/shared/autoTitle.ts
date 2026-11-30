@@ -7,7 +7,7 @@ export function fallbackTitle(content: string): string {
 
 /** 清洗模型输出的标题：取首行、去引号句号、限 20 字；空则返回空串（调用方放弃） */
 export function sanitizeTitle(raw: string): string {
-    const firstLine = (raw.split('\n')[0] ?? '').trim();
+    const firstLine = (raw.split('\n')[0] ?? '').trim().replace(/^(?:会话|对话)?标题\s*[:：,，]\s*/, '');
     const stripped = firstLine.replace(/^["'「『《<]+|["'」』》>。.!?！？]+$/g, '').trim();
     return stripped.slice(0, 20);
 }

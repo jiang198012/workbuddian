@@ -1,4 +1,4 @@
-import { discoverHermes, hermesGatewayRunning } from '../src/shared/hermesDiscover';
+import { discoverHermes, gatewaySetting, hermesGatewayRunning, localGatewayUrl } from '../src/shared/hermesDiscover';
 import { mkdtempSync, writeFileSync, mkdirSync } from 'fs';
 import { join } from 'path';
 import { tmpdir } from 'os';
@@ -98,6 +98,44 @@ describe('discoverHermes', () => {
         const dir = mkdtempSync(join(tmpdir(), 'hermes-empty-'));
         mkdirSync(dir, { recursive: true });
         expect(discoverHermes(dir)).toBeNull();
+    });
+});
+
+describe('Gateway 地址留空 = 本机自动发现（WB-43）', () => {
+    const withHost = (host: string) => makeHermesDir(CONFIG.replace('host: 127.0.0.1', `host: ${host}`));
+
+    it.each([
+        ['127.0.0.1', 'http://127.0.0.1:8642'],
+        ['0.0.0.0', 'http://127.0.0.1:8642'], // Windows 连不上 0.0.0.0
+        ['::', 'http://[::1]:8642'],
+        ['::1', 'http://[::1]:8642'],
+        ['[::1]', 'http://[::1]:8642'],
+        ['192.168.1.5', 'http://192.168.1.5:8642'],
+    ])('监听 %s 时连接 %s', (host, expected) => {
+        expect(discoverHermes(withHost(host))!.connectUrl).toBe(expected);
+    });
+
+    it('留空时连接本机 Hermes 配置里的地址和端口', () => {
+        const previous = process.env.HERMES_HOME;
+        process.env.HERMES_HOME = makeHermesDir(CONFIG.replace('port: 8642', 'port: 9100'));
+        try {
+            expect(localGatewayUrl()).toBe('http://127.0.0.1:9100');
+        } finally {
+            if (previous === undefined) delete process.env.HERMES_HOME; else process.env.HERMES_HOME = previous;
+        }
+    });
+
+    it.each(['127.0.0.1', '0.0.0.0', '::1', '192.168.1.5'])('旧版存下的自动发现地址（%s）恢复为留空', (host) => {
+        const discovered = discoverHermes(withHost(host));
+        expect(gatewaySetting(`http://${host}:8642`, discovered)).toBe('');
+    });
+
+    it('用户填的其他地址原样保留', () => {
+        const discovered = discoverHermes(withHost('192.168.1.5'));
+        expect(gatewaySetting(' http://10.100.0.1:8642 ', discovered)).toBe('http://10.100.0.1:8642');
+        expect(gatewaySetting('http://192.168.1.5:9000', discovered)).toBe('http://192.168.1.5:9000');
+        expect(gatewaySetting('http://192.168.1.5:8642', null)).toBe('http://192.168.1.5:8642');
+        expect(gatewaySetting('', discovered)).toBe('');
     });
 });
 

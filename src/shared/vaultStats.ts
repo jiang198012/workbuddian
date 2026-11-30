@@ -5,10 +5,13 @@ export interface VaultFileInfo {
     path: string;
     /** 文件内容（仅统计用，可省略以省内存） */
     content?: string;
+    /** Obsidian 元数据缓存给出的标签（含 #）；有它就不再解析正文 */
+    tags?: string[];
 }
 
 /** 从文件路径提取标签：匹配 content 里的 #tag(不含 frontmatter 标签) */
 function extractTags(file: VaultFileInfo): string[] {
+    if (file.tags) return [...new Set(file.tags.map((tag) => tag.replace(/^#/, '')))];
     if (!file.content) return [];
     const tags = new Set<string>();
     // 跳过 frontmatter(--- 到 ---)

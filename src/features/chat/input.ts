@@ -1,4 +1,4 @@
-import { Menu, Notice, setIcon, setTooltip, TFile } from 'obsidian';
+import { getAllTags, Menu, Notice, setIcon, setTooltip, TFile } from 'obsidian';
 import { getErrorMessage, DEFAULT_CONTEXT_WINDOW_SIZE, type ChatMessage, type ConversationWorkspace } from '../../types';
 import { extractAtQuery, parseAtReferences, removeAtReference } from '../../shared/atReferences';
 import { parseAgentNames, parseMcpServerNames } from '../../shared/mentionSources';
@@ -15,10 +15,10 @@ import { buildVaultStats } from '../../shared/vaultStats';
 import { fileBasename, buildAttachmentBlock, attachmentDirs, isAbsolutePath, isPathInsideVault } from '../../shared/attachments';
 import { parseFileChange, type FileEdit, type FileWrite } from '../../shared/toolDetail';
 import { lineDiff, type DiffLine } from '../../shared/lineDiff';
-import { toolsHeaderText } from '../../shared/toolSummary';
+import { toolIconName, toolsHeaderText } from '../../shared/toolSummary';
 import { renderDiffRows } from '../../shared/diffRows';
 import { pickOptionId, type PermissionCardData, type PermissionDetail } from '../../providers/acp/permission';
-import { extForMime, mimeForExt, pastedImageName, isImagePath, writeImageFile, pruneImages } from '../../shared/imageStore';
+import { extForMime, mimeForExt, pastedImageName, isImagePath, isRichTextPaste, writeImageFile, pruneImages } from '../../shared/imageStore';
 import { parseInstructionInput } from '../../shared/instruction';
 import { CodebuddyProvider } from '../../providers/codebuddy';
 import { HermesProvider } from '../../providers/hermes';
@@ -310,6 +310,12 @@ async function renderApprovalCard(
     data: PermissionCardData,
     onResolved?: (kind: 'allow_once' | 'allow_always' | 'reject') => void,
 ): Promise<void> {
+    if (!container.isConnected) {
+        // 用户已切到别的会话，卡片看不到也点不了：与切走时的处理一致，直接拒绝，不让本轮干等到超时
+        view.api.respondPermission(data.requestId, pickOptionId(data.options, 'reject') ?? 'reject');
+        onResolved?.('reject');
+        return;
+    }
     const card = container.createDiv({ cls: 'workbuddian-approval-card workbuddian-approval-card-pending' });
     card.createDiv({
         cls: 'workbuddian-approval-card-title',
@@ -558,6 +564,7 @@ export function renderContextUsage(view: WorkbuddianChatView, cliWindowSize?: nu
         // 这里清的应是它们本身，否则切到无 usage 的会话后仍留着上一个会话的用量文案
         setTooltip(view.usageEl, '');
         view.usageEl.removeAttribute('aria-label');
+        view.usageBannerEl?.addClass('workbuddian-hidden'); // 预警条也是上一个会话的
         return;
     }
     const userWindow = view.settings.contextWindowSize;
@@ -699,6 +706,7 @@ function pasteNativeClipboardImage(view: WorkbuddianChatView): boolean {
 
 /** 粘贴：剪贴板里的图片落盘成文件加入附件；纯文本粘贴不拦截 */
 export async function handlePaste(view: WorkbuddianChatView, e: ClipboardEvent) {
+    if (isRichTextPaste(e.clipboardData?.getData('text/plain') ?? '', e.clipboardData?.getData('text/html') ?? '')) return;
     const items = Array.from(e.clipboardData?.items ?? []);
     const images = items.filter(it => it.kind === 'file' && it.type.startsWith('image/'));
     if (images.length === 0) {
@@ -858,14 +866,20 @@ export function updateSlashSuggest(view: WorkbuddianChatView): boolean {
 
 /** 扫描 vault 下 .codebuddy/commands 内的命令 md，读 frontmatter，刷新自定义命令缓存 */
 export async function loadCustomCommands(view: WorkbuddianChatView): Promise<void> {
-    const prefix = '.codebuddy/commands/';
-    const files = view.app.vault.getFiles().filter(f => f.path.startsWith(prefix) && f.extension === 'md');
+    // Obsidian 不索引点开头的目录，vault.getFiles() 永远查不到这里，要直接读目录
+    const root = '.codebuddy/commands';
+    const adapter = view.app.vault.adapter;
     const cmds: SlashCommandInfo[] = [];
-    for (const f of files) {
-        const rel = f.path.slice(prefix.length);
-        const content = await view.app.vault.read(f);
-        const fm = parseCommandFrontmatter(content);
-        cmds.push({ name: commandNameFromPath(rel), desc: fm.description || t('input.customCommand') });
+    const walk = async (dir: string): Promise<void> => {
+        const { files, folders } = await adapter.list(dir);
+        for (const path of files.filter((f) => f.endsWith('.md'))) {
+            const fm = parseCommandFrontmatter(await adapter.read(path));
+            cmds.push({ name: commandNameFromPath(path.slice(root.length + 1)), desc: fm.description || t('input.customCommand') });
+        }
+        for (const folder of folders) await walk(folder);
+    };
+    if (await adapter.exists(root)) {
+        try { await walk(root); } catch (e) { bbLog('[WB] 读取自定义命令失败（忽略）:', e); }
     }
     view.customCommands = cmds;
     view.installedSkills = discoverSkills(view.vaultPath);
@@ -898,16 +912,19 @@ export function insertSlashCommand(view: WorkbuddianChatView, name: string) {
 /** 解析消息里所有 @[[笔记名]] 引用，读取笔记全文拼成独立的上下文区块 */
 export async function buildReferenceBlock(view: WorkbuddianChatView, text: string): Promise<string> {
     // @stats 特殊引用:vault 统计摘要(文件/笔记/标签/文件示例)
+    const parts: string[] = [];
     if (text.includes('@stats')) {
-        const files = view.app.vault.getFiles().map((f) => ({ path: f.path }));
-        const stats = buildVaultStats(files);
-        return `以下是当前 Vault 的统计信息：\n\n${stats}`;
+        const files = view.app.vault.getFiles().map((f) => {
+            const cache = view.app.metadataCache.getFileCache(f);
+            return { path: f.path, tags: cache ? getAllTags(cache) ?? [] : [] };
+        });
+        parts.push(`以下是当前 Vault 的统计信息：\n\n${buildVaultStats(files)}`, '');
     }
 
     const names = parseAtReferences(text);
-    if (names.length === 0) return '';
+    if (names.length === 0) return parts.join('\n').trimEnd();
 
-    const parts: string[] = ['以下是消息中通过 @ 引用的笔记内容：', ''];
+    parts.push('以下是消息中通过 @ 引用的笔记内容：', '');
     for (const name of names) {
         const file = view.app.vault.getMarkdownFiles().find(f => f.basename === name);
         if (!file) {
@@ -1009,7 +1026,18 @@ export async function sendMessage(view: WorkbuddianChatView) {
     await sendText(view, text);
 }
 
-export async function sendText(view: WorkbuddianChatView, text: string, permissionModeOverride?: PermissionMode) {
+/** 发送按钮随生成状态切换；界面重建后按钮是新的，也按当前状态设置 */
+export function updateSendButton(view: WorkbuddianChatView) {
+    const label = t(view.isStreaming ? 'input.stop' : 'input.send');
+    setIcon(view.sendBtn, view.isStreaming ? 'square' : 'send');
+    view.sendBtn.setAttribute('aria-label', label);
+    view.sendBtn.setAttribute('title', label);
+}
+
+/** resend：重试 / 重新生成时带回原消息的附件；不传则使用并清空输入框里的附件 */
+export async function sendText(view: WorkbuddianChatView, text: string, permissionModeOverride?: PermissionMode, resend?: string[]) {
+    const slash = parseSlashCommand(text);
+    const attachments = resend ?? [...view.attachments];
     // 在飞的自动标题是可丢弃后台任务：用户消息优先，取消它让出串行队列（否则用户要等标题轮 10-15s 才开始吐字）
     if (view.titleSessionKey) view.api.cancel(view.titleSessionKey);
     // 确保有活跃对话
@@ -1029,13 +1057,17 @@ export async function sendText(view: WorkbuddianChatView, text: string, permissi
     // vault 外附件授权闸（WB-002）：CLI default 模式对 Read 一律自动放行（含 cwd 之外，实测），
     // 因此"读 vault 外附件必须先授权"由插件侧把关；取消则整条消息不发送（内容根本到不了模型）
     const vp = view.vaultPath;
-    if (vp && view.attachments.length) {
+    if (vp && attachments.length && !slash) {
         const allowed = new Set(view.settings.allowedExternalPaths);
-        const pendingExternal = view.attachments.filter((p) => isAbsolutePath(p) && !isPathInsideVault(p, vp) && !allowed.has(p));
+        const pendingExternal = attachments.filter((p) => isAbsolutePath(p) && !isPathInsideVault(p, vp) && !allowed.has(p));
         if (pendingExternal.length) {
             const decision = await confirmExternalAccess(view.app, pendingExternal);
             if (decision === 'cancel') {
                 view.inputEl.value = text; // 恢复未发送的正文，附件 chips 保持不动
+                if (resend) {
+                    view.attachments = [...resend]; // 重发时原消息已移除，附件也要放回输入框
+                    renderAttachmentChips(view);
+                }
                 adjustTextareaHeight(view);
                 renderReferenceChips(view); // @[[引用]] 的可视镜像一并恢复
                 view.persistActiveDraft();
@@ -1052,26 +1084,28 @@ export async function sendText(view: WorkbuddianChatView, text: string, permissi
     // 添加用户消息
     const convId = conv.id;
     // 存绝对路径（而非文件名），渲染层据此出缩略图；旧消息存的是文件名，由 isAbsolutePath 区分
-    view.manager.addMessage(convId, 'user', text, [...view.attachments]);
+    // 斜杠命令原样透传、不带附件：附件留在输入框，消息里也不能显示成已发送
+    view.manager.addMessage(convId, 'user', text, slash ? [] : attachments);
     await renderMessages(view);
 
     // 创建 AI 消息占位，标记为等待回复中
     const aiMsg = view.manager.addMessage(convId, 'assistant', '');
     if (!aiMsg) return;
 
+    const sessionKey = conv.sessionId;
     view.streamingMsgId = aiMsg.id;
+    view.streamingKey = sessionKey;
+    view.streamingRow = null;
     view.isStreaming = true;
-    setIcon(view.sendBtn, 'square');
-    view.sendBtn.setAttribute('aria-label', t('input.stop'));
-    view.sendBtn.setAttribute('title', t('input.stop'));
+    updateSendButton(view);
     await renderMessages(view);
 
     // 流式发送
-    const slash = parseSlashCommand(text);
     let firstChunk = true;
     let thinkingContent = '';
     let textContent = '';
     let resultText = '';
+    let completed = false; // 收到 done 才算正常结束；用户停止时没有
     const chunkStats: Record<string, number> = {};
     const toolRows = new Map<string, HTMLElement>(); // toolCallId → 工具行（同 id 后续 chunk 就地更新）
     let turnRejected = false; // 本轮有批准卡被拒绝：收尾无正文时写本地化终态，不让 thinking 顶包（WB-009）
@@ -1086,7 +1120,7 @@ export async function sendText(view: WorkbuddianChatView, text: string, permissi
         } else {
             const referenceBlock = await buildReferenceBlock(view, text);
             const pathAttachments: string[] = [];
-            for (const attachPath of view.attachments) {
+            for (const attachPath of attachments) {
                 if (isImagePath(attachPath) && view.vaultPath && isPathInsideVault(attachPath, view.vaultPath)) {
                     try {
                         const rel = attachPath.slice(view.vaultPath.length).replace(/^[\\/]/, '');
@@ -1112,16 +1146,20 @@ export async function sendText(view: WorkbuddianChatView, text: string, permissi
             contextText = assembleContextText(
                 text, view.vaultPath, workspace.injectVaultContext, currentNoteLink, extraBlock, workspace.customInstruction
             );
-            // 附件用完即清空；选区是实时镜像，取消选择才消失，这里不清
-            if (view.attachments.length) {
+            // 附件用完即清空；选区是实时镜像，取消选择才消失，这里不清。重发用的是原消息的附件，不动输入框
+            if (!resend && view.attachments.length) {
                 view.attachments = [];
                 renderAttachmentChips(view);
             }
         }
 
-        const streamingBubble = view.messageContainer.querySelector(
-            `.workbuddian-message-assistant:last-child .workbuddian-bubble`
-        );
+        // 渲染期间就切走时，这一行还没画出来：先建好放着，切回来由 renderMessages 放回
+        if (!view.streamingRow) {
+            view.streamingRow = createDiv({ cls: 'workbuddian-message-row workbuddian-message-assistant' });
+            view.streamingRow.createDiv({ cls: 'workbuddian-bubble' });
+        }
+        const msgEl = view.streamingRow;
+        const streamingBubble = msgEl.querySelector('.workbuddian-bubble');
         if (!(streamingBubble instanceof HTMLElement)) {
             throw new Error(t('input.bubbleNotFound'));
         }
@@ -1156,15 +1194,12 @@ export async function sendText(view: WorkbuddianChatView, text: string, permissi
         };
 
         // ACP 旁路注册：批准卡渲染进当前 assistant 气泡区；用量/配置回流按会话 key 路由到本面板
-        const sessionKey = conv.sessionId;
-        const msgEl = streamingBubble.closest('.workbuddian-message-assistant');
         let tasks = carryOverTasks(taskLists.get(convId));
         view.api.onPermissionRequest(sessionKey, (data) => {
-            if (!(msgEl instanceof HTMLElement)) return;
             if (data.detail.kind === 'question') {
                 renderQuestionCard(view, msgEl, data, data.detail.questions);
             } else {
-                void renderApprovalCard(view, msgEl as HTMLElement, data, (kind) => { if (kind === 'reject') turnRejected = true; });
+                void renderApprovalCard(view, msgEl, data, (kind) => { if (kind === 'reject') turnRejected = true; });
             }
         });
         view.api.onUsage(sessionKey, (used, size) => {
@@ -1210,7 +1245,7 @@ export async function sendText(view: WorkbuddianChatView, text: string, permissi
                     const icon = header.createSpan({ cls: 'workbuddian-thinking-header-icon' });
                     setIcon(icon, 'sparkles');
                     header.createSpan({ cls: 'workbuddian-thinking-header-text', text: t('input.thinking') });
-                    const chevron = header.createSpan({ cls: 'workbuddian-thinking-header-chevron', text: '▾' });
+                    const chevron = header.createSpan({ cls: 'workbuddian-thinking-header-chevron', text: '▸' });
 
                     const bodyDiv = block.createDiv({ cls: 'workbuddian-thinking-body workbuddian-hidden' });
                     header.addEventListener('click', () => {
@@ -1229,7 +1264,7 @@ export async function sendText(view: WorkbuddianChatView, text: string, permissi
                     if (next !== tasks) {
                         tasks = next;
                         taskLists.set(convId, tasks);
-                        if (msgEl instanceof HTMLElement) renderTaskProgress(msgEl, tasks);
+                        renderTaskProgress(msgEl, tasks);
                     }
                 }
                 let toolsBlock = bubble.querySelector('.workbuddian-tools-block');
@@ -1242,7 +1277,7 @@ export async function sendText(view: WorkbuddianChatView, text: string, permissi
                     const icon = hdr.createSpan({ cls: 'workbuddian-tools-header-icon' });
                     setIcon(icon, 'wrench');
                     hdr.createSpan({ cls: 'workbuddian-tools-header-text', text: t('input.toolCall') });
-                    const chevron = hdr.createSpan({ cls: 'workbuddian-tools-header-chevron', text: '▾' });
+                    const chevron = hdr.createSpan({ cls: 'workbuddian-tools-header-chevron', text: '▸' });
 
                     const toggleTools = () => {
                         const list = toolsBlock.querySelector('.workbuddian-tools-list');
@@ -1275,15 +1310,6 @@ export async function sendText(view: WorkbuddianChatView, text: string, permissi
                     if (chunk.toolStatus === 'completed' && !completedChange?.path && chunk.toolCallId && toolRows.has(chunk.toolCallId)) {
                         rowText = toolRows.get(chunk.toolCallId)!.querySelector('.workbuddian-tool-call-text')?.textContent || rowText;
                     }
-                    let iconName = 'wrench';
-                    if (toolName.includes('read') || toolName.includes('查看') || toolName.includes('读取')) {
-                        iconName = 'file-text';
-                    } else if (toolName.includes('write') || toolName.includes('编辑') || toolName.includes('写入')) {
-                        iconName = 'pencil';
-                    } else if (toolName.includes('search') || toolName.includes('搜索') || toolName.includes('查找')) {
-                        iconName = 'search';
-                    }
-
                     let row: HTMLElement;
                     if (chunk.toolCallId && toolRows.has(chunk.toolCallId)) {
                         // 同一工具调用的后续 chunk：就地更新行文本，不新增行
@@ -1292,7 +1318,7 @@ export async function sendText(view: WorkbuddianChatView, text: string, permissi
                     } else {
                         row = list.createDiv({ cls: 'workbuddian-tool-call' });
                         const icon = row.createSpan({ cls: 'workbuddian-tool-call-icon' });
-                        setIcon(icon, iconName);
+                        setIcon(icon, toolIconName(toolName));
                         row.createSpan({ cls: 'workbuddian-tool-call-text', text: rowText });
                         if (chunk.toolCallId) toolRows.set(chunk.toolCallId, row);
                     }
@@ -1320,7 +1346,7 @@ export async function sendText(view: WorkbuddianChatView, text: string, permissi
                             attr: { role: 'button', tabindex: '0', 'aria-expanded': 'false', 'aria-label': t('tool.diffToggle') }
                         });
                         diffHeader.createSpan({ text: `${t('tool.diffTitle')} ${fileBasename(change.path)}` });
-                        const diffChevron = diffHeader.createSpan({ text: '▾' });
+                        const diffChevron = diffHeader.createSpan({ text: '▸' });
 
                         // 撤销按钮：仅 Edit（Write 无旧内容可回退）且目标在 vault 内才提供。
                         // newText === '' 时排除：这是纯删除操作，indexOf('') 恒返回 0，
@@ -1372,7 +1398,7 @@ export async function sendText(view: WorkbuddianChatView, text: string, permissi
                             attr: { role: 'button', tabindex: '0', 'aria-expanded': 'true', 'aria-label': t('tool.outputToggle') }
                         });
                         bashHeader.createSpan({ text: outputTitle });
-                        const bashChevron = bashHeader.createSpan({ text: '▸' });
+                        const bashChevron = bashHeader.createSpan({ text: '▾' });
                         // Bash 输出默认展开：这是用户关心的「命令结果」，不是过程细节；
                         // 思考/工具/diff 保持折叠（内部过程），避免长对话被过程块占满屏幕
                         const bashBody = bashBlock.createDiv({ cls: 'workbuddian-bash-body' });
@@ -1401,6 +1427,7 @@ export async function sendText(view: WorkbuddianChatView, text: string, permissi
                 view.manager.setError(convId, aiMsg.id, chunk.content);
                 new Notice(`${t('input.requestFailed')}: ${chunk.content}`);
             } else if (chunk.type === 'done') {
+                completed = true;
                 // result 事件带的 token 用量 → 存入会话，供上下文指示器渲染（末尾 flush 持久化）
                 if (chunk.usage) view.manager.setUsage(convId, chunk.usage);
                 // result 事件里的最终文本作兜底：有些回复只在这里给正文，不走流式 text chunk
@@ -1438,9 +1465,8 @@ export async function sendText(view: WorkbuddianChatView, text: string, permissi
 
         // 补复制按钮：本行是 isWaiting=true 时创建的（不渲染按钮），C1 又跳过了 renderMessages 整体重建，
         // 流式结束后这里补上，与其它消息一致（已存在则不重复添加）
-        const msgRow = streamingBubble.closest('.workbuddian-message-assistant') as HTMLElement | null;
-        if (msgRow && !msgRow.querySelector('.workbuddian-message-actions')) {
-            renderMessageActions(view, msgRow, { ...aiMsg, content: displayContent });
+        if (!msgEl.querySelector('.workbuddian-message-actions')) {
+            renderMessageActions(view, msgEl, { ...aiMsg, content: displayContent });
         }
 
         // 清理占位的思考指示器：正常情况下已在首个 chunk 到达时移除（见上方 firstChunk 分支），
@@ -1455,11 +1481,12 @@ export async function sendText(view: WorkbuddianChatView, text: string, permissi
         }
         // renderMessages 原本顺带做的两件事，跳过它之后须显式补上：刷新用量圆环、滚到底部
         renderContextUsage(view);
-        scrollToBottom(view);
+        if (msgEl.isConnected) scrollToBottom(view); // 正在看别的会话时不动它的滚动位置
         announce(view, `${t('a11y.newReply')}${displayContent}`);
         await view.manager.flush();
-        // 自动标题：首轮且开关开 → 一次性辅助会话生成；用户已改名则不覆盖
-        if (isFirstExchange && view.settings.autoTitle) void maybeAutoTitle(view, convId, text);
+        // 自动标题：首轮正常结束且开关开 → 一次性辅助会话生成；用户已改名则不覆盖。
+        // 用户停止的首轮不生成：标题请求会在 CLI 处理取消时切走活动会话，紧接着发的下一条可能一直没有回复（实测）
+        if (completed && isFirstExchange && view.settings.autoTitle) void maybeAutoTitle(view, convId, text);
         // /effort <level> 是 CLI 侧配置变更，但 CLI 不会回流 config_option_update（smoke 探针实测）：
         // 本轮无错完成后按用户输入乐观同步（WB-007）。必须同时进 provider config——
         // 否则 CLI 重启后 applyConfig 会把旧的 provider 值重新灌回并回流覆盖设置（WB-RT-006）
@@ -1478,14 +1505,16 @@ export async function sendText(view: WorkbuddianChatView, text: string, permissi
         const message = getErrorMessage(error);
         view.manager.setError(convId, aiMsg.id, message);
         new Notice(`${t('input.requestFailed')}: ${message}`);
+        view.streamingRow = null; // 换成错误卡，不能再放回生成中的那一行
+        view.streamingMsgId = null;
         await renderMessages(view);
         announce(view, `${t('input.requestFailed')}: ${message}`);
     } finally {
         view.isStreaming = false;
         view.streamingMsgId = null;
-        setIcon(view.sendBtn, 'send');
-        view.sendBtn.setAttribute('aria-label', t('input.send'));
-        view.sendBtn.setAttribute('title', t('input.send'));
+        view.streamingKey = null;
+        view.streamingRow = null;
+        updateSendButton(view);
     }
 }
 
@@ -1508,15 +1537,20 @@ async function maybeAutoTitle(view: WorkbuddianChatView, convId: string, userTex
     }
 }
 
-/** 重试最近一次出错的发送：删最后一对 user+assistant，用同一 user 文本重发 */
+/** 可以重发的附件：旧消息只存了文件名，没有路径，无法再读取 */
+function resendable(msg: { attachments?: string[] }): string[] {
+    return (msg.attachments ?? []).filter(isAbsolutePath);
+}
+
+/** 重试最近一次出错的发送：删最后一对 user+assistant，用同一条 user 消息（文本和附件）重发 */
 export async function retryLastMessage(view: WorkbuddianChatView) {
     if (view.isStreaming) return;
     const conv = view.getActiveConversation();
     if (!conv) return;
-    const text = view.manager.deleteLastExchange(conv.id);
-    if (!text) return;
+    const last = view.manager.deleteLastExchange(conv.id);
+    if (!last) return;
     await renderMessages(view);
-    await sendText(view, text);
+    await sendText(view, last.text, undefined, resendable(last));
 }
 
 /**
@@ -1532,6 +1566,8 @@ export async function editAndResendMessage(view: WorkbuddianChatView, msg: ChatM
     await renderMessages(view);
     // 把原文填入输入框等待编辑
     view.inputEl.value = msg.content;
+    view.attachments = resendable(msg);
+    renderAttachmentChips(view);
     adjustTextareaHeight(view);
     renderReferenceChips(view);
     view.scheduleDraftPersist();
@@ -1555,10 +1591,11 @@ export async function regenerateMessage(view: WorkbuddianChatView, msg: ChatMess
     }
     if (userIdx < 0) return; // 没有上文 user 消息,无法重新生成
     const userText = messages[userIdx].content;
+    const attachments = resendable(messages[userIdx]);
     // 截断到 user 消息(不含该条之后的),然后用该 user 文本重发
     view.manager.truncateToMessage(conv.id, messages[userIdx].id, false);
     await renderMessages(view);
-    await sendText(view, userText);
+    await sendText(view, userText, undefined, attachments);
 }
 
 /** 打开 Workbuddian 设置页（Obsidian 私有 API，缺失时静默） */

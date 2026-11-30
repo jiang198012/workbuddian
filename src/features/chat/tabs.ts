@@ -1,6 +1,7 @@
 import { Modal, Notice, setIcon, Menu, Setting } from 'obsidian';
 import { getErrorMessage } from '../../types';
 import { formatConversationAsMarkdown } from '../../shared/export';
+import { nextAvailableNotePath } from '../../shared/noteWriteback';
 import { isActivationKey } from '../../shared/inputKeys';
 import { CHAT_TEMPLATES, type ChatTemplate } from '../../shared/chatTemplates';
 import { adjustTextareaHeight } from './input';
@@ -344,7 +345,7 @@ export function showTabContextMenu(view: WorkbuddianChatView, e: MouseEvent, con
                 new Notice(t('tabs.nothingToExport'));
                 return;
             }
-            const fileName = `${conv.title.replace(/[\\/:*?"<>|]/g, ' ')}.md`;
+            const fileName = nextAvailableNotePath(conv.title, view.app.vault.getFiles().map((f) => f.path));
             try {
                 await view.app.vault.create(fileName, markdown);
                 new Notice(t('tabs.exportedAs').replace('{name}', fileName));

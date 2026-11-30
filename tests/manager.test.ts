@@ -213,7 +213,7 @@ describe('ConversationManager', () => {
         const conv = manager.createConversation();
         manager.addMessage(conv.id, 'user', 'hello');
         manager.addMessage(conv.id, 'assistant', 'reply');
-        expect(manager.deleteLastExchange(conv.id)).toBe('hello');
+        expect(manager.deleteLastExchange(conv.id)).toEqual({ text: 'hello', attachments: [] });
         expect(manager.getActive()?.messages).toHaveLength(0);
     });
 
@@ -374,5 +374,26 @@ describe('closing tabs keeps conversations (#16)', () => {
         expect(manager.getById('junk')?.closed).toBeUndefined();
         expect(manager.getActive()?.id).toBe('junk');
         expect(manager.getOpen().map((c) => c.id)).toEqual(['junk', 'o']);
+    });
+
+    it('keeps newest-first order after a conversation is unpinned (WB-02)', () => {
+        const manager = new ConversationManager();
+        const a = manager.createConversation('a');
+        const b = manager.createConversation('b');
+        const c = manager.createConversation('c');
+        a.updatedAt = 1; b.updatedAt = 2; c.updatedAt = 3;
+        manager.togglePinned(a.id);
+        manager.togglePinned(a.id);
+        const titles = manager.getAll().map((x) => x.title).filter((x) => ['a', 'b', 'c'].includes(x));
+        expect(titles).toEqual(['c', 'b', 'a']);
+    });
+
+    it('deleteLastExchange returns the attachments so a retry can resend them (WB-10)', () => {
+        const manager = new ConversationManager();
+        const conv = manager.createConversation('img');
+        manager.addMessage(conv.id, 'user', '', ['/v/a.png']);
+        manager.addMessage(conv.id, 'assistant', 'failed');
+        expect(manager.deleteLastExchange(conv.id)).toEqual({ text: '', attachments: ['/v/a.png'] });
+        expect(conv.messages).toHaveLength(0);
     });
 });

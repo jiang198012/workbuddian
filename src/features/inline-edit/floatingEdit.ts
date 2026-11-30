@@ -10,6 +10,7 @@ import type { HermesProvider } from '../../providers/hermes';
 import { lineDiff } from '../../shared/lineDiff';
 import { renderDiffRows } from '../../shared/diffRows';
 import { buildEditPrompt } from '../../shared/editPrompt';
+import { replaceOriginalRange, type EditPos } from '../../shared/editRange';
 import { t } from '../../i18n';
 
 /** CodeMirror 编辑器视图(Obsidian 私有属性,类型断言访问) */
@@ -36,6 +37,7 @@ async function collectEditResult(api: CodebuddyProvider | HermesProvider, sessio
 export class FloatingInlineEdit {
     private el: HTMLElement | null = null;
     private diffEl: HTMLElement | null = null;
+    private range: { from: EditPos; to: EditPos } | null = null; // 发起编辑时的选区，写回时用
     private outsideClickHandler: ((e: MouseEvent) => void) | null = null;
     /** 保存的选区(右键菜单触发时编辑器失焦选区被清,先存下来) */
     private savedSel: { from: { line: number; ch: number }; to: { line: number; ch: number }; text: string } | null = null;
@@ -64,6 +66,7 @@ export class FloatingInlineEdit {
 
         // 选区结束位置(工具条定位点)
         const from = this.editor.getCursor('from');
+        this.range = { from, to: this.editor.getCursor('to') };
         const pos = cm.state.doc.length === 0 ? 0 : Math.min(this.cursorToPos(from), cm.state.doc.length);
         const coords = cm.coordsAtPos(pos, 1);
         if (!coords) { new Notice(t('inline.editFailed')); return false; }
@@ -127,7 +130,11 @@ export class FloatingInlineEdit {
         renderDiffRows(this.diffEl, lineDiff(selection, edited));
         const row = this.el.createDiv({ cls: 'workbuddian-floating-edit-actions' });
         row.createEl('button', { text: t('inline.accept'), cls: 'mod-cta' })
-            .onclick = () => { this.editor.replaceSelection(edited); this.close(); };
+            .onclick = () => {
+                const { from, to } = this.range!;
+                if (!replaceOriginalRange(this.editor, from, to, selection, edited)) new Notice(t('inline.selectionChanged'));
+                this.close();
+            };
         row.createEl('button', { text: t('inline.reject') })
             .onclick = () => this.close();
     }

@@ -1,5 +1,5 @@
 import { setLang } from '../src/i18n';
-import { middleEllipsis, toolsHeaderText } from '../src/shared/toolSummary';
+import { middleEllipsis, toolsHeaderText, toolIconName } from '../src/shared/toolSummary';
 
 describe('工具块折叠行摘要（#18）', () => {
     afterEach(() => setLang('zh'));
@@ -32,5 +32,14 @@ describe('工具块折叠行摘要（#18）', () => {
         expect(short.endsWith('00 AI 学习地图.md')).toBe(true);
         expect(short).toContain('…');
         expect(middleEllipsis('Read a.md', 40)).toBe('Read a.md');
+    });
+
+    it('picks an icon by tool kind regardless of case (WB-14)', () => {
+        expect(toolIconName('Read')).toBe('file-text');
+        expect(toolIconName('Edit')).toBe('pencil');
+        expect(toolIconName('write_file')).toBe('pencil');
+        expect(toolIconName('Grep')).toBe('search');
+        expect(toolIconName('Bash')).toBe('terminal');
+        expect(toolIconName('TaskCreate')).toBe('wrench');
     });
 });

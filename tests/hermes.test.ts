@@ -1,4 +1,8 @@
 import { HermesHttpProvider } from '../src/providers/hermes/httpProvider';
+import { setLang } from '../src/i18n';
+import { mkdtempSync, writeFileSync } from 'fs';
+import { join } from 'path';
+import { tmpdir } from 'os';
 
 // fetch mock:模拟 OpenAI SSE 流式响应
 function sseResponse(chunks: string[]): Response {
@@ -25,6 +29,24 @@ describe('HermesHttpProvider (MVP)', () => {
         for await (const _ of p.sendMessage('k', 'hi', undefined, undefined, undefined, undefined, undefined, { model: 'custom-model' })) { /* drain */ }
         const init = (globalThis.fetch as jest.Mock).mock.calls[0][1] as { body: string };
         expect(JSON.parse(init.body).model).toBe('custom-model');
+    });
+
+    it('Gateway 地址留空时，连接本机 Hermes 配置里的地址', async () => {
+        const home = mkdtempSync(join(tmpdir(), 'hermes-http-'));
+        writeFileSync(join(home, '.env'), 'API_SERVER_HOST=0.0.0.0\nAPI_SERVER_PORT=9100\n');
+        const previous = process.env.HERMES_HOME;
+        process.env.HERMES_HOME = home;
+        try {
+            const p = new HermesHttpProvider();
+            const fetchMock = jest.fn().mockImplementation(async () => new Response('{}', { status: 200 }));
+            globalThis.fetch = fetchMock as unknown as typeof fetch;
+            p.setGateway('', '');
+            expect(await p.testConnection()).toEqual({ ok: true });
+            expect(fetchMock.mock.calls.map((c) => c[0] as string)).toContain('http://127.0.0.1:9100/v1/models');
+            expect(fetchMock.mock.calls.every((c) => (c[0] as string).startsWith('http://127.0.0.1:9100/'))).toBe(true);
+        } finally {
+            if (previous === undefined) delete process.env.HERMES_HOME; else process.env.HERMES_HOME = previous;
+        }
     });
 
     it('throws on HTTP error', async () => {
@@ -93,5 +115,49 @@ describe('HermesHttpProvider (MVP)', () => {
         const r = await p.testConnection();
         expect(r.ok).toBe(false);
         expect(r.error).toContain('401');
+    });
+
+    it('finishes as soon as [DONE] arrives even if the connection stays open (WB-22)', async () => {
+        const p = new HermesHttpProvider();
+        let reads = 0;
+        globalThis.fetch = jest.fn().mockResolvedValue({
+            ok: true,
+            body: { getReader: () => ({
+                cancel: async () => {},
+                read: async () => {
+                    reads++;
+                    if (reads > 1) return new Promise(() => { /* 连接一直不关 */ });
+                    return { done: false, value: new TextEncoder().encode('data: {"choices":[{"delta":{"content":"hi"}}]}\n\ndata: [DONE]\n\n') };
+                },
+            }) },
+        }) as unknown as typeof fetch;
+        const out: string[] = [];
+        const drained = (async () => { for await (const c of p.sendMessage('k', 'x')) out.push(c.type); return 'finished'; })();
+        await expect(Promise.race([drained, new Promise((r) => setTimeout(() => r('hung'), 200))])).resolves.toBe('finished');
+        expect(out).toEqual(['text', 'done']);
+    });
+
+    it('cancel only stops the named conversation, and a finished request does not disable it (WB-26)', async () => {
+        const p = new HermesHttpProvider();
+        const signals: AbortSignal[] = [];
+        globalThis.fetch = jest.fn().mockImplementation((_url: string, init?: { signal?: AbortSignal }) => new Promise((resolve, reject) => {
+            signals.push(init!.signal!);
+            if (signals.length === 3) { resolve(sseResponse(['标题'])); return; }
+            init!.signal!.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')));
+        })) as unknown as typeof fetch;
+        const a = p.sendMessage('a', 'x'); const firstA = a.next();
+        const b = p.sendMessage('b', 'x'); const firstB = b.next();
+        for await (const _ of p.sendMessage('title', 'x')) { /* 自动标题先结束 */ }
+        p.cancel('a');
+        expect(signals.map((s) => s.aborted)).toEqual([true, false, false]);
+        p.cancel('b');
+        expect(signals[1].aborted).toBe(true);
+        await Promise.all([firstA, firstB]); await a.next(); await b.next();
+    });
+
+    it('localizes the unsupported fork message (WB-24)', async () => {
+        setLang('en');
+        try { await expect(new HermesHttpProvider().forkSession('k', 'n')).rejects.toThrow(/not support/i); }
+        finally { setLang('zh'); }
     });
 });

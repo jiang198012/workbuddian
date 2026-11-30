@@ -35,4 +35,10 @@ describe('shouldApplyAutoTitle', () => {
         expect(shouldApplyAutoTitle(fallbackTitle(text), text)).toBe(true);
         expect(shouldApplyAutoTitle('用户改过的标题', text)).toBe(false);
     });
+
+    it('drops a leading title label added by the model (WB-30)', () => {
+        expect(sanitizeTitle('会话标题：学习计划')).toBe('学习计划');
+        expect(sanitizeTitle('标题，学习计划')).toBe('学习计划');
+        expect(sanitizeTitle('标题党的套路')).toBe('标题党的套路');
+    });
 });

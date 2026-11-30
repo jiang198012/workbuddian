@@ -1,19 +1,19 @@
 /**
  * Hermes HTTP 轻量版 provider：经 Hermes gateway 的 OpenAI 兼容 HTTP API 纯对话。
- * 这是 ACP 不可用（CLI 缺失/自检失败/启动失败）或配置远程 gateway 时的降级路径；
+ * 配置远程 gateway，或本机 ACP 不可用且用户确认后使用（不弹批准卡，不能自动切换）；
  * 路由选择见同目录 index.ts（HermesProvider 路由器）。
  *
  * 范围：POST /v1/chat/completions 流式 → text/done chunk；GET /v1/models 拉模型列表。
  * 不支持：工具块/批准卡/思考块/分叉/thoughtLevel（ACP 完整版才有）。
  */
 import { bbLog, bbError } from '../../shared/logBuffer';
+import { DEFAULT_GATEWAY, localGatewayUrl } from '../../shared/hermesDiscover';
 import type { PermissionMode } from '../../shared/cliOptions';
 import type { SessionConfigOverride } from '../acp/session';
+import { t } from '../../i18n';
 
 export type { StreamChunk } from '../acp/events';
 import type { StreamChunk } from '../acp/events';
-
-const DEFAULT_BASE = 'http://127.0.0.1:8642';
 
 /** 带超时的 AbortSignal(AbortSignal.timeout 类型不在当前 TS lib,手写等价) */
 function timeoutSignal(ms: number): AbortSignal {
@@ -25,15 +25,17 @@ function timeoutSignal(ms: number): AbortSignal {
 
 export class HermesHttpProvider {
     private timeout = 300_000;
-    private baseUrl = DEFAULT_BASE;
+    private baseUrl = DEFAULT_GATEWAY;
     private apiKey = '';
     private model = 'auto';
-    private abortController: AbortController | null = null;
+    /** 每个会话各自的在飞请求：停止一个面板不能影响另一个，也不能被自动标题请求冲掉 */
+    private readonly inFlight = new Map<string, AbortController>();
     private availableModels: string[] = [];
 
     setGateway(baseUrl: string, apiKey: string): void {
-        const changed = this.baseUrl !== (baseUrl || DEFAULT_BASE).replace(/\/$/, '') || this.apiKey !== apiKey.trim();
-        this.baseUrl = (baseUrl || DEFAULT_BASE).replace(/\/$/, '');
+        const url = (baseUrl || localGatewayUrl()).replace(/\/$/, '');
+        const changed = this.baseUrl !== url || this.apiKey !== apiKey.trim();
+        this.baseUrl = url;
         this.apiKey = apiKey.trim();
         // gateway 变了就重拉模型列表(异步,不阻塞)
         if (changed) void this.refreshModels();
@@ -113,10 +115,11 @@ export class HermesHttpProvider {
         mcpNames?: string[],
         configOverride?: SessionConfigOverride,
     ): AsyncGenerator<StreamChunk> {
-        void sessionKey; void vaultPath; void addDirs; void permissionModeOverride; void images; void mcpNames;
+        void vaultPath; void addDirs; void permissionModeOverride; void images; void mcpNames;
         const model = configOverride?.model ?? this.model;
-        this.abortController = new AbortController();
-        const timer = setTimeout(() => this.abortController?.abort(), this.timeout);
+        const controller = new AbortController();
+        this.inFlight.set(sessionKey, controller);
+        const timer = setTimeout(() => controller.abort(), this.timeout);
         try {
             const res = await fetch(`${this.baseUrl}/v1/chat/completions`, {
                 method: 'POST',
@@ -126,7 +129,7 @@ export class HermesHttpProvider {
                     messages: [{ role: 'user', content: text }],
                     stream: true,
                 }),
-                signal: this.abortController.signal,
+                signal: controller.signal,
             });
             if (!res.ok || !res.body) {
                 const errText = await res.text().catch(() => '');
@@ -136,7 +139,8 @@ export class HermesHttpProvider {
             const reader = res.body.getReader();
             const decoder = new TextDecoder();
             let buffer = '';
-            while (true) {
+            let finished = false;
+            while (!finished) {
                 const { done, value } = await reader.read();
                 if (done) break;
                 buffer += decoder.decode(value, { stream: true });
@@ -147,7 +151,7 @@ export class HermesHttpProvider {
                     buffer = buffer.slice(idx + 1);
                     if (!line.startsWith('data:')) continue;
                     const payload = line.slice(5).trim();
-                    if (payload === '[DONE]') break;
+                    if (payload === '[DONE]') { finished = true; break; } // 不等服务端关连接
                     try {
                         const obj = JSON.parse(payload) as { choices?: Array<{ delta?: { content?: string } }> };
                         const delta = obj.choices?.[0]?.delta?.content;
@@ -155,6 +159,7 @@ export class HermesHttpProvider {
                     } catch { /* 半行 JSON 忽略,等下一片 */ }
                 }
             }
+            if (finished) void reader.cancel().catch(() => { /* 连接已关 */ });
             yield { type: 'done', content: '' };
         } catch (e) {
             if ((e as Error).name === 'AbortError') {
@@ -165,12 +170,16 @@ export class HermesHttpProvider {
             }
         } finally {
             clearTimeout(timer);
-            this.abortController = null;
+            if (this.inFlight.get(sessionKey) === controller) this.inFlight.delete(sessionKey);
         }
     }
 
     /** 取消在飞请求 */
-    cancel(_sessionKey?: string): void { this.abortController?.abort(); }
+    cancel(sessionKey?: string): void {
+        for (const [key, controller] of this.inFlight) {
+            if (!sessionKey || key === sessionKey) controller.abort();
+        }
+    }
 
     /** 连接测试(设置页用):/v1/models 通则连得上 */
     async testConnection(): Promise<{ ok: boolean; error?: string }> {
@@ -209,7 +218,7 @@ export class HermesHttpProvider {
     respondPermission(_id: number, _optionId: string): void {}
     rejectPendingPermissions(_k?: string): void {}
     async forkSession(_k: string, _n: string, _v?: string): Promise<string> {
-        throw new Error('Hermes 不支持会话分叉');
+        throw new Error(t('hermes.forkUnsupported'));
     }
     dispose(): void { this.cancel(); }
 }

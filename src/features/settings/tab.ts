@@ -1,17 +1,20 @@
 import { App, Notice, PluginSettingTab, Setting, type DropdownComponent, type TextAreaComponent, type TextComponent } from 'obsidian';
 import type WorkbuddianPlugin from '../../main';
-import { DEFAULT_SETTINGS, migrateSettings, exportSettings, MAX_PASTED_IMAGE_KEEP } from '../../types';
+import { migrateSettings, exportSettings, parseImportedSettings, MAX_PASTED_IMAGE_KEEP } from '../../types';
 import { normalizeTextareaHeightBounds } from '../../shared/inputHeight';
 import { applyLang, t } from '../../i18n';
 import { onConfigChanged } from '../../shared/configEvents';
 import { isOfficialCodebuddyCli, resolveCodebuddyPath } from '../../utils/cliPath';
 import { sanitizeModelForBackend } from '../../shared/cliOptions';
+import { discoverHermes, gatewaySetting, localGatewayUrl } from '../../shared/hermesDiscover';
 import { LogModal } from './logModal';
 import { McpServerModal } from './mcpModal';
 import { parseMcpServers, serializeMcpServers, parseClipboardServers, type McpServerEntry } from '../../shared/mcpServers';
 import { discoverPlugins, type CodebuddyPluginInfo } from '../../shared/codebuddyPlugins';
 import { execFile } from 'child_process';
+import { buildSpawnCommand } from '../../providers/acp/client';
 import { HermesProvider, isLocalHermesGateway } from '../../providers/hermes';
+import { HermesHttpProvider } from '../../providers/hermes/httpProvider';
 
 export class WorkbuddianSettingTab extends PluginSettingTab {
     plugin: WorkbuddianPlugin;
@@ -67,14 +70,10 @@ export class WorkbuddianSettingTab extends PluginSettingTab {
                     this.plugin.settings.backend = value as 'codebuddy' | 'hermes';
                     // 切后端模型残留清理:hermes 不沿用 codebuddy 的模型 id,回落 auto(保证切换后有正确模型值)
                     this.plugin.settings.model = sanitizeModelForBackend(value, this.plugin.settings.model);
-                    // 切到 hermes 时自动探测本机配置(地址/key 预填)
+                    // 切到 hermes 时自动探测本机配置(key 预填；地址留空就是自动发现，不存进设置)
                     if (value === 'hermes') {
-                        const { discoverHermes } = await import('../../shared/hermesDiscover');
                         const d = discoverHermes();
-                        if (d) {
-                            if (!this.plugin.settings.hermesGatewayUrl) this.plugin.settings.hermesGatewayUrl = d.gatewayUrl;
-                            if (!this.plugin.settings.hermesApiKey && d.apiKey) this.plugin.settings.hermesApiKey = d.apiKey;
-                        }
+                        if (!this.plugin.settings.hermesApiKey && d?.apiKey) this.plugin.settings.hermesApiKey = d.apiKey;
                     }
                     await this.plugin.saveSettings();
                     new Notice(t('hermes.needRestart'));
@@ -88,19 +87,20 @@ export class WorkbuddianSettingTab extends PluginSettingTab {
                 const modeSetting = new Setting(containerEl).setName(t('hermes.mode'));
                 const paintMode = () => {
                     if (!api.modeSettled) {
-                        // 探测未落定时 mode 只是占位 http，不能报「未检测到 CLI」（#15）
-                        modeSetting.setDesc(t('hermes.modeProbing'));
+                        modeSetting.setDesc(t('hermes.modeProbing')); // 结果未出前不报「不可用」（#15）
+                    } else if (api.acpUnavailable) {
+                        modeSetting.setDesc(t('hermes.acpMissing'));
                     } else if (api.mode === 'acp') {
                         modeSetting.setDesc(t('hermes.modeAcp'));
                     } else {
                         const why = isLocalHermesGateway(this.plugin.settings.hermesGatewayUrl)
-                            ? t('hermes.acpMissing') : t('hermes.remoteHttp');
+                            ? t('hermes.liteAccepted') : t('hermes.remoteHttp');
                         modeSetting.setDesc(`${t('hermes.modeHttp')} · ${why}`);
                     }
                 };
                 this.hermesModePaint = paintMode;
                 paintMode();
-                // 探测是异步的：init 落锤/粘性降级时就地刷新本行（只接线一次，display 反复重建不累积）
+                // 探测是异步的：检测结果或用户确认变化时就地刷新本行（只接线一次，display 反复重建不累积）
                 if (!this.hermesModeWired) {
                     this.hermesModeWired = true;
                     api.onModeChange(() => this.hermesModePaint?.());
@@ -127,12 +127,13 @@ export class WorkbuddianSettingTab extends PluginSettingTab {
                 .setName(t('hermes.gatewayUrl'))
                 .setDesc(t('hermes.gatewayUrlDesc'))
                 .addText(text => text
-                    .setPlaceholder('http://127.0.0.1:8642')
+                    .setPlaceholder(localGatewayUrl())
                     .setValue(this.plugin.settings.hermesGatewayUrl)
                     .onChange(async (value) => {
-                        this.plugin.settings.hermesGatewayUrl = value.trim();
+                        const url = gatewaySetting(value, discoverHermes());
+                        this.plugin.settings.hermesGatewayUrl = url;
                         if (api instanceof HermesProvider) {
-                            api.setGateway(value.trim(), this.plugin.settings.hermesApiKey);
+                            api.setGateway(url, this.plugin.settings.hermesApiKey);
                             void api.init(); // 远程↔本机切换立即重定模式
                         }
                         await this.plugin.saveSettings();
@@ -153,7 +154,7 @@ export class WorkbuddianSettingTab extends PluginSettingTab {
                         });
                 })
                 .addButton(btn => btn.setButtonText(t('hermes.test')).onClick(async () => {
-                    const p = new HermesProvider();
+                    const p = new HermesHttpProvider(); // 只测连接：完整 provider 会先探测 CLI，还可能拉起 gateway
                     p.setGateway(this.plugin.settings.hermesGatewayUrl, this.plugin.settings.hermesApiKey);
                     const r = await p.testConnection();
                     new Notice(r.ok ? t('hermes.testOk') : `${t('hermes.testFail')}${r.error}`);
@@ -275,7 +276,7 @@ export class WorkbuddianSettingTab extends PluginSettingTab {
             for (const server of servers) {
                 new Setting(mcpListEl)
                     .setName(server.name + (server.disabled ? ` (${t('mcp.fieldEnabled')}✕)` : ''))
-                    .setDesc([server.command, ...server.args].join(' '))
+                    .setDesc(server.remote?.url ?? [server.command, ...server.args].join(' '))
                     .addToggle(tg => tg.setValue(!server.disabled).onChange(async () => {
                         server.disabled = server.disabled ? undefined : true;
                         await persistMcp(servers);
@@ -510,9 +511,7 @@ export class WorkbuddianSettingTab extends PluginSettingTab {
                         return;
                     }
                     if (timer !== null) window.clearTimeout(timer);
-                    this.plugin.settings = { ...DEFAULT_SETTINGS };
-                    this.plugin.applySettingsToApi();
-                    await this.plugin.saveSettings();
+                    await this.plugin.replaceSettings(migrateSettings({}));
                     this.display();
                     new Notice(t('settings.resetDone'));
                 });
@@ -548,9 +547,7 @@ export class WorkbuddianSettingTab extends PluginSettingTab {
                     const file = input.files?.[0];
                     if (!file) return;
                     try {
-                        this.plugin.settings = migrateSettings(JSON.parse(await file.text()));
-                        this.plugin.applySettingsToApi();
-                        await this.plugin.saveSettings();
+                        await this.plugin.replaceSettings(parseImportedSettings(await file.text()));
                         new Notice(t('settings.importDone'));
                         this.display();
                     } catch (e) {
@@ -644,7 +641,9 @@ export class WorkbuddianSettingTab extends PluginSettingTab {
             const label = t(args[0] === 'enable' ? 'plugins.enable' : args[0] === 'disable' ? 'plugins.disable' : 'plugins.update');
             btn.disabled = true;
             btn.setText(t('plugins.working'));
-            execFile(codebuddyPath, ['plugin', ...args, plugin.name], { timeout: 20_000 }, (err) => {
+            // 从访达 / 程序坞打开时 PATH 里没有 node，Windows 的 .cmd 又必须经 shell：与聊天走同一套启动方式
+            const cli = buildSpawnCommand(codebuddyPath, this.plugin.settings.nodePath, ['plugin', ...args, plugin.name]);
+            execFile(cli.command, cli.args, { timeout: 20_000, shell: cli.shell, windowsHide: true }, (err) => {
                 btn.disabled = false;
                 btn.setText(label);
                 if (err) {

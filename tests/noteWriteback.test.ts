@@ -18,4 +18,8 @@ describe('note writeback helpers', () => {
         expect(nextAvailableNotePath('Ideas', new Set(['Ideas.md', 'Ideas-2.md']))).toBe('Ideas-3.md');
         expect(nextAvailableNotePath('Ideas', new Set())).toBe('Ideas.md');
     });
+
+    it('treats names that differ only in case as taken, as macOS and Windows do (WB-15)', () => {
+        expect(nextAvailableNotePath('ideas', new Set(['Ideas.md']))).toBe('ideas-2.md');
+    });
 });

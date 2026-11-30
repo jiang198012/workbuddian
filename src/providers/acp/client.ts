@@ -1,4 +1,4 @@
-import { spawn } from 'child_process';
+import { execFile, spawn, spawnSync } from 'child_process';
 import {
     findNodeExecutable, isBareFallback, isWindowsWrapper, isWorkbuddyBundledCli, needsWindowsShell,
 } from '../../utils/cliPath';
@@ -36,6 +36,39 @@ export function buildSpawnCommand(scriptPath: string, nodePathOverride: string, 
     return { command: node, args: [scriptPath, ...args], shell: false };
 }
 
+const TASKKILL_TIMEOUT_MS = 3_000;
+
+/**
+ * Windows 上结束整个进程树的 taskkill 参数：.cmd 外面隔着一层 cmd.exe，proc.kill() 只会结束它，
+ * 真正的 CLI 会留下（实测）。其他平台，或进程已退出（pid 可能已分给别的程序）时返回 null。
+ */
+function treeKillArgs(proc: ReturnType<typeof spawn>): string[] | null {
+    if (process.platform !== 'win32' || !proc.pid || proc.exitCode !== null || proc.signalCode !== null) return null;
+    return ['/pid', String(proc.pid), '/T', '/F'];
+}
+
+/** 结束 CLI，不卡界面 */
+function killProcess(proc: ReturnType<typeof spawn>): void {
+    const kill = () => { try { proc.kill(); } catch { /* 已退出 */ } };
+    const args = treeKillArgs(proc);
+    if (!args) { kill(); return; }
+    execFile('taskkill', args, { windowsHide: true, timeout: TASKKILL_TIMEOUT_MS }, (error) => {
+        if (!error) return;
+        bbError('[WB] taskkill 失败，只结束直接启动的进程:', error);
+        kill();
+    });
+}
+
+/**
+ * 关窗时用：必须等 taskkill 执行完。窗口关闭后 cmd.exe 会先退出，就找不到它启动的 CLI 了
+ * （实测异步执行仍会残留）。
+ */
+function killProcessNow(proc: ReturnType<typeof spawn>): void {
+    const args = treeKillArgs(proc);
+    if (args) spawnSync('taskkill', args, { windowsHide: true, stdio: 'ignore', timeout: TASKKILL_TIMEOUT_MS });
+    else killProcess(proc);
+}
+
 /** 握手期早退的 stderr 分类：命中"未知选项/命令"=旧版 CLI 无 --acp */
 export function classifyHandshakeFailure(stderr: string): AcpStartTier {
     return /unrecogni[sz]ed|unknown (option|command|flag)|invalid option|unknown argument/i.test(stderr)
@@ -47,7 +80,7 @@ export function isAuthError(message: string): boolean {
 }
 
 // Hermes 启动时会同步发现/加载插件；在低速机器上超过 10s 会被误判为 ACP 不可用，
-// 随即粘性降级到 HTTP 轻量模式。给握手留出合理的冷启动窗口，普通 RPC 仍使用独立超时。
+// 进而询问是否改用 HTTP 轻量模式。给握手留出合理的冷启动窗口，普通 RPC 仍使用独立超时。
 const HANDSHAKE_TIMEOUT_MS = 30_000;
 /** 普通 RPC 的兜底超时：请求发出后无人应答不能永久悬挂（WB-005 的"会话正在响应中"即悬挂后遗症） */
 const DEFAULT_REQUEST_TIMEOUT_MS = 90_000;
@@ -234,12 +267,14 @@ export class AcpClient {
     }
 
     /**
-     * 窗口关闭时同步终止本插件拉起的 worker：Obsidian 关窗只触发 pagehide/unload、不调用 onunload，
+     * 窗口关闭时同步终止本插件拉起的 worker 和 CLI：Obsidian 关窗只触发 pagehide/unload、不调用 onunload，
      * dispose 里的异步清理来不及执行。启动途中的 worker 由 abort 同步 SIGTERM。
+     * 官方 CLI 在管道断开后不会自己退出，也要在这里结束（WB-44）。
      */
     killOwnedWorkersNow(): void {
         this.startupAbort?.abort();
         this.hostRuntime?.killNow?.();
+        if (this.proc) killProcessNow(this.proc);
     }
 
     dispose(): void {
@@ -258,7 +293,7 @@ export class AcpClient {
         this.handshakeDone = false;
         this.startPromise = null;
         this.failAllPending(new Error('acp client disposed'));
-        if (proc) { try { proc.kill(); } catch { /* 已退出 */ } }
+        if (proc) killProcess(proc);
         if (host || runtime || (starting && !this.hostCleanup)) {
             // kill 会关闭 HTTP；DELETE 的失败不能提前解除进程退出屏障。
             const cleanup = host || runtime
@@ -342,7 +377,7 @@ export class AcpClient {
             }
             if (!runtime) {
                 this.hostCwd = '';
-                return await this.spawnAndHandshake();
+                return await this.spawnAndHandshake(cwd);
             }
             this.hostRuntime = runtime;
             const host = await WorkbuddyHostConnection.connect(runtime.endpoint,
@@ -477,7 +512,8 @@ export class AcpClient {
         }
     }
 
-    private spawnAndHandshake(): Promise<void> {
+    /** cwd：官方 CLI 按自己的启动目录查找 Vault 里的 Skill 和自定义命令；不指定就是 Obsidian 的目录（通常是 /） */
+    private spawnAndHandshake(cwd = ''): Promise<void> {
         return new Promise<void>((resolve, reject) => {
             if (!this.scriptPath) {
                 reject(new AcpStartError('cli-not-found', 'WorkBuddy CLI not found'));
@@ -491,7 +527,7 @@ export class AcpClient {
             let proc: ReturnType<typeof spawn>;
             try {
                 // windowsHide：经 cmd.exe 启动 .cmd 包装器时不闪控制台窗口（#15）
-                proc = spawn(command, args, { shell, windowsHide: true });
+                proc = spawn(command, args, { shell, windowsHide: true, ...(cwd ? { cwd } : {}) });
             } catch (e) {
                 reject(new AcpStartError('cli-not-found', String(e)));
                 return;
@@ -510,7 +546,7 @@ export class AcpClient {
                     this.proc = null;
                     this.failAllPending(err); // 只结束本进程的请求；旧握手失败不能清掉新进程
                 }
-                try { proc.kill(); } catch { /* noop */ }
+                killProcess(proc);
                 reject(err);
             };
             const timer = setTimeout(() => {

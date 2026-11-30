@@ -41,7 +41,7 @@ license: MIT
 
 | 能力 | 说明 |
 | --- | --- |
-| **两种后端** | **CodeBuddy CLI**（官方 CLI，或 WorkBuddy 桌面端内置的 CLI）与 **Hermes Agent**。两者都通过 ACP 运行，工具调用、批准卡、思考过程、上下文用量、会话分叉都可用。Hermes 在本机 CLI 不可用或使用远程 gateway 时，自动改用只能纯对话的轻量模式 |
+| **两种后端** | **CodeBuddy CLI**（官方 CLI，或 WorkBuddy 桌面端内置的 CLI）与 **Hermes Agent**。两者都通过 ACP 运行，工具调用、批准卡、思考过程、上下文用量、会话分叉都可用。Hermes 使用远程 gateway，或本机 CLI 无法使用且你确认后，才会改用不弹批准卡的轻量模式 |
 | **流式对话** | 侧栏或主编辑区的全宽面板；思考过程和工具调用卡片可折叠；完整的 Markdown 渲染 |
 | **`@` 引用** | 一条消息里同时带上笔记、任意文件、子代理和 MCP 服务器；笔记里选中的文字自动作为上下文 |
 | **`/` 命令与 Skills** | 内置命令、提示词模板、已安装的 WorkBuddy / CodeBuddy Skills 和 Vault 里的自定义命令；其他 `/命令` 原样转给 CLI |
@@ -111,7 +111,7 @@ license: MIT
 2. 后端选 **Hermes**。「Hermes CLI 路径」「Gateway 地址」「API Key」都可以留空：插件会依次在 `HERMES_HOME`、`%LOCALAPPDATA%\hermes`、`~/.hermes` 里读取 `config.yaml` 和 `.env`，自动找到 gateway 地址和 API Key。
 3. 「运行模式」一行显示当前模式：
    - **ACP 完整版**：本机 hermes CLI 自检通过。工具调用、批准卡、思考过程、会话分叉都可用。gateway 没在运行时，插件会在后台启动 `hermes gateway run`。
-   - **HTTP 轻量版**：只能纯对话。填了非本机的 gateway 地址，或本机 CLI 自检失败时使用，聊天面板顶部会显示提示条。
+   - **HTTP 轻量版**：插件只显示对话内容，不显示工具调用，也不弹批准卡。填了非本机的 gateway 地址时使用，聊天面板顶部会显示提示条。本机 CLI 自检或启动失败时**不会自动切换**：下次发送会继续尝试 ACP；如果轻量版连得上，面板顶部会询问你，点「改用轻量模式」才切换。这次确认在重新加载插件，或修改 Hermes CLI 路径、Gateway 地址后失效。**使用轻量版时 Hermes 仍能在 gateway 那一端使用工具，可能不经确认直接读写文件或执行命令**；插件看不到也拦不住，需要限制时请调整 Hermes 的配置。
 
 Windows 上的 Hermes 后端尚未在维护者的测试机上实机验证（自检、后台进程是否弹窗、`gateway.pid` 的位置等），详见 [CHANGELOG](CHANGELOG.md)。
 
@@ -153,14 +153,13 @@ MCP 服务器在会话加载时确定（通常是会话的第一条消息）：�
 | `/cost` | 查看本次花费 |
 | `/effort` | 设置思考力度 |
 | `/resume` | 恢复历史会话 |
-| `/status` | 查看状态 |
 
 此外还有：
 
 - **Skills**：自动发现 `~/.workbuddy/skills`、`~/.codebuddy/skills`，以及 Vault 下 `.workbuddy/skills`、`.codebuddy/skills` 里的技能（同名时 Vault 级优先）。选中后填入 `/技能名`，接着写任务即可。插件只读取技能的名称和描述用于补全，不会把技能全文发给模型。
 - **提示词模板**：`/translate`、`/summarize`、`/rewrite`、`/polish`、`/review`、`/explain`，选中后把预设提示填入输入框，改好再发送。
 - **自定义命令**：Vault 下 `.codebuddy/commands/` 里的 Markdown 文件，子目录用 `:` 连接成命令名。
-- **交给 CLI 的命令**：上表中标注「(CLI)」的 `/compact`、`/context`、`/cost`、`/status` 由 CLI 执行；补全里没有的 `/命令`，手动输入后会原样转给 CLI。
+- **交给 CLI 的命令**：上表中标注「(CLI)」的 `/compact`、`/context`、`/cost` 由 CLI 执行；补全里没有的 `/命令`，手动输入后会原样转给 CLI。
 
 ### 批准卡与权限模式
 
@@ -171,6 +170,8 @@ agent 写文件、改文件、执行命令或调用 MCP 前，会在气泡里弹
 - **默认（每步询问）**：每一步都弹批准卡。
 - **计划模式（只读不改）**：agent 先只读地出计划，显示「计划已就绪」卡，可选「按此执行」「总是执行」「取消」。选择执行后在同一轮里继续。
 - **完全访问**：不再询问，直接执行。请只在信任当前任务时使用。
+
+权限模式按会话生效。使用 Hermes 后端时，插件只能对 Hermes 发来的批准请求弹卡，是否询问由 Hermes 自己决定：实测写入文件会询问，但 `echo`、`mkdir` 这类普通终端命令会直接执行，终端命令也能写文件。在批准卡上点「拒绝」后，插件会停止这一轮，避免 Hermes 换用终端继续；如果要限制终端命令，请在 Hermes 的配置里调整。
 
 ### 提问卡
 
@@ -233,7 +234,7 @@ agent 需要你做选择时，会在回复里弹出提问卡。一次可以有�
 | 后端连接 | 后端 | CodeBuddy 或 Hermes | CodeBuddy |
 | | 运行模式 | 仅 Hermes：显示 ACP 完整版或 HTTP 轻量版，检测中显示「正在检测运行模式…」 | — |
 | | Hermes CLI 路径 | 仅 Hermes，留空自动发现 | 自动 |
-| | Gateway 地址 | 仅 Hermes，在「高级」折叠区；留空自动发现；填非本机地址会使用轻量模式 | 自动 |
+| | Gateway 地址 | 仅 Hermes，在「高级」折叠区；留空时自动发现，并始终按本机处理；填其他电脑的地址会直接使用轻量模式 | 自动 |
 | | API Key | 仅 Hermes，在「高级」折叠区；本机 gateway 时以自动发现的值为准 | 自动 |
 | | CodeBuddy 路径 | 仅 CodeBuddy，留空自动检测（优先官方 CLI） | 自动 |
 | | CodeBuddy 登录 | 仅 CodeBuddy，官方 CLI 的浏览器一键登录 | — |
@@ -307,7 +308,7 @@ Workbuddian 会让本机的 AI agent 读写文件、执行命令，下面说明�
 **会访问什么**
 
 - 运行你本机的 CodeBuddy CLI、WorkBuddy 内置 CLI 或 hermes CLI，并在需要时启动 Hermes gateway。
-- 读取文件通常不弹批准卡：CLI 默认放行读取，包括 Vault 外的路径。写入、编辑、执行命令、调用 MCP 前，需要你在批准卡上确认。
+- 读取文件通常不弹批准卡：CLI 默认放行读取，包括 Vault 外的路径。使用 CodeBuddy 后端时，写入、编辑、执行命令、调用 MCP 前，需要你在批准卡上确认；Hermes 后端的例外见[批准卡与权限模式](#批准卡与权限模式)。
 - 走 WorkBuddy 桌面端时，通过 WorkBuddy 的本地接口使用它已登录的账号。插件不读取、不复制、不解密 WorkBuddy 的登录凭据。
 
 **什么时候会联网或在后台运行**
@@ -320,7 +321,7 @@ Workbuddian 会让本机的 AI agent 读写文件、执行命令，下面说明�
 
 **怎么授权**
 
-- 写文件、改文件、执行命令、调用 MCP 都要在批准卡上确认，除非你切到「完全访问」。
+- 使用 CodeBuddy 后端时，写文件、改文件、执行命令、调用 MCP 都要在批准卡上确认，除非你切到「完全访问」。Hermes 后端不同：普通终端命令可能不经确认直接执行，见[批准卡与权限模式](#批准卡与权限模式)。
 - 作为附件添加的 Vault 外文件，发送前需要你确认；agent 自己用工具读取文件不经过这道确认。
 
 **怎么控制**
@@ -341,7 +342,7 @@ WorkBuddy 装在默认目录以外时，在「CodeBuddy 路径」里填 `<安装
 WorkBuddy 很可能以管理员身份运行，而 Obsidian 不是。完全退出 WorkBuddy（包括托盘图标），再正常打开。
 
 **Hermes 一直是轻量模式？**
-先看设置里「运行模式」的提示：远程 gateway 地址只能用轻量模式；本机 CLI 自检失败时，检查「Hermes CLI 路径」，在终端运行 `hermes acp --check` 确认能通过。改完设置后插件会重新检测。
+先看设置里「运行模式」的提示：远程 gateway 地址只能用轻量模式；如果是你确认改用的，重新加载插件，或修改「Hermes CLI 路径」、Gateway 地址后会重新检测。本机 CLI 无法使用时，检查「Hermes CLI 路径」，在终端运行 `hermes acp --check` 确认能通过，然后重新发送。
 
 **找不到 Node.js？**
 只有官方 CLI 等需要 Node 的情况才会遇到。安装 Node.js，或在「手动指定 Node.js 路径」里填 node 的完整路径。走 WorkBuddy 内置 CLI 时不需要 Node。

@@ -39,6 +39,14 @@ export function pastedImageName(seq: number | string, ext = '.png'): string {
     return `paste-${seq}${ext}`;
 }
 
+/**
+ * 剪贴板里同时有纯文本和 HTML：来自表格或文档，附带的图片只是预览，应按文字粘贴。
+ * 浏览器「复制图片」没有纯文本，Finder 复制文件没有 HTML，都不受影响。
+ */
+export function isRichTextPaste(plain: string, html: string): boolean {
+    return plain.trim() !== '' && html.trim() !== '';
+}
+
 /** 按扩展名判断是否图片（决定缩略图 / 文字 chip） */
 export function isImagePath(p: string): boolean {
     return IMAGE_EXTS.has(path.extname(p).toLowerCase());

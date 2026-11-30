@@ -518,7 +518,7 @@ describe('models & config sync', () => {
         await flush();
         const send = consume(api.sendMessage('chat', 'next', '/vault'));
         await flush();
-        expect(kit.fake.enqueuePrompt).toHaveBeenCalledTimes(3); // 首轮、发现、已预加载的下一轮
+        expect(kit.fake.enqueuePrompt).toHaveBeenCalledTimes(4); // 首轮的会话准备和发送、发现、下一轮的会话准备（WB-37 起也排队）
         hold.resolve();
         await discovery;
         await expect(send).resolves.toEqual([

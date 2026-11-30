@@ -2,7 +2,7 @@ import { Notice, Plugin, WorkspaceLeaf, Modal, Setting } from 'obsidian';
 import { installWorkbuddyWarmup, workbuddyConfigDirectory } from './providers/codebuddy/workbuddyWarmup';
 import { CodebuddyProvider } from './providers/codebuddy';
 import { HermesProvider, isLocalHermesGateway } from './providers/hermes';
-import { discoverHermes } from './shared/hermesDiscover';
+import { discoverHermes, gatewaySetting } from './shared/hermesDiscover';
 import { sanitizeModelForBackend } from './shared/cliOptions';
 import { WorkbuddianChatView, VIEW_TYPE_CHAT } from './features/chat/view';
 import { ConversationManager } from './core/session/manager';
@@ -17,6 +17,8 @@ import { createNewChat } from './features/chat/tabs';
 import { openInstructionModal } from './features/chat/instructionModal';
 import { applyLang, t } from './i18n';
 import { bbError } from './shared/logBuffer';
+import { createSerialUpdater } from './core/session/serialDataWriter';
+import { nextAvailableNotePath } from './shared/noteWriteback';
 
 /**
  * 插件入口。启动顺序有意固定：
@@ -30,6 +32,8 @@ export default class WorkbuddianPlugin extends Plugin {
     chatView: WorkbuddianChatView | null = null;
     manager: ConversationManager;
     private codebuddyLoginModal: CodebuddyLoginModal | null = null;
+    /** data.json 的唯一写入口：设置和会话的保存排队执行，互不覆盖 */
+    private readonly updateData = createSerialUpdater<PersistedData>(() => this.loadData(), (data) => this.saveData(data));
 
     async onload() {
         try {
@@ -41,7 +45,7 @@ export default class WorkbuddianPlugin extends Plugin {
             this.api = this.settings.backend === 'hermes' ? new HermesProvider() : new CodebuddyProvider();
             this.applySettingsToApi();
             // 关闭 vault 窗口时 Obsidian 只触发 pagehide/unload，不调用 onunload；
-            // 这里同步终止本插件拉起的 WorkBuddy worker，避免残留孤儿进程。
+            // 这里同步终止本插件拉起的 WorkBuddy worker 和 CodeBuddy CLI，避免残留孤儿进程（Hermes 会自己退出）。
             this.registerDomEvent(window, 'pagehide', () => {
                 if (this.api instanceof CodebuddyProvider) this.api.killOwnedWorkersNow();
             });
@@ -231,7 +235,7 @@ export default class WorkbuddianPlugin extends Plugin {
                 setTimeout(() => {
                     const leaf = this.app.workspace.getLeavesOfType(VIEW_TYPE_CHAT)[0];
                     const view = leaf?.view as WorkbuddianChatView | undefined;
-                    if (view) view.searchInputEl?.focus();
+                    if (view) view.openSearch();
                 }, 300);
             },
         });
@@ -247,7 +251,7 @@ export default class WorkbuddianPlugin extends Plugin {
         const { formatConversationAsMarkdown } = await import('./shared/export');
         const markdown = formatConversationAsMarkdown(conv);
         if (!markdown) { new Notice(t('tabs.nothingToExport')); return; }
-        const fileName = `${conv.title.replace(/[\\/:*?"<>|]/g, ' ')}.md`;
+        const fileName = nextAvailableNotePath(conv.title, this.app.vault.getFiles().map((f) => f.path));
         try {
             await this.app.vault.create(fileName, markdown);
             new Notice(t('tabs.exportedAs').replace('{name}', fileName));
@@ -263,7 +267,7 @@ export default class WorkbuddianPlugin extends Plugin {
         const markdown = formatConversationsAsMarkdown(convs);
         if (!markdown) { new Notice(t('tabs.nothingToExport')); return; }
         const date = new Date().toISOString().slice(0, 10);
-        const fileName = `workbuddian-导出-${date}.md`;
+        const fileName = nextAvailableNotePath(`workbuddian-导出-${date}`, this.app.vault.getFiles().map((f) => f.path));
         try {
             await this.app.vault.create(fileName, markdown);
             new Notice(t('tabs.exportedAs').replace('{name}', fileName));
@@ -274,8 +278,18 @@ export default class WorkbuddianPlugin extends Plugin {
 
     /** 会话持久化单点：读出旧数据、换掉会话段、整体写回（管理器回调唯一入口） */
     private async persistConversations(conversations: import('./types').Conversation[]): Promise<void> {
-        const data = normalizePersistedData(await this.loadData());
-        await this.saveData({ ...data, conversations });
+        await this.updateData((raw) => ({ ...normalizePersistedData(raw), conversations }));
+    }
+
+    /** 整体替换设置（重置 / 导入）：就地更新，已打开的面板共用同一个设置对象，替换对象会让它们一直用旧设置 */
+    async replaceSettings(next: WorkbuddianSettings): Promise<void> {
+        const backendChanged = next.backend !== this.settings.backend;
+        Object.assign(this.settings, next);
+        applyLang(this.settings.language);
+        this.applySettingsToApi();
+        await this.saveSettings();
+        this.refreshOpenViews();
+        if (backendChanged) new Notice(t('hermes.needRestart'));
     }
 
     /** 语言切换后就地刷新所有已打开的聊天面板，无需重开面板或 Cmd+R */
@@ -302,15 +316,13 @@ export default class WorkbuddianPlugin extends Plugin {
         this.api.setMcpServersJson(this.settings.mcpServersJson);
         this.api.setCustomAgentsJson(this.settings.customAgentsJson);
         this.api.setThoughtLevel(this.settings.thoughtLevel);
-        // Hermes 后端:灌 gateway 地址 + API key(缺省时自动从 ~/.hermes 探测)
+        // Hermes 后端:灌 gateway 地址(留空 = 本机自动发现，不存进设置) + API key(自动从 ~/.hermes 探测)
         if (this.api instanceof HermesProvider) {
-            let changed = false;
             const discovered = discoverHermes();
+            const gatewayUrl = gatewaySetting(this.settings.hermesGatewayUrl, discovered);
+            let changed = gatewayUrl !== this.settings.hermesGatewayUrl;
+            this.settings.hermesGatewayUrl = gatewayUrl;
             if (discovered) {
-                if (!this.settings.hermesGatewayUrl) {
-                    this.settings.hermesGatewayUrl = discovered.gatewayUrl;
-                    changed = true;
-                }
                 // 本机 gateway 实际用进程环境(.env 的 API_SERVER_KEY)，config.yaml 里的旧 key
                 // 会 401；每次加载用探测值校正，避免用户一直沿用失效 key。
                 if (discovered.apiKey && isLocalHermesGateway(this.settings.hermesGatewayUrl)
@@ -388,11 +400,7 @@ export default class WorkbuddianPlugin extends Plugin {
     }
 
     async saveSettings() {
-        const merged: PersistedData = {
-            ...normalizePersistedData(await this.loadData()),
-            settings: this.settings,
-        };
-        await this.saveData(merged);
+        await this.updateData((raw) => ({ ...normalizePersistedData(raw), settings: this.settings }));
         this.api.setCodebuddyPath(this.settings.codebuddyPath);
         applyPrimaryColor(this.settings.primaryColor);
     }

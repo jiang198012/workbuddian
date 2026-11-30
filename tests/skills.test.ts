@@ -27,4 +27,8 @@ describe('skills', () => {
             rmSync(root, { recursive: true, force: true });
         }
     });
+
+    it('reads frontmatter saved with Windows CRLF line endings (WB-07)', () => {
+        expect(parseSkillFrontmatter('---\r\nname: demo\r\ndescription: 描述\r\n---\r\n正文')).toEqual({ name: 'demo', description: '描述' });
+    });
 });

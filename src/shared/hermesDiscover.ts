@@ -3,9 +3,14 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 import { homedir } from 'os';
 
+/** 没有 Hermes 配置时的本机 gateway 地址 */
+export const DEFAULT_GATEWAY = 'http://127.0.0.1:8642';
+
 export interface HermesDiscovery {
-    /** gateway 地址(含协议),如 http://127.0.0.1:8642 */
+    /** 配置里的监听地址(含协议),如 http://127.0.0.1:8642；不一定能直接连，连接用 connectUrl */
     gatewayUrl: string;
+    /** 实际连接的地址 */
+    connectUrl: string;
     /** API key */
     apiKey: string;
     /** api_server 平台是否启用 */
@@ -42,6 +47,13 @@ export function hermesHomeCandidates(): string[] {
     return [...new Set(candidates.filter((value): value is string => !!value))];
 }
 
+/** 监听地址 → 能连接的地址：通配地址换成回环地址（Windows 连不上 0.0.0.0），IPv6 加方括号 */
+function connectHost(host: string): string {
+    if (host === '0.0.0.0') return '127.0.0.1';
+    if (host === '::') return '[::1]';
+    return host.includes(':') && !host.startsWith('[') ? `[${host}]` : host;
+}
+
 function readHermesHome(home: string): { configText: string; envText: string } | null {
     let configText = '';
     let envText = '';
@@ -63,6 +75,7 @@ function parseHermesDiscovery(configText: string, envText: string): HermesDiscov
     const key = envVal(envText, 'API_SERVER_KEY') || yamlApiServer(configText, 'key');
     return {
         gatewayUrl: `http://${host}:${port}`,
+        connectUrl: `http://${connectHost(host)}:${port}`,
         apiKey: key,
         enabled,
     };
@@ -83,6 +96,21 @@ export function discoverHermes(rootDir?: string): HermesDiscovery | null {
         if (texts) return parseHermesDiscovery(texts.configText, texts.envText);
     }
     return null;
+}
+
+/** Gateway 地址留空时连接的本机地址 */
+export function localGatewayUrl(): string {
+    return discoverHermes()?.connectUrl ?? DEFAULT_GATEWAY;
+}
+
+/**
+ * 设置里的 Gateway 地址：留空 = 本机自动发现，有值 = 用户指定。
+ * 旧版会把自动发现的地址存进设置，换 IP 或同步到别的电脑后会被误当成远程地址（不确认就走轻量版），
+ * 所以和当前发现值相同时恢复为留空（WB-43）。
+ */
+export function gatewaySetting(url: string, discovered: HermesDiscovery | null): string {
+    const value = url.trim();
+    return value === discovered?.gatewayUrl ? '' : value;
 }
 
 /** 读 gateway.pid：Hermes 写 JSON `{ pid, kind: "hermes-gateway", ... }`，兼容纯数字旧格式 */

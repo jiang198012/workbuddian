@@ -9,6 +9,7 @@ import { formatAssistantReply, nextAvailableNotePath } from '../../shared/noteWr
 import { t } from '../../i18n';
 
 export async function renderMessages(view: WorkbuddianChatView) {
+    const generation = ++view.renderGeneration;
     view.messageContainer.empty();
     const conv = view.getActiveConversation();
     if (!conv) {
@@ -34,7 +35,16 @@ export async function renderMessages(view: WorkbuddianChatView) {
     }
 
     for (const msg of conv.messages) {
-        await renderMessage(view, msg);
+        if (view.streamingRow && msg.id === view.streamingMsgId) {
+            view.messageContainer.appendChild(view.streamingRow);
+            continue;
+        }
+        const row = await renderMessage(view, msg);
+        if (generation !== view.renderGeneration) return; // 已经切到别的会话
+        if (msg.id === view.streamingMsgId) {
+            if (view.streamingRow) row.replaceWith(view.streamingRow); // 渲染期间发送流程已建好自己的行
+            else view.streamingRow = row;
+        }
     }
 
     scrollToBottom(view);

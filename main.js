@@ -93,28 +93,32 @@ var init_i18n = __esm({
       "settings.general": { zh: "\u901A\u7528", en: "General" },
       // Hermes 后端
       "backend.title": { zh: "\u540E\u7AEF", en: "Backend" },
-      "backend.desc": { zh: "\u5BF9\u8BDD\u540E\u7AEF\uFF1ACodeBuddy CLI\uFF08\u5B98\u65B9 CLI \u6216 WorkBuddy \u5185\u7F6E CLI\uFF09\u6216 Hermes Agent\u3002\u4E24\u8005\u90FD\u652F\u6301\u5DE5\u5177\u8C03\u7528\u4E0E\u6279\u51C6\u5361\uFF1BHermes \u5728\u6CA1\u6709\u672C\u673A CLI \u6216\u4F7F\u7528\u8FDC\u7A0B gateway \u65F6\u53EA\u80FD\u7EAF\u5BF9\u8BDD\u3002", en: "Chat backend: the CodeBuddy CLI (official or bundled with WorkBuddy) or Hermes Agent. Both support tool calls and approval cards; Hermes is chat-only without a local CLI or with a remote gateway." },
+      "backend.desc": { zh: "\u5BF9\u8BDD\u540E\u7AEF\uFF1ACodeBuddy CLI\uFF08\u5B98\u65B9 CLI \u6216 WorkBuddy \u5185\u7F6E CLI\uFF09\u6216 Hermes Agent\u3002\u4E24\u8005\u90FD\u652F\u6301\u5DE5\u5177\u8C03\u7528\u4E0E\u6279\u51C6\u5361\uFF1BHermes \u4F7F\u7528\u8FDC\u7A0B gateway\uFF0C\u6216\u672C\u673A CLI \u65E0\u6CD5\u4F7F\u7528\u4E14\u4F60\u786E\u8BA4\u540E\uFF0C\u624D\u4F1A\u7528\u8F7B\u91CF\u6A21\u5F0F\uFF1A\u63D2\u4EF6\u4E0D\u663E\u793A\u5DE5\u5177\u8C03\u7528\uFF0C\u4E5F\u4E0D\u5F39\u6279\u51C6\u5361\uFF0C\u4F46 Hermes \u4ECD\u53EF\u80FD\u76F4\u63A5\u8BFB\u5199\u6587\u4EF6\u6216\u6267\u884C\u547D\u4EE4\u3002", en: "Chat backend: the CodeBuddy CLI (official or bundled with WorkBuddy) or Hermes Agent. Both support tool calls and approval cards. Hermes uses lite mode only with a remote gateway, or after you confirm it when the local CLI is not working: the plugin shows no tool calls or approval cards, but Hermes may still read or write files and run commands directly." },
       "backend.codebuddy": { zh: "CodeBuddy CLI", en: "CodeBuddy CLI" },
       "backend.hermes": { zh: "Hermes Agent", en: "Hermes Agent" },
       "hermes.gatewayUrl": { zh: "Gateway \u5730\u5740", en: "Gateway URL" },
-      "hermes.gatewayUrlDesc": { zh: "Hermes gateway \u7684 HTTP \u5730\u5740,\u9ED8\u8BA4 http://127.0.0.1:8642", en: "Hermes gateway HTTP address, default http://127.0.0.1:8642" },
+      "hermes.gatewayUrlDesc": { zh: "\u7559\u7A7A\u65F6\u4F7F\u7528\u672C\u673A Hermes \u914D\u7F6E\u91CC\u7684\u5730\u5740\uFF1B\u53EA\u5728\u8FDE\u63A5\u5176\u4ED6\u7535\u8111\u4E0A\u7684 gateway \u65F6\u586B\u5199", en: "Leave empty to use the address from your local Hermes config; fill in only to connect to a gateway on another computer" },
       "hermes.apiKey": { zh: "API Key", en: "API Key" },
       "hermes.apiKeyDesc": { zh: "Hermes gateway \u7684 API_SERVER_KEY(~/.hermes/.env)", en: "Hermes gateway API_SERVER_KEY (~/.hermes/.env)" },
       "hermes.test": { zh: "\u6D4B\u8BD5\u8FDE\u63A5", en: "Test connection" },
       "hermes.testOk": { zh: "\u8FDE\u63A5\u6210\u529F", en: "Connected" },
       "hermes.testFail": { zh: "\u8FDE\u63A5\u5931\u8D25:", en: "Connection failed: " },
+      "hermes.forkUnsupported": { zh: "Hermes \u8F7B\u91CF\u6A21\u5F0F\u4E0D\u652F\u6301\u4F1A\u8BDD\u5206\u53C9", en: "Hermes lite mode does not support forking" },
       "hermes.needRestart": { zh: "\u5207\u6362\u540E\u7AEF\u9700\u91CD\u8F7D\u63D2\u4EF6\u751F\u6548(Cmd+R)", en: "Backend switch takes effect after reload (Cmd+R)" },
       "hermes.mode": { zh: "\u8FD0\u884C\u6A21\u5F0F", en: "Run mode" },
       "hermes.modeProbing": { zh: "\u6B63\u5728\u68C0\u6D4B\u8FD0\u884C\u6A21\u5F0F\u2026", en: "Detecting run mode\u2026" },
       "hermes.modeAcp": { zh: "ACP \u5B8C\u6574\u7248", en: "ACP full" },
       "hermes.modeHttp": { zh: "HTTP \u8F7B\u91CF\u7248", en: "HTTP lite" },
       "hermes.acpOk": { zh: "\u2705 ACP \u53EF\u7528\uFF08{version}\uFF09", en: "\u2705 ACP available ({version})" },
-      "hermes.acpMissing": { zh: "\u274C \u672A\u68C0\u6D4B\u5230 hermes CLI\uFF0C\u5C06\u4F7F\u7528\u8F7B\u91CF\u6A21\u5F0F", en: "\u274C hermes CLI not found; lite mode will be used" },
+      "hermes.acpMissing": { zh: "\u274C \u672C\u673A hermes CLI \u65E0\u6CD5\u4F7F\u7528\uFF0C\u8BF7\u68C0\u67E5\u4E0B\u9762\u7684\u8DEF\u5F84\u3002\u5982\u679C\u8F7B\u91CF\u6A21\u5F0F\u8FDE\u5F97\u4E0A\uFF0C\u804A\u5929\u9762\u677F\u9876\u90E8\u4F1A\u8BE2\u95EE\u662F\u5426\u6539\u7528", en: "\u274C The local hermes CLI is not working; check the path below. If lite mode is reachable, the chat panel asks whether to switch" },
+      "hermes.liteAccepted": { zh: "\u5DF2\u6309\u4F60\u7684\u786E\u8BA4\u6539\u7528\uFF1B\u91CD\u65B0\u52A0\u8F7D\u63D2\u4EF6\uFF0C\u6216\u4FEE\u6539 CLI \u8DEF\u5F84\u3001Gateway \u5730\u5740\u540E\u4F1A\u91CD\u65B0\u68C0\u6D4B", en: "on after you confirmed; reload the plugin, or change the CLI path or gateway URL, to check again" },
       "hermes.cliPath": { zh: "Hermes CLI \u8DEF\u5F84", en: "Hermes CLI path" },
       "hermes.cliPathDesc": { zh: "\u7559\u7A7A\u81EA\u52A8\u53D1\u73B0\uFF08~/.local/bin/hermes\u3001PATH \u7B49\uFF09", en: "Leave empty for auto-discovery (~/.local/bin/hermes, PATH, etc.)" },
       "hermes.advanced": { zh: "\u9AD8\u7EA7\uFF1AHTTP \u964D\u7EA7 / \u8FDC\u7A0B gateway", en: "Advanced: HTTP fallback / remote gateway" },
-      "hermes.advancedDesc": { zh: "ACP \u4E0D\u53EF\u7528\uFF0C\u6216\u586B\u4E86\u975E\u672C\u673A gateway \u5730\u5740\u65F6\uFF0C\u81EA\u52A8\u4F7F\u7528\u8F7B\u91CF\u6A21\u5F0F\uFF08\u4EC5\u7EAF\u5BF9\u8BDD\uFF09", en: "Lite mode (plain chat only) is used automatically when ACP is unavailable or a non-local gateway URL is set" },
-      "hermes.liteBanner": { zh: "\u8F7B\u91CF\u6A21\u5F0F\uFF1A\u5DE5\u5177/\u6279\u51C6\u5361\u4E0D\u53EF\u7528\uFF08\u5B8C\u6574\u529F\u80FD\u9700\u672C\u673A hermes CLI\uFF09", en: "Lite mode: tools/approval cards unavailable (full features require a local hermes CLI)" },
+      "hermes.advancedDesc": { zh: "\u586B\u4E86\u975E\u672C\u673A gateway \u5730\u5740\u65F6\u4F7F\u7528\u8F7B\u91CF\u6A21\u5F0F\uFF1B\u672C\u673A ACP \u4E0D\u53EF\u7528\u65F6\u4F1A\u5148\u8BE2\u95EE\u4F60\uFF0C\u786E\u8BA4\u540E\u624D\u6539\u7528\u3002\u8F7B\u91CF\u6A21\u5F0F\u4E0D\u5F39\u6279\u51C6\u5361\uFF0CHermes \u4ECD\u53EF\u80FD\u76F4\u63A5\u8BFB\u5199\u6587\u4EF6\u6216\u6267\u884C\u547D\u4EE4", en: "Lite mode is used when a non-local gateway URL is set. When local ACP is unavailable, the plugin asks first and switches only after you confirm. Lite mode shows no approval cards, but Hermes may still read or write files and run commands directly" },
+      "hermes.liteBanner": { zh: "\u8F7B\u91CF\u6A21\u5F0F\uFF1A\u4E0D\u5F39\u6279\u51C6\u5361\uFF0CHermes \u53EF\u80FD\u4E0D\u7ECF\u786E\u8BA4\u76F4\u63A5\u8BFB\u5199\u6587\u4EF6\u6216\u6267\u884C\u547D\u4EE4\uFF08\u9700\u8981\u6279\u51C6\u5361\u8BF7\u4F7F\u7528\u672C\u673A hermes CLI\uFF09", en: "Lite mode: no approval cards. Hermes may read or write files and run commands without asking (use a local hermes CLI to get approval cards)" },
+      "hermes.liteOffer": { zh: "\u672C\u673A hermes CLI \u65E0\u6CD5\u4F7F\u7528\uFF0C\u6392\u67E5\u540E\u91CD\u65B0\u53D1\u9001\u5373\u53EF\u3002\u4E5F\u53EF\u4EE5\u6539\u7528\u8F7B\u91CF\u6A21\u5F0F\uFF0C\u4F46\u5B83\u4E0D\u5F39\u6279\u51C6\u5361\uFF0CHermes \u53EF\u80FD\u4E0D\u7ECF\u786E\u8BA4\u76F4\u63A5\u8BFB\u5199\u6587\u4EF6\u6216\u6267\u884C\u547D\u4EE4\u3002", en: "The local hermes CLI is not working; fix it and send again. You can also switch to lite mode, but it has no approval cards, and Hermes may read or write files and run commands without asking." },
+      "hermes.liteAccept": { zh: "\u6539\u7528\u8F7B\u91CF\u6A21\u5F0F", en: "Switch to lite mode" },
       "hermes.thoughtUnsupported": { zh: "Hermes \u6682\u4E0D\u652F\u6301\u8C03\u8282\u63A8\u7406\u5F3A\u5EA6", en: "Hermes does not support reasoning effort yet" },
       "hermes.remoteHttp": { zh: "\u68C0\u6D4B\u5230\u8FDC\u7A0B gateway \u5730\u5740\uFF0C\u8F7B\u91CF\u6A21\u5F0F\u751F\u6548\u4E2D", en: "Remote gateway URL detected; lite mode active" },
       // CodeBuddy 插件管理（i18n 补齐,原为硬编码中文）
@@ -221,7 +225,7 @@ var init_i18n = __esm({
       "settings.importDesc": { zh: "\u9009\u62E9\u4E4B\u524D\u5BFC\u51FA\u7684 JSON \u6587\u4EF6\uFF0C\u8986\u76D6\u5F53\u524D\u8BBE\u7F6E\u3002", en: "Pick a previously exported JSON file to overwrite current settings." },
       "settings.importBtn": { zh: "\u4ECE\u6587\u4EF6\u5BFC\u5165", en: "Import from file" },
       "settings.importDone": { zh: "\u8BBE\u7F6E\u5DF2\u5BFC\u5165", en: "Settings imported" },
-      "settings.importErr": { zh: "\u5BFC\u5165\u5931\u8D25\uFF1AJSON \u89E3\u6790\u9519\u8BEF", en: "Import failed: invalid JSON" },
+      "settings.importErr": { zh: "\u5BFC\u5165\u5931\u8D25\uFF1A\u4E0D\u662F\u6709\u6548\u7684\u8BBE\u7F6E\u6587\u4EF6", en: "Import failed: not a valid settings file" },
       "settings.logs": { zh: "\u65E5\u5FD7", en: "Logs" },
       "settings.logsDesc": { zh: "\u67E5\u770B\u6700\u8FD1\u7684\u63D2\u4EF6\u8FD0\u884C\u65E5\u5FD7\uFF08[WB]\uFF09\uFF0C\u4FBF\u4E8E\u6392\u67E5\u95EE\u9898\u3002\u4EC5\u4FDD\u5B58\u5728\u5185\u5B58\uFF0C\u91CD\u8F7D\u540E\u6E05\u7A7A\u3002", en: "View recent plugin logs ([WB]) for troubleshooting. Kept in memory only; cleared on reload." },
       "settings.viewLogs": { zh: "\u67E5\u770B\u65E5\u5FD7", en: "View logs" },
@@ -388,6 +392,7 @@ var init_i18n = __esm({
       "inline.instructionRequired": { zh: "\u8BF7\u8F93\u5165\u7F16\u8F91\u8981\u6C42", en: "Please enter an edit instruction" },
       "inline.previewTitle": { zh: "\u9884\u89C8\u6539\u52A8", en: "Preview changes" },
       "inline.accept": { zh: "\u63A5\u53D7", en: "Accept" },
+      "inline.selectionChanged": { zh: "\u539F\u6765\u9009\u4E2D\u7684\u6587\u5B57\u5DF2\u6539\u53D8\uFF0C\u6CA1\u6709\u5199\u5165\u3002\u8BF7\u91CD\u65B0\u9009\u4E2D\u540E\u518D\u8BD5", en: "The text you selected has changed, so nothing was written. Select it again and retry" },
       "inline.reject": { zh: "\u62D2\u7EDD", en: "Reject" },
       "inline.selectFirst": { zh: "\u8BF7\u5148\u9009\u4E2D\u4E00\u6BB5\u6587\u672C", en: "Please select some text first" },
       "inline.editing": { zh: "AI \u7F16\u8F91\u4E2D\u2026", en: "AI is editing\u2026" },
@@ -407,116 +412,8 @@ var init_i18n = __esm({
       "resume.minutesAgo": { zh: "\u5206\u949F\u524D", en: "min ago" },
       "resume.hoursAgo": { zh: "\u5C0F\u65F6\u524D", en: "h ago" },
       "resume.daysAgo": { zh: "\u5929\u524D", en: "d ago" },
-      "resume.messageCount": { zh: "\u6761", en: "msgs" },
-      "slash.status": { zh: "\u67E5\u770B\u72B6\u6001", en: "Show status" }
+      "resume.messageCount": { zh: "\u6761", en: "msgs" }
     };
-  }
-});
-
-// src/shared/hermesDiscover.ts
-var hermesDiscover_exports = {};
-__export(hermesDiscover_exports, {
-  discoverHermes: () => discoverHermes,
-  hermesGatewayRunning: () => hermesGatewayRunning,
-  hermesHomeCandidates: () => hermesHomeCandidates
-});
-function envVal(text2, key) {
-  var _a;
-  const m = text2.match(new RegExp(`^\\s*${key}\\s*=\\s*(.+?)\\s*$`, "m"));
-  const value = (_a = m == null ? void 0 : m[1]) != null ? _a : "";
-  const quoted = /^(['"])(.*)\1$/.exec(value);
-  return quoted ? quoted[2] : value;
-}
-function yamlApiServer(text2, key) {
-  var _a;
-  const m = text2.match(new RegExp(`api_server:[\\s\\S]*?\\n\\s+${key}:\\s*(\\S+)`, "i"));
-  return (_a = m == null ? void 0 : m[1]) != null ? _a : "";
-}
-function hermesHomeCandidates() {
-  var _a, _b;
-  const candidates = [
-    (_a = process.env.HERMES_HOME) == null ? void 0 : _a.trim(),
-    ((_b = process.env.LOCALAPPDATA) == null ? void 0 : _b.trim()) ? (0, import_path.join)(process.env.LOCALAPPDATA.trim(), "hermes") : "",
-    (0, import_path.join)((0, import_os.homedir)(), ".hermes")
-  ];
-  return [...new Set(candidates.filter((value) => !!value))];
-}
-function readHermesHome(home2) {
-  let configText = "";
-  let envText = "";
-  try {
-    configText = (0, import_fs.readFileSync)((0, import_path.join)(home2, "config.yaml"), "utf-8");
-  } catch (e) {
-  }
-  try {
-    envText = (0, import_fs.readFileSync)((0, import_path.join)(home2, ".env"), "utf-8");
-  } catch (e) {
-  }
-  return configText || envText ? { configText, envText } : null;
-}
-function parseHermesDiscovery(configText, envText) {
-  const enabled = /api_server:[\s\S]*?\n\s+enabled:\s*true/i.test(configText) || envVal(envText, "API_SERVER_ENABLED").toLowerCase() === "true";
-  const host = envVal(envText, "API_SERVER_HOST") || yamlApiServer(configText, "host") || "127.0.0.1";
-  const port = envVal(envText, "API_SERVER_PORT") || yamlApiServer(configText, "port") || "8642";
-  const key = envVal(envText, "API_SERVER_KEY") || yamlApiServer(configText, "key");
-  return {
-    gatewayUrl: `http://${host}:${port}`,
-    apiKey: key,
-    enabled
-  };
-}
-function discoverHermes(rootDir) {
-  const homes = rootDir ? [rootDir] : hermesHomeCandidates();
-  for (const home2 of homes) {
-    const texts = readHermesHome(home2);
-    if (texts)
-      return parseHermesDiscovery(texts.configText, texts.envText);
-  }
-  return null;
-}
-function readGatewayPid(home2) {
-  let text2;
-  try {
-    text2 = (0, import_fs.readFileSync)((0, import_path.join)(home2, "gateway.pid"), "utf-8").trim();
-  } catch (e) {
-    return null;
-  }
-  let pid = text2;
-  if (text2.startsWith("{")) {
-    try {
-      const data = JSON.parse(text2);
-      if (data.kind !== void 0 && data.kind !== "hermes-gateway")
-        return null;
-      pid = data.pid;
-    } catch (e) {
-      return null;
-    }
-  }
-  const n = typeof pid === "number" ? pid : /^\d+$/.test(String(pid)) ? Number(pid) : NaN;
-  return Number.isSafeInteger(n) && n > 0 ? n : null;
-}
-function hermesGatewayRunning(rootDir) {
-  const homes = rootDir ? [rootDir] : hermesHomeCandidates();
-  for (const home2 of homes) {
-    const pid = readGatewayPid(home2);
-    if (pid === null)
-      continue;
-    try {
-      process.kill(pid, 0);
-      return true;
-    } catch (e) {
-      if (e.code === "EPERM")
-        return true;
-    }
-  }
-  return false;
-}
-var import_fs, import_path, import_os;
-var init_hermesDiscover = __esm({
-  "src/shared/hermesDiscover.ts"() {
-    import_fs = require("fs");
-    import_path = require("path");
-    import_os = require("os");
   }
 });
 
@@ -2693,6 +2590,38 @@ function buildSpawnCommand(scriptPath, nodePathOverride, args) {
   const node = nodePathOverride || findNodeExecutable() || "node";
   return { command: node, args: [scriptPath, ...args], shell: false };
 }
+var TASKKILL_TIMEOUT_MS = 3e3;
+function treeKillArgs(proc) {
+  if (process.platform !== "win32" || !proc.pid || proc.exitCode !== null || proc.signalCode !== null)
+    return null;
+  return ["/pid", String(proc.pid), "/T", "/F"];
+}
+function killProcess(proc) {
+  const kill = () => {
+    try {
+      proc.kill();
+    } catch (e) {
+    }
+  };
+  const args = treeKillArgs(proc);
+  if (!args) {
+    kill();
+    return;
+  }
+  (0, import_child_process4.execFile)("taskkill", args, { windowsHide: true, timeout: TASKKILL_TIMEOUT_MS }, (error) => {
+    if (!error)
+      return;
+    bbError("[WB] taskkill \u5931\u8D25\uFF0C\u53EA\u7ED3\u675F\u76F4\u63A5\u542F\u52A8\u7684\u8FDB\u7A0B:", error);
+    kill();
+  });
+}
+function killProcessNow(proc) {
+  const args = treeKillArgs(proc);
+  if (args)
+    (0, import_child_process4.spawnSync)("taskkill", args, { windowsHide: true, stdio: "ignore", timeout: TASKKILL_TIMEOUT_MS });
+  else
+    killProcess(proc);
+}
 function classifyHandshakeFailure(stderr) {
   return /unrecogni[sz]ed|unknown (option|command|flag)|invalid option|unknown argument/i.test(stderr) ? "acp-unsupported" : "handshake-failed";
 }
@@ -2901,13 +2830,16 @@ var AcpClient = class {
       this.events.onExit(null, null);
   }
   /**
-   * 窗口关闭时同步终止本插件拉起的 worker：Obsidian 关窗只触发 pagehide/unload、不调用 onunload，
+   * 窗口关闭时同步终止本插件拉起的 worker 和 CLI：Obsidian 关窗只触发 pagehide/unload、不调用 onunload，
    * dispose 里的异步清理来不及执行。启动途中的 worker 由 abort 同步 SIGTERM。
+   * 官方 CLI 在管道断开后不会自己退出，也要在这里结束（WB-44）。
    */
   killOwnedWorkersNow() {
     var _a, _b, _c;
     (_a = this.startupAbort) == null ? void 0 : _a.abort();
     (_c = (_b = this.hostRuntime) == null ? void 0 : _b.killNow) == null ? void 0 : _c.call(_b);
+    if (this.proc)
+      killProcessNow(this.proc);
   }
   dispose() {
     var _a;
@@ -2926,12 +2858,8 @@ var AcpClient = class {
     this.handshakeDone = false;
     this.startPromise = null;
     this.failAllPending(new Error("acp client disposed"));
-    if (proc) {
-      try {
-        proc.kill();
-      } catch (e) {
-      }
-    }
+    if (proc)
+      killProcess(proc);
     if (host || runtime || starting && !this.hostCleanup) {
       const cleanup = host || runtime ? Promise.all([host == null ? void 0 : host.dispose().catch(() => {
       }), runtime == null ? void 0 : runtime.dispose()]).then(() => {
@@ -3022,7 +2950,7 @@ var AcpClient = class {
       }
       if (!runtime) {
         this.hostCwd = "";
-        return await this.spawnAndHandshake();
+        return await this.spawnAndHandshake(cwd);
       }
       this.hostRuntime = runtime;
       const host = await WorkbuddyHostConnection.connect(
@@ -3147,7 +3075,8 @@ var AcpClient = class {
       })), currentModelId);
     }
   }
-  spawnAndHandshake() {
+  /** cwd：官方 CLI 按自己的启动目录查找 Vault 里的 Skill 和自定义命令；不指定就是 Obsidian 的目录（通常是 /） */
+  spawnAndHandshake(cwd = "") {
     return new Promise((resolve2, reject) => {
       if (!this.scriptPath) {
         reject(new AcpStartError("cli-not-found", "WorkBuddy CLI not found"));
@@ -3157,7 +3086,7 @@ var AcpClient = class {
       const { command, args, shell } = this.profile.spawnViaNode ? buildSpawnCommand(this.scriptPath, this.nodePath, acpArgs) : { command: this.scriptPath, args: acpArgs, shell: needsWindowsShell(this.scriptPath) };
       let proc;
       try {
-        proc = (0, import_child_process4.spawn)(command, args, { shell, windowsHide: true });
+        proc = (0, import_child_process4.spawn)(command, args, { shell, windowsHide: true, ...cwd ? { cwd } : {} });
       } catch (e) {
         reject(new AcpStartError("cli-not-found", String(e)));
         return;
@@ -3177,10 +3106,7 @@ var AcpClient = class {
           this.proc = null;
           this.failAllPending(err);
         }
-        try {
-          proc.kill();
-        } catch (e) {
-        }
+        killProcess(proc);
         reject(err);
       };
       const timer = setTimeout(() => {
@@ -3442,7 +3368,7 @@ function mapPermissionRequest(requestId, params, profile = ACP_DEFAULT_PROFILE) 
   const metaName = meta["codebuddy.ai/toolName"];
   const rawToolName = typeof rawInput.toolName === "string" ? rawInput.toolName : "";
   const toolName = (_b = norm.toolName) != null ? _b : typeof metaName === "string" && metaName ? metaName === "DeferExecuteTool" && rawToolName ? rawToolName : metaName : rawToolName || (typeof toolCall.title === "string" ? toolCall.title : "tool");
-  const isPlan = rawToolName === "ExitPlanMode";
+  const isPlan = rawToolName === "ExitPlanMode" || toolName === "ExitPlanMode";
   const isQuestion = profile.supportsQuestions && toolName === "AskUserQuestion";
   const options = (Array.isArray(p.options) ? p.options : []).map((o) => {
     const rec = asRecord2(o);
@@ -3506,6 +3432,7 @@ function refusalDetail(result) {
   }
   return text2 ? text2.slice(0, 200) : void 0;
 }
+var DROPPED_PROMPT_MS = 500;
 var AcpSession = class {
   constructor(key, client, lookup, config, profile = ACP_DEFAULT_PROFILE, activation = { current: null }) {
     this.key = key;
@@ -3530,10 +3457,12 @@ var AcpSession = class {
     // toolCallId → toolName（update 缺 _meta 时兜底）
     this.lastForkedSessionId = null;
     // ensureLoaded 记录，prompt 前再激活重放用
-    this.agentInFlight = /* @__PURE__ */ new Set();
-    // 在飞 Agent 工具调用（窗口内文本=子代理中继，WB-RT-007）
-    this.agentRelay = "";
-    // Agent 窗口内累积的中继文本，完成时挂为该行输出块
+    /** 在飞 Agent 调用的 toolCallId → 累积的中继文本（窗口内文本=子代理中继，WB-RT-007），结束时挂为该行输出块 */
+    this.agentRelays = /* @__PURE__ */ new Map();
+    this.turnDone = null;
+    // 当前轮次落账（含取消）的时刻
+    this.turnHadContent = false;
+    // 本次 prompt 收到过正文、思考或工具事件，说明 CLI 真的执行了
     this.cancelPending = false;
     // 排队/在飞轮次被取消：到队首直接作废，不再占用 CLI
     this.configOverride = {};
@@ -3648,6 +3577,10 @@ var AcpSession = class {
       throw new Error("session not loaded");
     const acpId = this.acpSessionId;
     this.status = "prompting";
+    let settle;
+    this.turnDone = new Promise((resolve2) => {
+      settle = resolve2;
+    });
     try {
       const prompt = (images == null ? void 0 : images.length) ? [...images.map((i) => ({ type: "image", data: i.data, mimeType: i.mimeType })), { type: "text", text: text2 }] : [{ type: "text", text: text2 }];
       const result = await this.client.enqueuePrompt(async () => {
@@ -3657,8 +3590,7 @@ var AcpSession = class {
         this.handlers = handlers;
         this.toolInputs.clear();
         this.toolNames.clear();
-        this.agentInFlight.clear();
-        this.agentRelay = "";
+        this.agentRelays.clear();
         if (this.activation.current !== acpId) {
           bbLog("[WB] prompt \u524D\u91CD\u65B0\u6FC0\u6D3B\u4F1A\u8BDD:", acpId);
           this.status = "loading";
@@ -3675,10 +3607,20 @@ var AcpSession = class {
           }
         }
         try {
-          return await this.client.rawRequest("session/prompt", {
-            sessionId: acpId,
-            prompt
-          });
+          for (let attempt = 0; ; attempt++) {
+            const startedAt = Date.now();
+            this.turnHadContent = false;
+            const result2 = await this.client.rawRequest("session/prompt", {
+              sessionId: acpId,
+              prompt
+            });
+            const dropped = result2.stopReason === "cancelled" && !this.turnHadContent && Date.now() - startedAt < DROPPED_PROMPT_MS;
+            if (!dropped || this.cancelPending || attempt >= 5)
+              return result2;
+            await new Promise((resolve2) => setTimeout(resolve2, 200));
+            if (this.cancelPending)
+              return { stopReason: "cancelled" };
+          }
         } catch (e) {
           if (this.cancelPending)
             return { stopReason: "cancelled" };
@@ -3701,6 +3643,8 @@ var AcpSession = class {
       this.status = "idle";
       this.handlers = null;
       this.cancelPending = false;
+      this.turnDone = null;
+      settle();
     }
   }
   handleUpdate(update) {
@@ -3723,6 +3667,8 @@ var AcpSession = class {
     const handlers = this.handlers;
     if (!handlers)
       return;
+    if (["agent_message_chunk", "agent_thought_chunk", "tool_call"].includes(String(update.sessionUpdate)))
+      this.turnHadContent = true;
     if (update.sessionUpdate === "tool_call_update") {
       const id = typeof update.toolCallId === "string" ? update.toolCallId : "";
       if (!id)
@@ -3737,13 +3683,14 @@ var AcpSession = class {
           chunk2.toolName = this.toolNames.get(id);
         if (update.status === "completed") {
           bbLog("[WB] \u5DE5\u5177\u5B8C\u6210:", (_b = chunk2.toolName) != null ? _b : "?", "| \u5FEB\u7167:", this.toolInputs.has(id) ? "\u6709" : "\u65E0");
-          if (this.agentInFlight.delete(id) && this.agentRelay) {
-            chunk2.toolOutput = this.agentRelay;
-            this.agentRelay = "";
-          }
+          const relay = this.agentRelays.get(id);
+          if (relay)
+            chunk2.toolOutput = relay;
         }
         handlers.onChunk(chunk2);
       }
+      if (update.status === "completed" || update.status === "failed")
+        this.agentRelays.delete(id);
       return;
     }
     const usage = mapUsageUpdate(update);
@@ -3771,10 +3718,12 @@ var AcpSession = class {
           (_g = (_f = this.profile.normalizeToolCall(update).rawInput) != null ? _f : update.rawInput) != null ? _g : {}
         );
         if (chunk.toolName === "Agent")
-          this.agentInFlight.add(update.toolCallId);
+          this.agentRelays.set(update.toolCallId, "");
       }
-      if (chunk.type === "text" && this.agentInFlight.size > 0) {
-        this.agentRelay = appendTextChunk(this.agentRelay, chunk.content);
+      if (chunk.type === "text" && this.agentRelays.size > 0) {
+        const parent = meta == null ? void 0 : meta["codebuddy.ai/parentToolCallId"];
+        const owner = typeof parent === "string" && this.agentRelays.has(parent) ? parent : [...this.agentRelays.keys()].pop();
+        this.agentRelays.set(owner, appendTextChunk(this.agentRelays.get(owner), chunk.content));
         return;
       }
       handlers.onChunk(chunk);
@@ -3788,7 +3737,7 @@ var AcpSession = class {
     }
   }
   handlePermissionRequest(requestId, params) {
-    var _a, _b;
+    var _a, _b, _c;
     const data = mapPermissionRequest(requestId, params, this.profile);
     const toolCall = params == null ? void 0 : params.toolCall;
     const tc = toolCall && typeof toolCall === "object" && !Array.isArray(toolCall) ? toolCall : {};
@@ -3812,9 +3761,10 @@ var AcpSession = class {
     }
     if (!(handlers == null ? void 0 : handlers.onPermissionRequest)) {
       this.client.respond(requestId, buildPermissionResult((_b = pickOptionId(data.options, "reject")) != null ? _b : "reject"));
+      this.stopAfterReject();
       return;
     }
-    if (this.config.mode === "bypassPermissions") {
+    if (((_c = this.configOverride.mode) != null ? _c : this.config.mode) === "bypassPermissions") {
       const allowAlways = pickOptionId(data.options, "allow_always");
       if (allowAlways) {
         this.client.respond(requestId, buildPermissionResult(allowAlways));
@@ -3834,12 +3784,25 @@ var AcpSession = class {
     return this.pendingPermissions.has(requestId);
   }
   respondPermission(requestId, optionId) {
-    if (!this.pendingPermissions.delete(requestId))
+    const data = this.pendingPermissions.get(requestId);
+    if (!data)
       return false;
+    this.pendingPermissions.delete(requestId);
     this.client.respond(requestId, buildPermissionResult(optionId));
     if (this.status === "awaitingPermission")
       this.status = "prompting";
+    const answered = data.options.find((o) => o.optionId === optionId);
+    if (!(answered == null ? void 0 : answered.kind.startsWith("allow")))
+      this.stopAfterReject();
     return true;
+  }
+  /**
+   * Hermes 收到拒绝后会换别的工具继续：实测拒绝 write_file 后，它改用终端命令写出了同一个文件，不再询问。
+   * 所以拒绝后由插件停止本轮；CodeBuddy 被拒绝后会自己结束，不需要。
+   */
+  stopAfterReject() {
+    if (this.profile.cancelAfterReject)
+      void this.cancelTurn();
   }
   /** 回答 agent 的提问；answers 为 null 表示跳过。返回 false 表示没送达（已答过，或 CLI 没接收） */
   async answerQuestion(requestId, answers) {
@@ -3936,6 +3899,16 @@ var AcpSession = class {
     if (this.acpSessionId)
       this.client.notify("session/cancel", { sessionId: this.acpSessionId });
   }
+  /** 点了停止、CLI 还在收尾时等它落账，紧接着的下一条才不会误报「正在响应」；超时交给 prompt 的 busy 护栏 */
+  async settleCancelledTurn(timeoutMs = 1e4) {
+    if (!this.cancelPending || !this.turnDone)
+      return;
+    let timer;
+    await Promise.race([this.turnDone, new Promise((resolve2) => {
+      timer = setTimeout(resolve2, timeoutMs);
+    })]);
+    clearTimeout(timer);
+  }
   failTurn(message) {
     var _a;
     (_a = this.handlers) == null ? void 0 : _a.onError(message);
@@ -3975,6 +3948,12 @@ var SessionRegistry = class {
 };
 
 // src/shared/mcpServers.ts
+function pickRemote(rec) {
+  if (typeof rec.url !== "string" || !rec.url)
+    return void 0;
+  const { name: _n, disabled: _d, command: _c, args: _a, env: _e, ...rest } = rec;
+  return { ...rest, url: rec.url };
+}
 function parseMcpServers(json) {
   let raw;
   try {
@@ -3996,7 +3975,8 @@ function parseMcpServers(json) {
       command: typeof rec.command === "string" ? rec.command : "",
       args: Array.isArray(rec.args) ? rec.args.filter((a) => typeof a === "string") : [],
       env: normalizeEnv(rec.env),
-      disabled: rec.disabled === true ? true : void 0
+      disabled: rec.disabled === true ? true : void 0,
+      ...pickRemote(rec) ? { remote: pickRemote(rec) } : {}
     });
   }
   return out;
@@ -4014,16 +3994,17 @@ function normalizeEnv(env2) {
   return [];
 }
 function serializeMcpServers(servers) {
-  return JSON.stringify(servers.map((s) => ({
-    name: s.name,
-    command: s.command,
-    args: s.args,
-    env: s.env,
-    ...s.disabled ? { disabled: true } : {}
-  })));
+  return JSON.stringify(servers.map((s) => {
+    var _a;
+    return {
+      name: s.name,
+      ...(_a = s.remote) != null ? _a : { command: s.command, args: s.args, env: s.env },
+      ...s.disabled ? { disabled: true } : {}
+    };
+  }));
 }
 function activeMcpServers(servers) {
-  return servers.filter((s) => !s.disabled).map((s) => ({ name: s.name, command: s.command, args: s.args, env: s.env }));
+  return servers.filter((s) => !s.disabled && !s.remote).map((s) => ({ name: s.name, command: s.command, args: s.args, env: s.env }));
 }
 function mcpMention(name) {
   return `mcp/${name}`;
@@ -4052,7 +4033,8 @@ function parseClipboardServers(text2) {
           name,
           command: typeof c.command === "string" ? c.command : "",
           args: Array.isArray(c.args) ? c.args.filter((a) => typeof a === "string") : [],
-          env: normalizeEnv(c.env)
+          env: normalizeEnv(c.env),
+          ...pickRemote(c) ? { remote: pickRemote(c) } : {}
         };
       });
     }
@@ -4061,7 +4043,60 @@ function parseClipboardServers(text2) {
   return parseMcpServers(text2);
 }
 
+// src/shared/slashCommand.ts
+init_i18n();
+function parseSlashCommand(text2) {
+  const firstLine = text2.trim().split("\n")[0];
+  const m = firstLine.match(/^\/(\S+)\s*(.*)$/);
+  if (!m)
+    return null;
+  return { name: m[1], rest: m[2].trim() };
+}
+var CLI_PASSTHROUGH = /* @__PURE__ */ new Set(["context", "cost", "compact"]);
+var BUILTIN_SLASH_COMMANDS = [
+  { name: "clear", descKey: "slash.clear" },
+  { name: "resume", descKey: "slash.resume" },
+  { name: "effort", descKey: "slash.effort" },
+  // 透传 CLI 的交互式命令(CLI 侧处理,补全里标注)
+  { name: "compact", descKey: "slash.compact" },
+  { name: "context", descKey: "slash.context" },
+  { name: "cost", descKey: "slash.cost" }
+];
+function extractSlashQuery(value, cursor) {
+  const upto = value.slice(0, cursor);
+  if (upto.includes("\n"))
+    return null;
+  if (!upto.startsWith("/"))
+    return null;
+  const afterSlash = upto.slice(1);
+  if (/\s/.test(afterSlash))
+    return null;
+  return afterSlash;
+}
+function filterSlashCommands(query) {
+  const q = query.toLowerCase();
+  return BUILTIN_SLASH_COMMANDS.filter((c) => c.name.toLowerCase().startsWith(q)).map((c) => ({
+    name: c.name,
+    // 透传 CLI 的命令加 '(CLI)' 标注,区分插件本地命令
+    desc: CLI_PASSTHROUGH.has(c.name) ? `${t(c.descKey)} (CLI)` : t(c.descKey)
+  }));
+}
+function commandNameFromPath(relPath) {
+  return relPath.replace(/\.md$/, "").split("/").join(":");
+}
+function parseCommandFrontmatter(content) {
+  const m = content.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+  const fm = m ? m[1] : "";
+  const desc = fm.match(/^description:\s*(.*)$/m);
+  const hint = fm.match(/^argument-hint:\s*(.*)$/m);
+  return {
+    description: desc ? desc[1].trim() : "",
+    argumentHint: hint ? hint[1].trim() : ""
+  };
+}
+
 // src/providers/acp/provider.ts
+var COMMANDS_LOAD_MS = 3e3;
 var TIMEOUT = 3e5;
 var AcpStartFailure = class extends Error {
   constructor(message, tier) {
@@ -4074,6 +4109,11 @@ var NOOP_LOOKUP = { getAcpSessionId: () => void 0, setAcpSessionId: () => {
 var AcpProvider = class {
   constructor(profile = ACP_DEFAULT_PROFILE, timeout = TIMEOUT) {
     this.profile = profile;
+    this.commands = /* @__PURE__ */ new Set();
+    // CLI 已载入的命令名（内置、Skill、自定义命令）
+    this.commandsSince = 0;
+    // 本进程首次报告命令列表的时间，0 = 还没有
+    this.commandWaiters = /* @__PURE__ */ new Set();
     this.config = { model: "auto", mode: "default", mcpServers: [] };
     this.lookup = NOOP_LOOKUP;
     this.availableModels = [];
@@ -4113,18 +4153,24 @@ var AcpProvider = class {
   }
   setModel(model) {
     this.config.model = model;
-    for (const s of this.registry.all())
-      void s.applyRemoteConfig().catch(() => bbLog("[WB] \u540E\u53F0\u6A21\u578B\u914D\u7F6E\u5931\u8D25"));
+    this.applyRemoteConfigs("\u6A21\u578B");
   }
   setPermissionMode(mode) {
     this.config.mode = mode;
-    for (const s of this.registry.all())
-      void s.applyRemoteConfig().catch(() => bbLog("[WB] \u540E\u53F0\u6743\u9650\u914D\u7F6E\u5931\u8D25"));
+    this.applyRemoteConfigs("\u6743\u9650");
   }
   setThoughtLevel(level) {
     this.config.thoughtLevel = level;
-    for (const s of this.registry.all())
-      void s.applyRemoteConfig().catch(() => bbLog("[WB] \u540E\u53F0\u601D\u8003\u529B\u5EA6\u914D\u7F6E\u5931\u8D25"));
+    this.applyRemoteConfigs("\u601D\u8003\u529B\u5EA6");
+  }
+  /**
+   * session/load、set_mode 等都会切换或作用于 CLI 的活动会话，必须和 prompt 排同一个队列：
+   * 插进别的会话正在生成的轮次，会让两边都不结束（双面板实测），权限也可能设到那个会话上
+   */
+  applyRemoteConfigs(label) {
+    for (const s of this.registry.all()) {
+      void this.client.enqueuePrompt(() => s.applyRemoteConfig()).catch(() => bbLog(`[WB] \u540E\u53F0${label}\u914D\u7F6E\u5931\u8D25`));
+    }
   }
   setAvailableModels(models) {
     const ids = [...new Set(models.filter((id) => typeof id === "string" && id.length > 0))];
@@ -4275,7 +4321,7 @@ var AcpProvider = class {
     const session = this.registry.get(sessionKey);
     try {
       await this.client.ensureStarted(vaultPath);
-      await session.ensureLoaded(vaultPath);
+      await this.client.enqueuePrompt(() => session.ensureLoaded(vaultPath));
     } catch (e) {
       throw new AcpStartFailure(this.startErrorMessage(e), e instanceof AcpStartError ? e.tier : void 0);
     }
@@ -4286,7 +4332,7 @@ var AcpProvider = class {
   restartProcess() {
     this.client.restart();
   }
-  /** 窗口关闭时同步终止自有 worker（不做异步清理） */
+  /** 窗口关闭时同步终止自有 worker 和 CLI（不做异步清理） */
   killOwnedWorkersNow() {
     this.client.killOwnedWorkersNow();
   }
@@ -4302,6 +4348,7 @@ var AcpProvider = class {
       throw new Error(t("provider.busy"));
     const session = this.registry.get(sessionId);
     let preflightCancelled = false;
+    let busy = false;
     let cancelPreflight;
     const cancellation = new Promise((resolve2) => {
       cancelPreflight = () => {
@@ -4315,8 +4362,19 @@ var AcpProvider = class {
         await this.client.ensureStarted(vaultPath);
         if (preflightCancelled)
           return;
-        const mcpOverride = this.resolveMcpForMessage(mcpNames);
-        await session.ensureLoaded(vaultPath, mcpOverride, configOverride);
+        await session.settleCancelledTurn();
+        if (session.status === "prompting" || session.status === "awaitingPermission") {
+          busy = true;
+          return;
+        }
+        await this.client.enqueuePrompt(async () => {
+          if (preflightCancelled)
+            return;
+          const mcpOverride = this.resolveMcpForMessage(mcpNames);
+          await session.ensureLoaded(vaultPath, mcpOverride, configOverride);
+        });
+        if (!preflightCancelled)
+          await this.waitForSlashCommand(text2);
       })(), cancellation]);
     } catch (e) {
       if (preflightCancelled)
@@ -4328,6 +4386,8 @@ var AcpProvider = class {
     }
     if (preflightCancelled)
       return;
+    if (busy)
+      throw new Error(t("provider.busy"));
     const cbs = (_a = this.callbacks.get(sessionId)) != null ? _a : {};
     const queue = [];
     let waiter = null;
@@ -4426,9 +4486,46 @@ var AcpProvider = class {
       }
     }
   }
+  noteCommands(list) {
+    if (!Array.isArray(list))
+      return;
+    this.commands = new Set(list.map((c) => c == null ? void 0 : c.name).filter((n) => typeof n === "string"));
+    if (!this.commandsSince)
+      this.commandsSince = Date.now();
+    for (const check of [...this.commandWaiters])
+      check();
+  }
+  /**
+   * CLI 进程的首个会话先报内置命令，约 1 秒后才载入 Skill 和自定义命令；在那之前发送会被当成普通文字
+   *（2.177.1 实测）。等到该命令出现再发，最多等到首份列表后 3 秒；之后仍没有的按原样交给 CLI。
+   */
+  async waitForSlashCommand(text2) {
+    var _a;
+    const name = this.profile.id === "codebuddy" ? (_a = parseSlashCommand(text2)) == null ? void 0 : _a.name : void 0;
+    if (!name || this.commands.has(name))
+      return;
+    const left = this.commandsSince ? this.commandsSince + COMMANDS_LOAD_MS - Date.now() : COMMANDS_LOAD_MS;
+    if (left <= 0)
+      return;
+    await new Promise((resolve2) => {
+      const finish = () => {
+        clearTimeout(timer);
+        this.commandWaiters.delete(check);
+        resolve2();
+      };
+      const check = () => {
+        if (this.commands.has(name))
+          finish();
+      };
+      const timer = setTimeout(finish, left);
+      this.commandWaiters.add(check);
+    });
+  }
   /** session/update 路由：按 acpSessionId 归会话；fork 回报可能挂在新 id 下，归给正在 fork 的会话；无归属记日志不再静默丢 */
   routeSessionUpdate(acpSessionId, update) {
     var _a, _b, _c, _d;
+    if (update.sessionUpdate === "available_commands_update")
+      this.noteCommands(update.availableCommands);
     const target = this.registry.byAcpId(acpSessionId);
     if (target && (target.inTurn || target.status === "loading")) {
       target.handleUpdate(update);
@@ -4488,6 +4585,8 @@ var AcpProvider = class {
   handleProcessExit(code, signal) {
     bbLog("[WB] acp \u8FDB\u7A0B\u9000\u51FA:", code, signal);
     this.modelDiscoveryComplete = false;
+    this.commands.clear();
+    this.commandsSince = 0;
     this.config.currentModel = "";
     this.availableModels = [...this.profile.fallbackModels];
     this.modelPairs = this.availableModels.map((id) => ({ id }));
@@ -4559,7 +4658,119 @@ var CodebuddyProvider = class extends AcpProvider {
 // src/providers/hermes/index.ts
 var import_child_process5 = require("child_process");
 var import_path2 = require("path");
-init_hermesDiscover();
+
+// src/shared/hermesDiscover.ts
+var import_fs = require("fs");
+var import_path = require("path");
+var import_os = require("os");
+var DEFAULT_GATEWAY = "http://127.0.0.1:8642";
+function envVal(text2, key) {
+  var _a;
+  const m = text2.match(new RegExp(`^\\s*${key}\\s*=\\s*(.+?)\\s*$`, "m"));
+  const value = (_a = m == null ? void 0 : m[1]) != null ? _a : "";
+  const quoted = /^(['"])(.*)\1$/.exec(value);
+  return quoted ? quoted[2] : value;
+}
+function yamlApiServer(text2, key) {
+  var _a;
+  const m = text2.match(new RegExp(`api_server:[\\s\\S]*?\\n\\s+${key}:\\s*(\\S+)`, "i"));
+  return (_a = m == null ? void 0 : m[1]) != null ? _a : "";
+}
+function hermesHomeCandidates() {
+  var _a, _b;
+  const candidates = [
+    (_a = process.env.HERMES_HOME) == null ? void 0 : _a.trim(),
+    ((_b = process.env.LOCALAPPDATA) == null ? void 0 : _b.trim()) ? (0, import_path.join)(process.env.LOCALAPPDATA.trim(), "hermes") : "",
+    (0, import_path.join)((0, import_os.homedir)(), ".hermes")
+  ];
+  return [...new Set(candidates.filter((value) => !!value))];
+}
+function connectHost(host) {
+  if (host === "0.0.0.0")
+    return "127.0.0.1";
+  if (host === "::")
+    return "[::1]";
+  return host.includes(":") && !host.startsWith("[") ? `[${host}]` : host;
+}
+function readHermesHome(home2) {
+  let configText = "";
+  let envText = "";
+  try {
+    configText = (0, import_fs.readFileSync)((0, import_path.join)(home2, "config.yaml"), "utf-8");
+  } catch (e) {
+  }
+  try {
+    envText = (0, import_fs.readFileSync)((0, import_path.join)(home2, ".env"), "utf-8");
+  } catch (e) {
+  }
+  return configText || envText ? { configText, envText } : null;
+}
+function parseHermesDiscovery(configText, envText) {
+  const enabled = /api_server:[\s\S]*?\n\s+enabled:\s*true/i.test(configText) || envVal(envText, "API_SERVER_ENABLED").toLowerCase() === "true";
+  const host = envVal(envText, "API_SERVER_HOST") || yamlApiServer(configText, "host") || "127.0.0.1";
+  const port = envVal(envText, "API_SERVER_PORT") || yamlApiServer(configText, "port") || "8642";
+  const key = envVal(envText, "API_SERVER_KEY") || yamlApiServer(configText, "key");
+  return {
+    gatewayUrl: `http://${host}:${port}`,
+    connectUrl: `http://${connectHost(host)}:${port}`,
+    apiKey: key,
+    enabled
+  };
+}
+function discoverHermes(rootDir) {
+  const homes = rootDir ? [rootDir] : hermesHomeCandidates();
+  for (const home2 of homes) {
+    const texts = readHermesHome(home2);
+    if (texts)
+      return parseHermesDiscovery(texts.configText, texts.envText);
+  }
+  return null;
+}
+function localGatewayUrl() {
+  var _a, _b;
+  return (_b = (_a = discoverHermes()) == null ? void 0 : _a.connectUrl) != null ? _b : DEFAULT_GATEWAY;
+}
+function gatewaySetting(url, discovered) {
+  const value = url.trim();
+  return value === (discovered == null ? void 0 : discovered.gatewayUrl) ? "" : value;
+}
+function readGatewayPid(home2) {
+  let text2;
+  try {
+    text2 = (0, import_fs.readFileSync)((0, import_path.join)(home2, "gateway.pid"), "utf-8").trim();
+  } catch (e) {
+    return null;
+  }
+  let pid = text2;
+  if (text2.startsWith("{")) {
+    try {
+      const data = JSON.parse(text2);
+      if (data.kind !== void 0 && data.kind !== "hermes-gateway")
+        return null;
+      pid = data.pid;
+    } catch (e) {
+      return null;
+    }
+  }
+  const n = typeof pid === "number" ? pid : /^\d+$/.test(String(pid)) ? Number(pid) : NaN;
+  return Number.isSafeInteger(n) && n > 0 ? n : null;
+}
+function hermesGatewayRunning(rootDir) {
+  const homes = rootDir ? [rootDir] : hermesHomeCandidates();
+  for (const home2 of homes) {
+    const pid = readGatewayPid(home2);
+    if (pid === null)
+      continue;
+    try {
+      process.kill(pid, 0);
+      return true;
+    } catch (e) {
+      if (e.code === "EPERM")
+        return true;
+    }
+  }
+  return false;
+}
 
 // src/providers/hermes/profile.ts
 var OUTGOING_MODE = {
@@ -4597,6 +4808,8 @@ var HERMES_PROFILE = {
   // set_config_option 收下不执行（探针实证）→ 不下发
   supportsQuestions: false,
   // AskUserQuestion 是 codebuddy 的工具，hermes 未验证
+  cancelAfterReject: true,
+  // 拒绝后会换用终端等工具继续，且普通终端命令不询问（v0.22.5 实测）
   isReplayUpdate: () => false,
   // hermes 回放无 meta 标记：由引擎 load 窗口通用判别
   toolNameMetaKeys: [],
@@ -4644,7 +4857,7 @@ var HermesAcpProvider = class extends AcpProvider {
 };
 
 // src/providers/hermes/httpProvider.ts
-var DEFAULT_BASE = "http://127.0.0.1:8642";
+init_i18n();
 function timeoutSignal(ms) {
   var _a;
   const c = new AbortController();
@@ -4655,15 +4868,17 @@ function timeoutSignal(ms) {
 var HermesHttpProvider = class {
   constructor() {
     this.timeout = 3e5;
-    this.baseUrl = DEFAULT_BASE;
+    this.baseUrl = DEFAULT_GATEWAY;
     this.apiKey = "";
     this.model = "auto";
-    this.abortController = null;
+    /** 每个会话各自的在飞请求：停止一个面板不能影响另一个，也不能被自动标题请求冲掉 */
+    this.inFlight = /* @__PURE__ */ new Map();
     this.availableModels = [];
   }
   setGateway(baseUrl, apiKey) {
-    const changed = this.baseUrl !== (baseUrl || DEFAULT_BASE).replace(/\/$/, "") || this.apiKey !== apiKey.trim();
-    this.baseUrl = (baseUrl || DEFAULT_BASE).replace(/\/$/, "");
+    const url = (baseUrl || localGatewayUrl()).replace(/\/$/, "");
+    const changed = this.baseUrl !== url || this.apiKey !== apiKey.trim();
+    this.baseUrl = url;
     this.apiKey = apiKey.trim();
     if (changed)
       void this.refreshModels();
@@ -4726,11 +4941,9 @@ var HermesHttpProvider = class {
   async *sendMessage(sessionKey, text2, vaultPath, addDirs, permissionModeOverride, images, mcpNames, configOverride) {
     var _a, _b, _c, _d;
     const model = (_a = configOverride == null ? void 0 : configOverride.model) != null ? _a : this.model;
-    this.abortController = new AbortController();
-    const timer = setTimeout(() => {
-      var _a2;
-      return (_a2 = this.abortController) == null ? void 0 : _a2.abort();
-    }, this.timeout);
+    const controller = new AbortController();
+    this.inFlight.set(sessionKey, controller);
+    const timer = setTimeout(() => controller.abort(), this.timeout);
     try {
       const res = await fetch(`${this.baseUrl}/v1/chat/completions`, {
         method: "POST",
@@ -4740,7 +4953,7 @@ var HermesHttpProvider = class {
           messages: [{ role: "user", content: text2 }],
           stream: true
         }),
-        signal: this.abortController.signal
+        signal: controller.signal
       });
       if (!res.ok || !res.body) {
         const errText = await res.text().catch(() => "");
@@ -4749,7 +4962,8 @@ var HermesHttpProvider = class {
       const reader = res.body.getReader();
       const decoder = new TextDecoder();
       let buffer2 = "";
-      while (true) {
+      let finished = false;
+      while (!finished) {
         const { done, value } = await reader.read();
         if (done)
           break;
@@ -4761,8 +4975,10 @@ var HermesHttpProvider = class {
           if (!line.startsWith("data:"))
             continue;
           const payload = line.slice(5).trim();
-          if (payload === "[DONE]")
+          if (payload === "[DONE]") {
+            finished = true;
             break;
+          }
           try {
             const obj = JSON.parse(payload);
             const delta = (_d = (_c = (_b = obj.choices) == null ? void 0 : _b[0]) == null ? void 0 : _c.delta) == null ? void 0 : _d.content;
@@ -4772,6 +4988,9 @@ var HermesHttpProvider = class {
           }
         }
       }
+      if (finished)
+        void reader.cancel().catch(() => {
+        });
       yield { type: "done", content: "" };
     } catch (e) {
       if (e.name === "AbortError") {
@@ -4782,13 +5001,16 @@ var HermesHttpProvider = class {
       }
     } finally {
       clearTimeout(timer);
-      this.abortController = null;
+      if (this.inFlight.get(sessionKey) === controller)
+        this.inFlight.delete(sessionKey);
     }
   }
   /** 取消在飞请求 */
-  cancel(_sessionKey) {
-    var _a;
-    (_a = this.abortController) == null ? void 0 : _a.abort();
+  cancel(sessionKey) {
+    for (const [key, controller] of this.inFlight) {
+      if (!sessionKey || key === sessionKey)
+        controller.abort();
+    }
   }
   /** 连接测试(设置页用):/v1/models 通则连得上 */
   async testConnection() {
@@ -4846,7 +5068,7 @@ var HermesHttpProvider = class {
   rejectPendingPermissions(_k) {
   }
   async forkSession(_k, _n, _v) {
-    throw new Error("Hermes \u4E0D\u652F\u6301\u4F1A\u8BDD\u5206\u53C9");
+    throw new Error(t("hermes.forkUnsupported"));
   }
   dispose() {
     this.cancel();
@@ -4854,9 +5076,8 @@ var HermesHttpProvider = class {
 };
 
 // src/providers/hermes/index.ts
-var LOCAL_HOSTS = /* @__PURE__ */ new Set(["localhost", "127.0.0.1", "::1", ""]);
+var LOCAL_HOSTS = /* @__PURE__ */ new Set(["localhost", "127.0.0.1", "0.0.0.0", "[::1]", "[::]", ""]);
 var ACP_CHECK_TIMEOUT_MS = 4e4;
-var DEFAULT_GATEWAY = "http://127.0.0.1:8642";
 var GATEWAY_START_TIMEOUT_MS = 2e4;
 function isLocalGateway(url) {
   if (!url.trim())
@@ -4895,25 +5116,35 @@ var HermesProvider = class {
   constructor() {
     this.acp = new HermesAcpProvider();
     this.http = new HermesHttpProvider();
-    this.modeValue = "http";
-    // init() 前保守为 http
-    this.demoted = false;
-    // 粘性降级：本次插件生命周期内不再尝试 ACP
+    this.liteAccepted = false;
+    // 用户已确认改用轻量版：本次插件生命周期内有效，改 CLI 路径或 gateway 地址后失效
+    /** 本机 ACP 自检或启动失败时，记下轻量版是否连得上；正常时为 null */
+    this.acpFailure = null;
     this.cliPath = "";
     this.gatewayUrl = "";
     this.modeCbs = [];
     this.initPromise = null;
     this.gatewayStarting = null;
     this.settled = false;
-    // init 探测是否已落定；落定前 modeValue 只是占位值
+    // init 探测是否已落定
     this.probeGen = 0;
   }
+  /** 轻量版不弹批准卡，所以只有远程 gateway 或用户已确认时才走 HTTP，不能自动切换（WB-42） */
   get mode() {
-    return this.modeValue;
+    return this.liteAccepted || !isLocalGateway(this.gatewayUrl) ? "http" : "acp";
   }
-  /** 已确认运行在 HTTP 轻量模式：探测进行中的占位 http 不算，避免初始化期间误报顶条（#15） */
+  /** 已确认运行在 HTTP 轻量模式：探测进行中不算，避免初始化期间误报顶条（#15） */
   get liteConfirmed() {
-    return this.settled && this.modeValue === "http";
+    return this.settled && this.mode === "http";
+  }
+  /** 本机 ACP 最近一次自检或启动失败（下次发送仍会重试） */
+  get acpUnavailable() {
+    return this.mode === "acp" && this.acpFailure !== null;
+  }
+  /** 等用户确认是否改用轻量版；连不上时不问，切过去每条消息都会 Failed to fetch（#15） */
+  get liteOffered() {
+    var _a;
+    return this.acpUnavailable && !!((_a = this.acpFailure) == null ? void 0 : _a.liteUsable);
   }
   /** init 探测是否已落定（设置页探测期间显示「正在检测」） */
   get modeSettled() {
@@ -4923,19 +5154,17 @@ var HermesProvider = class {
     this.modeCbs.push(cb);
   }
   /**
-   * main.ts onload/设置变更后调用：探测一次定模式（降级后粘性保持 http）。
+   * main.ts onload/设置变更后调用：拉起本机 gateway 并自检一次 CLI。
    * 并发调用共享同一 Promise；sendMessage 也会 await 它，避免"插件刚加载就发消息"
-   * 时用默认 http 模式打到还没启动的 gateway（表现为 Failed to fetch）。
+   * 时 gateway 还没启动。
    */
   init() {
-    if (this.demoted)
-      return Promise.resolve();
     if (!this.initPromise) {
       const gen = ++this.probeGen;
       this.setSettled(false);
-      this.initPromise = this.doInit().catch((e) => {
-        bbError("[WB] hermes \u521D\u59CB\u5316\u5931\u8D25\uFF0C\u4F7F\u7528 HTTP \u6A21\u5F0F:", e);
-        this.setMode("http");
+      this.initPromise = this.doInit(gen).catch((e) => {
+        bbError("[WB] hermes \u521D\u59CB\u5316\u5931\u8D25:", e);
+        return this.reportAcpFailure(gen);
       }).finally(() => {
         if (gen === this.probeGen)
           this.setSettled(true);
@@ -4943,24 +5172,38 @@ var HermesProvider = class {
     }
     return this.initPromise;
   }
-  /** 落定状态变化也要通知视图：落定为 http 时 mode 值未变，setMode 不会触发回调 */
+  notify() {
+    for (const cb of this.modeCbs)
+      cb(this.mode);
+  }
   setSettled(v) {
     if (v === this.settled)
       return;
     this.settled = v;
-    for (const cb of this.modeCbs)
-      cb(this.modeValue);
+    this.notify();
   }
-  async doInit() {
-    if (this.demoted)
+  setAcpFailure(v) {
+    if (v === this.acpFailure)
       return;
-    if (!isLocalGateway(this.gatewayUrl)) {
-      this.setMode("http");
+    this.acpFailure = v;
+    this.notify();
+  }
+  /** 记下本机 ACP 不可用；轻量版连得上时界面会请用户确认。期间改过设置则作废 */
+  async reportAcpFailure(gen) {
+    const http = await this.http.testConnection();
+    if (gen === this.probeGen)
+      this.setAcpFailure({ liteUsable: http.ok });
+  }
+  /** 用户确认改用轻量版：本次插件生命周期内不再尝试 ACP */
+  acceptLite() {
+    this.liteAccepted = true;
+    bbLog("[WB] \u7528\u6237\u5DF2\u786E\u8BA4\u6539\u7528 hermes HTTP \u8F7B\u91CF\u7248");
+    this.notify();
+  }
+  async doInit(gen) {
+    if (!isLocalGateway(this.gatewayUrl))
       return;
-    }
     await this.ensureLocalGateway();
-    if (this.demoted)
-      return;
     const cli = resolveHermesPath(this.cliPath);
     const ok = await new Promise((resolve2) => {
       (0, import_child_process5.execFile)(cli, ["acp", "--check"], {
@@ -4975,16 +5218,15 @@ var HermesProvider = class {
         resolve2(!err);
       });
     });
-    if (this.demoted)
-      return;
-    this.setMode(ok ? "acp" : "http");
-    bbLog("[WB] hermes \u8DEF\u7531:", this.modeValue, ok ? `(${cli})` : "(CLI \u81EA\u68C0\u5931\u8D25)");
+    bbLog("[WB] hermes CLI \u81EA\u68C0:", ok ? "\u901A\u8FC7" : "\u5931\u8D25", `(${cli})`);
+    if (!ok)
+      await this.reportAcpFailure(gen);
   }
   /** 本机 gateway 没运行时后台拉起 `hermes gateway run`；失败只记日志，不抛给 UI */
   ensureLocalGateway() {
     if (this.gatewayStarting)
       return this.gatewayStarting;
-    const base = this.gatewayUrl.trim() || DEFAULT_GATEWAY;
+    const base = this.gatewayUrl.trim() || localGatewayUrl();
     this.gatewayStarting = (async () => {
       if (await gatewayAlive(base))
         return;
@@ -5022,51 +5264,27 @@ var HermesProvider = class {
     });
     return this.gatewayStarting;
   }
-  /** 配置变更后重新探测：清掉旧 init 结果，下一次 init/sendMessage 重新定模式 */
+  /** 配置变更后重新探测：旧的探测结果和轻量版确认都作废，下一次 init/sendMessage 重新检测 */
   resetInit() {
     this.initPromise = null;
-  }
-  /** ACP 启动/运行失败 → 粘性降级 http（本次插件生命周期内不再尝试 ACP） */
-  demoteToHttp(e) {
-    if (this.modeValue === "http")
-      return;
-    this.demoted = true;
-    bbError("[WB] hermes ACP \u4E0D\u53EF\u7528\uFF0C\u964D\u7EA7 HTTP \u8F7B\u91CF\u6A21\u5F0F:", e);
-    this.setMode("http");
-  }
-  /**
-   * ACP 启动失败：只有 HTTP 轻量版确实可用时才粘性降级；否则降级只会让之后每条消息都
-   * Failed to fetch（api_server 未开时），保持 ACP，让下次发送/重试重新启动 ACP。#15
-   */
-  async handleAcpStartFailure(e) {
-    const http = await this.http.testConnection();
-    if (http.ok) {
-      this.demoteToHttp(e);
-      return;
-    }
-    bbError("[WB] hermes ACP \u542F\u52A8\u5931\u8D25\uFF0CHTTP \u8F7B\u91CF\u7248\u4E5F\u4E0D\u53EF\u7528\uFF0C\u4FDD\u6301 ACP\uFF0C\u4E0B\u6B21\u53D1\u9001\u91CD\u8BD5:", e, http.error);
-  }
-  setMode(m) {
-    if (m === this.modeValue)
-      return;
-    this.modeValue = m;
-    for (const cb of this.modeCbs)
-      cb(m);
+    this.probeGen++;
+    this.liteAccepted = false;
+    this.acpFailure = null;
   }
   active() {
-    return this.modeValue === "acp" ? this.acp : this.http;
+    return this.mode === "acp" ? this.acp : this.http;
   }
   // ---- 契约转发（双 inner 都灌，模式翻转不丢注册）----
   setHermesCliPath(p) {
     this.cliPath = p.trim();
     this.acp.setCliPath(p);
-    this.demoted = false;
     this.resetInit();
   }
   setGateway(url, key) {
-    this.gatewayUrl = url;
     this.http.setGateway(url, key);
-    this.demoted = false;
+    if (url === this.gatewayUrl)
+      return;
+    this.gatewayUrl = url;
     this.resetInit();
   }
   setModel(m) {
@@ -5106,7 +5324,7 @@ var HermesProvider = class {
   }
   /** 模型显示名（ACP 握手 name 字段）：HTTP 模式或无 name 时回落 id */
   getAvailableModelLabels() {
-    if (this.modeValue === "acp")
+    if (this.mode === "acp")
       return this.acp.getAvailableModelLabels();
     return this.http.getAvailableModels().map((id) => ({ id, label: id }));
   }
@@ -5143,8 +5361,10 @@ var HermesProvider = class {
     this.acp.rejectPendingPermissions(k);
     this.http.rejectPendingPermissions(k);
   }
+  /** 两边都停：回合进行中可能刚切换过模式 */
   cancel(k) {
-    this.active().cancel(k);
+    this.acp.cancel(k);
+    this.http.cancel(k);
   }
   forkSession(k, n, v) {
     return this.active().forkSession(k, n, v);
@@ -5152,7 +5372,7 @@ var HermesProvider = class {
   /** 主动刷新模型目录：ACP 用 session/new 的真实目录，HTTP 用 gateway 当前 provider 的 models。 */
   async refreshAvailableModels(vaultPath = "") {
     await this.init();
-    if (this.modeValue === "acp")
+    if (this.mode === "acp")
       await this.acp.refreshAvailableModels(vaultPath);
     else
       await this.http.refreshModels();
@@ -5163,13 +5383,19 @@ var HermesProvider = class {
   }
   async *sendMessage(...args) {
     await this.init();
-    if (this.modeValue === "acp") {
+    if (this.mode === "acp") {
+      const gen = this.probeGen;
       try {
-        yield* this.acp.sendMessage(...args);
+        for await (const chunk of this.acp.sendMessage(...args)) {
+          this.setAcpFailure(null);
+          yield chunk;
+        }
         return;
       } catch (e) {
-        if (e instanceof AcpStartFailure)
-          await this.handleAcpStartFailure(e);
+        if (e instanceof AcpStartFailure) {
+          bbError("[WB] hermes ACP \u542F\u52A8\u5931\u8D25\uFF0C\u4E0B\u6B21\u53D1\u9001\u91CD\u8BD5:", e);
+          await this.reportAcpFailure(gen);
+        }
         throw e;
       }
     }
@@ -5180,9 +5406,6 @@ var HermesProvider = class {
     this.http.dispose();
   }
 };
-
-// src/main.ts
-init_hermesDiscover();
 
 // src/shared/cliOptions.ts
 var MODEL_OPTIONS = {
@@ -5447,12 +5670,53 @@ function normalizePersistedData(raw) {
     ...settings ? { settings } : {}
   };
 }
+function parseImportedSettings(text2) {
+  const raw = JSON.parse(text2);
+  if (!isObject(raw) || getNumber(raw, "version") === void 0)
+    throw new Error("not a settings file");
+  return migrateSettings(raw);
+}
 function exportSettings(settings) {
   return JSON.stringify(settings, null, 2);
 }
 
 // src/features/chat/tabs.ts
 init_export();
+
+// src/shared/noteWriteback.ts
+function sanitizeNoteName(name) {
+  const cleaned = name.replace(/[\\/:*?"<>|]/g, "").replace(/[\r\n]+/g, " ").trim().replace(/\.+$/g, "").trim();
+  return cleaned || "workbuddian-reply";
+}
+function yamlSingleQuote(value) {
+  return `'${value.replace(/'/g, "''")}'`;
+}
+function formatAssistantReply(conversationTitle, content, timestamp = Date.now()) {
+  const title = conversationTitle.replace(/[\r\n]+/g, " ").trim() || "workbuddian-reply";
+  const body = content.trim();
+  return [
+    "---",
+    "source: Workbuddian",
+    `conversation: ${yamlSingleQuote(title)}`,
+    `created: ${new Date(timestamp).toISOString()}`,
+    "---",
+    "",
+    body,
+    ""
+  ].join("\n");
+}
+function nextAvailableNotePath(desiredName, existingPaths) {
+  const base = sanitizeNoteName(desiredName);
+  const existing = new Set([...existingPaths].map((p) => p.toLowerCase()));
+  const taken = (name) => existing.has(name.toLowerCase());
+  const first = `${base}.md`;
+  if (!taken(first))
+    return first;
+  let index = 2;
+  while (taken(`${base}-${index}.md`))
+    index++;
+  return `${base}-${index}.md`;
+}
 
 // src/shared/inputKeys.ts
 function shouldSendMessage(e) {
@@ -5555,7 +5819,7 @@ var import_os2 = require("os");
 var import_path3 = require("path");
 function parseSkillFrontmatter(content) {
   var _a, _b, _c, _d, _e, _f;
-  const match = content.match(/^---\n([\s\S]*?)\n---/);
+  const match = content.match(/^---\r?\n([\s\S]*?)\r?\n---/);
   const frontmatter = match ? match[1] : "";
   const name = (_c = (_b = (_a = frontmatter.match(/^name:\s*(.*)$/m)) == null ? void 0 : _a[1]) == null ? void 0 : _b.trim()) != null ? _c : "";
   const description = (_f = (_e = (_d = frontmatter.match(/^description(?:_zh)?:\s*["']?(.+?)["']?\s*$/m)) == null ? void 0 : _d[1]) == null ? void 0 : _e.trim()) != null ? _f : "";
@@ -5779,6 +6043,9 @@ function mimeForExt(ext) {
 function pastedImageName(seq, ext = ".png") {
   return `paste-${seq}${ext}`;
 }
+function isRichTextPaste(plain, html) {
+  return plain.trim() !== "" && html.trim() !== "";
+}
 function isImagePath(p) {
   return IMAGE_EXTS.has(path7.extname(p).toLowerCase());
 }
@@ -5812,43 +6079,10 @@ function pruneImages(dir, keepN) {
   }
 }
 
-// src/shared/noteWriteback.ts
-function sanitizeNoteName(name) {
-  const cleaned = name.replace(/[\\/:*?"<>|]/g, "").replace(/[\r\n]+/g, " ").trim().replace(/\.+$/g, "").trim();
-  return cleaned || "workbuddian-reply";
-}
-function yamlSingleQuote(value) {
-  return `'${value.replace(/'/g, "''")}'`;
-}
-function formatAssistantReply(conversationTitle, content, timestamp = Date.now()) {
-  const title = conversationTitle.replace(/[\r\n]+/g, " ").trim() || "workbuddian-reply";
-  const body = content.trim();
-  return [
-    "---",
-    "source: Workbuddian",
-    `conversation: ${yamlSingleQuote(title)}`,
-    `created: ${new Date(timestamp).toISOString()}`,
-    "---",
-    "",
-    body,
-    ""
-  ].join("\n");
-}
-function nextAvailableNotePath(desiredName, existingPaths) {
-  const base = sanitizeNoteName(desiredName);
-  const existing = new Set(existingPaths);
-  const first = `${base}.md`;
-  if (!existing.has(first))
-    return first;
-  let index = 2;
-  while (existing.has(`${base}-${index}.md`))
-    index++;
-  return `${base}-${index}.md`;
-}
-
 // src/features/chat/render.ts
 init_i18n();
 async function renderMessages(view) {
+  const generation = ++view.renderGeneration;
   view.messageContainer.empty();
   const conv = view.getActiveConversation();
   if (!conv) {
@@ -5870,7 +6104,19 @@ async function renderMessages(view) {
     return;
   }
   for (const msg of conv.messages) {
-    await renderMessage(view, msg);
+    if (view.streamingRow && msg.id === view.streamingMsgId) {
+      view.messageContainer.appendChild(view.streamingRow);
+      continue;
+    }
+    const row = await renderMessage(view, msg);
+    if (generation !== view.renderGeneration)
+      return;
+    if (msg.id === view.streamingMsgId) {
+      if (view.streamingRow)
+        row.replaceWith(view.streamingRow);
+      else
+        view.streamingRow = row;
+    }
   }
   scrollToBottom(view);
   renderContextUsage(view);
@@ -6140,59 +6386,6 @@ function scrollToBottom(view) {
   view.messageContainer.scrollTop = view.messageContainer.scrollHeight;
 }
 
-// src/shared/slashCommand.ts
-init_i18n();
-function parseSlashCommand(text2) {
-  const firstLine = text2.trim().split("\n")[0];
-  const m = firstLine.match(/^\/(\S+)\s*(.*)$/);
-  if (!m)
-    return null;
-  return { name: m[1], rest: m[2].trim() };
-}
-var CLI_PASSTHROUGH = /* @__PURE__ */ new Set(["context", "cost", "status", "compact"]);
-var BUILTIN_SLASH_COMMANDS = [
-  { name: "clear", descKey: "slash.clear" },
-  { name: "resume", descKey: "slash.resume" },
-  { name: "effort", descKey: "slash.effort" },
-  // 透传 CLI 的交互式命令(CLI 侧处理,补全里标注)
-  { name: "compact", descKey: "slash.compact" },
-  { name: "context", descKey: "slash.context" },
-  { name: "cost", descKey: "slash.cost" },
-  { name: "status", descKey: "slash.status" }
-];
-function extractSlashQuery(value, cursor) {
-  const upto = value.slice(0, cursor);
-  if (upto.includes("\n"))
-    return null;
-  if (!upto.startsWith("/"))
-    return null;
-  const afterSlash = upto.slice(1);
-  if (/\s/.test(afterSlash))
-    return null;
-  return afterSlash;
-}
-function filterSlashCommands(query) {
-  const q = query.toLowerCase();
-  return BUILTIN_SLASH_COMMANDS.filter((c) => c.name.toLowerCase().startsWith(q)).map((c) => ({
-    name: c.name,
-    // 透传 CLI 的命令加 '(CLI)' 标注,区分插件本地命令
-    desc: CLI_PASSTHROUGH.has(c.name) ? `${t(c.descKey)} (CLI)` : t(c.descKey)
-  }));
-}
-function commandNameFromPath(relPath) {
-  return relPath.replace(/\.md$/, "").split("/").join(":");
-}
-function parseCommandFrontmatter(content) {
-  const m = content.match(/^---\n([\s\S]*?)\n---/);
-  const fm = m ? m[1] : "";
-  const desc = fm.match(/^description:\s*(.*)$/m);
-  const hint = fm.match(/^argument-hint:\s*(.*)$/m);
-  return {
-    description: desc ? desc[1].trim() : "",
-    argumentHint: hint ? hint[1].trim() : ""
-  };
-}
-
 // src/shared/promptTemplates.ts
 var PROMPT_TEMPLATES = [
   {
@@ -6238,6 +6431,8 @@ function filterTemplates(query) {
 
 // src/shared/vaultStats.ts
 function extractTags(file) {
+  if (file.tags)
+    return [...new Set(file.tags.map((tag) => tag.replace(/^#/, "")))];
   if (!file.content)
     return [];
   const tags = /* @__PURE__ */ new Set();
@@ -6352,6 +6547,18 @@ function middleEllipsis(text2, max = MAX_HEADER_CHARS) {
   const head = Math.ceil((max - 1) / 2);
   const tail = max - 1 - head;
   return `${chars.slice(0, head).join("")}\u2026${chars.slice(chars.length - tail).join("")}`;
+}
+function toolIconName(toolName) {
+  const name = toolName.toLowerCase();
+  if (/write|edit|编辑|写入/.test(name))
+    return "pencil";
+  if (/grep|glob|search|find|搜索|查找/.test(name))
+    return "search";
+  if (/read|view|查看|读取/.test(name))
+    return "file-text";
+  if (/bash|shell|terminal/.test(name))
+    return "terminal";
+  return "wrench";
 }
 function toolsHeaderText(rowTexts) {
   const rows = rowTexts.map((text2) => text2.replace(/\s+/g, " ").trim()).filter(Boolean);
@@ -6634,7 +6841,7 @@ function fallbackTitle(content) {
 }
 function sanitizeTitle(raw) {
   var _a;
-  const firstLine = ((_a = raw.split("\n")[0]) != null ? _a : "").trim();
+  const firstLine = ((_a = raw.split("\n")[0]) != null ? _a : "").trim().replace(/^(?:会话|对话)?标题\s*[:：,，]\s*/, "");
   const stripped = firstLine.replace(/^["'「『《<]+|["'」』》>。.!?！？]+$/g, "").trim();
   return stripped.slice(0, 20);
 }
@@ -6960,7 +7167,12 @@ function undoEdit(change, btn) {
   }
 }
 async function renderApprovalCard(view, container, data, onResolved) {
-  var _a;
+  var _a, _b;
+  if (!container.isConnected) {
+    view.api.respondPermission(data.requestId, (_a = pickOptionId(data.options, "reject")) != null ? _a : "reject");
+    onResolved == null ? void 0 : onResolved("reject");
+    return;
+  }
   const card = container.createDiv({ cls: "workbuddian-approval-card workbuddian-approval-card-pending" });
   card.createDiv({
     cls: "workbuddian-approval-card-title",
@@ -6970,7 +7182,7 @@ async function renderApprovalCard(view, container, data, onResolved) {
     renderApprovalDetail(card.createDiv({ cls: "workbuddian-approval-card-body" }), data.detail);
   }
   const actions = card.createDiv({ cls: "workbuddian-approval-card-actions" });
-  const rejectId = (_a = pickOptionId(data.options, "reject")) != null ? _a : "reject";
+  const rejectId = (_b = pickOptionId(data.options, "reject")) != null ? _b : "reject";
   view.pendingApprovals.set(data.requestId, rejectId);
   const defs = data.isPlanApproval ? [
     { label: t("approval.execute"), kind: "allow_once", resolved: t("approval.resolvedAllow"), cta: true },
@@ -7176,16 +7388,17 @@ function announce(view, text2) {
   window.setTimeout(() => view.liveRegionEl.setText(text2), 50);
 }
 function renderContextUsage(view, cliWindowSize) {
-  var _a, _b;
+  var _a, _b, _c;
   const usage = (_a = view.getActiveConversation()) == null ? void 0 : _a.lastUsage;
   if (!usage) {
     view.usageEl.addClass("workbuddian-hidden");
     (0, import_obsidian6.setTooltip)(view.usageEl, "");
     view.usageEl.removeAttribute("aria-label");
+    (_b = view.usageBannerEl) == null ? void 0 : _b.addClass("workbuddian-hidden");
     return;
   }
   const userWindow = view.settings.contextWindowSize;
-  const windowSize = userWindow !== DEFAULT_CONTEXT_WINDOW_SIZE ? userWindow : (_b = cliWindowSize != null ? cliWindowSize : view.cliWindowSize) != null ? _b : userWindow;
+  const windowSize = userWindow !== DEFAULT_CONTEXT_WINDOW_SIZE ? userWindow : (_c = cliWindowSize != null ? cliWindowSize : view.cliWindowSize) != null ? _c : userWindow;
   const percent = contextPercent(usage.inputTokens, windowSize);
   view.usageEl.removeClass("workbuddian-hidden");
   view.usageEl.style.setProperty("--workbuddian-usage-pct", String(percent));
@@ -7291,8 +7504,10 @@ function pasteNativeClipboardImage(view) {
   return false;
 }
 async function handlePaste(view, e) {
-  var _a, _b;
-  const items = Array.from((_b = (_a = e.clipboardData) == null ? void 0 : _a.items) != null ? _b : []);
+  var _a, _b, _c, _d, _e, _f;
+  if (isRichTextPaste((_b = (_a = e.clipboardData) == null ? void 0 : _a.getData("text/plain")) != null ? _b : "", (_d = (_c = e.clipboardData) == null ? void 0 : _c.getData("text/html")) != null ? _d : ""))
+    return;
+  const items = Array.from((_f = (_e = e.clipboardData) == null ? void 0 : _e.items) != null ? _f : []);
   const images = items.filter((it) => it.kind === "file" && it.type.startsWith("image/"));
   if (images.length === 0) {
     if (pasteNativeClipboardImage(view))
@@ -7429,14 +7644,24 @@ function updateSlashSuggest(view) {
   return true;
 }
 async function loadCustomCommands(view) {
-  const prefix = ".codebuddy/commands/";
-  const files = view.app.vault.getFiles().filter((f) => f.path.startsWith(prefix) && f.extension === "md");
+  const root = ".codebuddy/commands";
+  const adapter = view.app.vault.adapter;
   const cmds = [];
-  for (const f of files) {
-    const rel = f.path.slice(prefix.length);
-    const content = await view.app.vault.read(f);
-    const fm = parseCommandFrontmatter(content);
-    cmds.push({ name: commandNameFromPath(rel), desc: fm.description || t("input.customCommand") });
+  const walk = async (dir) => {
+    const { files, folders } = await adapter.list(dir);
+    for (const path8 of files.filter((f) => f.endsWith(".md"))) {
+      const fm = parseCommandFrontmatter(await adapter.read(path8));
+      cmds.push({ name: commandNameFromPath(path8.slice(root.length + 1)), desc: fm.description || t("input.customCommand") });
+    }
+    for (const folder of folders)
+      await walk(folder);
+  };
+  if (await adapter.exists(root)) {
+    try {
+      await walk(root);
+    } catch (e) {
+      bbLog("[WB] \u8BFB\u53D6\u81EA\u5B9A\u4E49\u547D\u4EE4\u5931\u8D25\uFF08\u5FFD\u7565\uFF09:", e);
+    }
   }
   view.customCommands = cmds;
   view.installedSkills = discoverSkills(view.vaultPath);
@@ -7464,17 +7689,21 @@ function insertSlashCommand(view, name) {
   view.scheduleDraftPersist();
 }
 async function buildReferenceBlock(view, text2) {
+  const parts = [];
   if (text2.includes("@stats")) {
-    const files = view.app.vault.getFiles().map((f) => ({ path: f.path }));
-    const stats = buildVaultStats(files);
-    return `\u4EE5\u4E0B\u662F\u5F53\u524D Vault \u7684\u7EDF\u8BA1\u4FE1\u606F\uFF1A
+    const files = view.app.vault.getFiles().map((f) => {
+      var _a;
+      const cache = view.app.metadataCache.getFileCache(f);
+      return { path: f.path, tags: cache ? (_a = (0, import_obsidian6.getAllTags)(cache)) != null ? _a : [] : [] };
+    });
+    parts.push(`\u4EE5\u4E0B\u662F\u5F53\u524D Vault \u7684\u7EDF\u8BA1\u4FE1\u606F\uFF1A
 
-${stats}`;
+${buildVaultStats(files)}`, "");
   }
   const names = parseAtReferences(text2);
   if (names.length === 0)
-    return "";
-  const parts = ["\u4EE5\u4E0B\u662F\u6D88\u606F\u4E2D\u901A\u8FC7 @ \u5F15\u7528\u7684\u7B14\u8BB0\u5185\u5BB9\uFF1A", ""];
+    return parts.join("\n").trimEnd();
+  parts.push("\u4EE5\u4E0B\u662F\u6D88\u606F\u4E2D\u901A\u8FC7 @ \u5F15\u7528\u7684\u7B14\u8BB0\u5185\u5BB9\uFF1A", "");
   for (const name of names) {
     const file = view.app.vault.getMarkdownFiles().find((f) => f.basename === name);
     if (!file) {
@@ -7559,8 +7788,16 @@ async function sendMessage(view) {
   view.persistActiveDraft();
   await sendText(view, text2);
 }
-async function sendText(view, text2, permissionModeOverride) {
+function updateSendButton(view) {
+  const label = t(view.isStreaming ? "input.stop" : "input.send");
+  (0, import_obsidian6.setIcon)(view.sendBtn, view.isStreaming ? "square" : "send");
+  view.sendBtn.setAttribute("aria-label", label);
+  view.sendBtn.setAttribute("title", label);
+}
+async function sendText(view, text2, permissionModeOverride, resend) {
   var _a, _b, _c, _d, _e, _f, _g, _h;
+  const slash = parseSlashCommand(text2);
+  const attachments = resend != null ? resend : [...view.attachments];
   if (view.titleSessionKey)
     view.api.cancel(view.titleSessionKey);
   let conv = view.getActiveConversation();
@@ -7574,13 +7811,17 @@ async function sendText(view, text2, permissionModeOverride) {
   }
   const workspace = view.getActiveWorkspace();
   const vp = view.vaultPath;
-  if (vp && view.attachments.length) {
+  if (vp && attachments.length && !slash) {
     const allowed = new Set(view.settings.allowedExternalPaths);
-    const pendingExternal = view.attachments.filter((p) => isAbsolutePath(p) && !isPathInsideVault(p, vp) && !allowed.has(p));
+    const pendingExternal = attachments.filter((p) => isAbsolutePath(p) && !isPathInsideVault(p, vp) && !allowed.has(p));
     if (pendingExternal.length) {
       const decision = await confirmExternalAccess(view.app, pendingExternal);
       if (decision === "cancel") {
         view.inputEl.value = text2;
+        if (resend) {
+          view.attachments = [...resend];
+          renderAttachmentChips(view);
+        }
         adjustTextareaHeight(view);
         renderReferenceChips(view);
         view.persistActiveDraft();
@@ -7594,22 +7835,23 @@ async function sendText(view, text2, permissionModeOverride) {
   }
   const isFirstExchange = conv.messages.length === 0;
   const convId = conv.id;
-  view.manager.addMessage(convId, "user", text2, [...view.attachments]);
+  view.manager.addMessage(convId, "user", text2, slash ? [] : attachments);
   await renderMessages(view);
   const aiMsg = view.manager.addMessage(convId, "assistant", "");
   if (!aiMsg)
     return;
+  const sessionKey = conv.sessionId;
   view.streamingMsgId = aiMsg.id;
+  view.streamingKey = sessionKey;
+  view.streamingRow = null;
   view.isStreaming = true;
-  (0, import_obsidian6.setIcon)(view.sendBtn, "square");
-  view.sendBtn.setAttribute("aria-label", t("input.stop"));
-  view.sendBtn.setAttribute("title", t("input.stop"));
+  updateSendButton(view);
   await renderMessages(view);
-  const slash = parseSlashCommand(text2);
   let firstChunk = true;
   let thinkingContent = "";
   let textContent = "";
   let resultText = "";
+  let completed = false;
   const chunkStats = {};
   const toolRows = /* @__PURE__ */ new Map();
   let turnRejected = false;
@@ -7622,7 +7864,7 @@ async function sendText(view, text2, permissionModeOverride) {
     } else {
       const referenceBlock = await buildReferenceBlock(view, text2);
       const pathAttachments = [];
-      for (const attachPath of view.attachments) {
+      for (const attachPath of attachments) {
         if (isImagePath(attachPath) && view.vaultPath && isPathInsideVault(attachPath, view.vaultPath)) {
           try {
             const rel = attachPath.slice(view.vaultPath.length).replace(/^[\\/]/, "");
@@ -7651,14 +7893,17 @@ async function sendText(view, text2, permissionModeOverride) {
         extraBlock,
         workspace.customInstruction
       );
-      if (view.attachments.length) {
+      if (!resend && view.attachments.length) {
         view.attachments = [];
         renderAttachmentChips(view);
       }
     }
-    const streamingBubble = view.messageContainer.querySelector(
-      `.workbuddian-message-assistant:last-child .workbuddian-bubble`
-    );
+    if (!view.streamingRow) {
+      view.streamingRow = createDiv({ cls: "workbuddian-message-row workbuddian-message-assistant" });
+      view.streamingRow.createDiv({ cls: "workbuddian-bubble" });
+    }
+    const msgEl = view.streamingRow;
+    const streamingBubble = msgEl.querySelector(".workbuddian-bubble");
     if (!(streamingBubble instanceof HTMLElement)) {
       throw new Error(t("input.bubbleNotFound"));
     }
@@ -7702,12 +7947,8 @@ async function sendText(view, text2, permissionModeOverride) {
         await new Promise((r) => window.setTimeout(r, 16));
       await pumpTextRender();
     };
-    const sessionKey = conv.sessionId;
-    const msgEl = streamingBubble.closest(".workbuddian-message-assistant");
     let tasks = carryOverTasks(taskLists.get(convId));
     view.api.onPermissionRequest(sessionKey, (data) => {
-      if (!(msgEl instanceof HTMLElement))
-        return;
       if (data.detail.kind === "question") {
         renderQuestionCard(view, msgEl, data, data.detail.questions);
       } else {
@@ -7754,7 +7995,7 @@ async function sendText(view, text2, permissionModeOverride) {
           const icon = header.createSpan({ cls: "workbuddian-thinking-header-icon" });
           (0, import_obsidian6.setIcon)(icon, "sparkles");
           header.createSpan({ cls: "workbuddian-thinking-header-text", text: t("input.thinking") });
-          const chevron = header.createSpan({ cls: "workbuddian-thinking-header-chevron", text: "\u25BE" });
+          const chevron = header.createSpan({ cls: "workbuddian-thinking-header-chevron", text: "\u25B8" });
           const bodyDiv = block.createDiv({ cls: "workbuddian-thinking-body workbuddian-hidden" });
           header.addEventListener("click", () => {
             const hidden = bodyDiv.hasClass("workbuddian-hidden");
@@ -7772,8 +8013,7 @@ async function sendText(view, text2, permissionModeOverride) {
           if (next !== tasks) {
             tasks = next;
             taskLists.set(convId, tasks);
-            if (msgEl instanceof HTMLElement)
-              renderTaskProgress(msgEl, tasks);
+            renderTaskProgress(msgEl, tasks);
           }
         }
         let toolsBlock = bubble.querySelector(".workbuddian-tools-block");
@@ -7786,7 +8026,7 @@ async function sendText(view, text2, permissionModeOverride) {
           const icon = hdr.createSpan({ cls: "workbuddian-tools-header-icon" });
           (0, import_obsidian6.setIcon)(icon, "wrench");
           hdr.createSpan({ cls: "workbuddian-tools-header-text", text: t("input.toolCall") });
-          const chevron = hdr.createSpan({ cls: "workbuddian-tools-header-chevron", text: "\u25BE" });
+          const chevron = hdr.createSpan({ cls: "workbuddian-tools-header-chevron", text: "\u25B8" });
           const toggleTools = () => {
             const list2 = toolsBlock.querySelector(".workbuddian-tools-list");
             if (list2 instanceof HTMLElement) {
@@ -7814,14 +8054,6 @@ async function sendText(view, text2, permissionModeOverride) {
           if (chunk.toolStatus === "completed" && !(completedChange == null ? void 0 : completedChange.path) && chunk.toolCallId && toolRows.has(chunk.toolCallId)) {
             rowText = ((_e = toolRows.get(chunk.toolCallId).querySelector(".workbuddian-tool-call-text")) == null ? void 0 : _e.textContent) || rowText;
           }
-          let iconName = "wrench";
-          if (toolName.includes("read") || toolName.includes("\u67E5\u770B") || toolName.includes("\u8BFB\u53D6")) {
-            iconName = "file-text";
-          } else if (toolName.includes("write") || toolName.includes("\u7F16\u8F91") || toolName.includes("\u5199\u5165")) {
-            iconName = "pencil";
-          } else if (toolName.includes("search") || toolName.includes("\u641C\u7D22") || toolName.includes("\u67E5\u627E")) {
-            iconName = "search";
-          }
           let row;
           if (chunk.toolCallId && toolRows.has(chunk.toolCallId)) {
             row = toolRows.get(chunk.toolCallId);
@@ -7829,7 +8061,7 @@ async function sendText(view, text2, permissionModeOverride) {
           } else {
             row = list.createDiv({ cls: "workbuddian-tool-call" });
             const icon = row.createSpan({ cls: "workbuddian-tool-call-icon" });
-            (0, import_obsidian6.setIcon)(icon, iconName);
+            (0, import_obsidian6.setIcon)(icon, toolIconName(toolName));
             row.createSpan({ cls: "workbuddian-tool-call-text", text: rowText });
             if (chunk.toolCallId)
               toolRows.set(chunk.toolCallId, row);
@@ -7851,7 +8083,7 @@ async function sendText(view, text2, permissionModeOverride) {
               attr: { role: "button", tabindex: "0", "aria-expanded": "false", "aria-label": t("tool.diffToggle") }
             });
             diffHeader.createSpan({ text: `${t("tool.diffTitle")} ${fileBasename(change.path)}` });
-            const diffChevron = diffHeader.createSpan({ text: "\u25BE" });
+            const diffChevron = diffHeader.createSpan({ text: "\u25B8" });
             if (change.kind === "edit" && change.newText !== "" && view.vaultPath && isPathInsideVault(change.path, view.vaultPath)) {
               const undoBtn = diffHeader.createEl("button", {
                 cls: "workbuddian-tool-diff-undo",
@@ -7892,7 +8124,7 @@ async function sendText(view, text2, permissionModeOverride) {
               attr: { role: "button", tabindex: "0", "aria-expanded": "true", "aria-label": t("tool.outputToggle") }
             });
             bashHeader.createSpan({ text: outputTitle });
-            const bashChevron = bashHeader.createSpan({ text: "\u25B8" });
+            const bashChevron = bashHeader.createSpan({ text: "\u25BE" });
             const bashBody = bashBlock.createDiv({ cls: "workbuddian-bash-body" });
             bashBody.createEl("pre", { text: chunk.toolOutput });
             const toggleBash = () => {
@@ -7919,6 +8151,7 @@ async function sendText(view, text2, permissionModeOverride) {
         view.manager.setError(convId, aiMsg.id, chunk.content);
         new import_obsidian6.Notice(`${t("input.requestFailed")}: ${chunk.content}`);
       } else if (chunk.type === "done") {
+        completed = true;
         if (chunk.usage)
           view.manager.setUsage(convId, chunk.usage);
         if (chunk.content) {
@@ -7944,9 +8177,8 @@ async function sendText(view, text2, permissionModeOverride) {
     if (!textContent) {
       await renderMarkdownContent(view, streamingBubble, displayContent);
     }
-    const msgRow = streamingBubble.closest(".workbuddian-message-assistant");
-    if (msgRow && !msgRow.querySelector(".workbuddian-message-actions")) {
-      renderMessageActions(view, msgRow, { ...aiMsg, content: displayContent });
+    if (!msgEl.querySelector(".workbuddian-message-actions")) {
+      renderMessageActions(view, msgEl, { ...aiMsg, content: displayContent });
     }
     const thinkingPlaceholder = streamingBubble.querySelector(".workbuddian-thinking");
     if (thinkingPlaceholder instanceof HTMLElement) {
@@ -7957,10 +8189,11 @@ async function sendText(view, text2, permissionModeOverride) {
       thinkingLabel.setText(t("input.thought"));
     }
     renderContextUsage(view);
-    scrollToBottom(view);
+    if (msgEl.isConnected)
+      scrollToBottom(view);
     announce(view, `${t("a11y.newReply")}${displayContent}`);
     await view.manager.flush();
-    if (isFirstExchange && view.settings.autoTitle)
+    if (completed && isFirstExchange && view.settings.autoTitle)
       void maybeAutoTitle(view, convId, text2);
     if ((slash == null ? void 0 : slash.name) === "effort") {
       const level = (_h = slash.rest.trim().split(/\s+/)[0]) != null ? _h : "";
@@ -7975,14 +8208,16 @@ async function sendText(view, text2, permissionModeOverride) {
     const message = getErrorMessage(error);
     view.manager.setError(convId, aiMsg.id, message);
     new import_obsidian6.Notice(`${t("input.requestFailed")}: ${message}`);
+    view.streamingRow = null;
+    view.streamingMsgId = null;
     await renderMessages(view);
     announce(view, `${t("input.requestFailed")}: ${message}`);
   } finally {
     view.isStreaming = false;
     view.streamingMsgId = null;
-    (0, import_obsidian6.setIcon)(view.sendBtn, "send");
-    view.sendBtn.setAttribute("aria-label", t("input.send"));
-    view.sendBtn.setAttribute("title", t("input.send"));
+    view.streamingKey = null;
+    view.streamingRow = null;
+    updateSendButton(view);
   }
 }
 async function maybeAutoTitle(view, convId, userText) {
@@ -8007,17 +8242,21 @@ async function maybeAutoTitle(view, convId, userText) {
       view.titleSessionKey = null;
   }
 }
+function resendable(msg) {
+  var _a;
+  return ((_a = msg.attachments) != null ? _a : []).filter(isAbsolutePath);
+}
 async function retryLastMessage(view) {
   if (view.isStreaming)
     return;
   const conv = view.getActiveConversation();
   if (!conv)
     return;
-  const text2 = view.manager.deleteLastExchange(conv.id);
-  if (!text2)
+  const last = view.manager.deleteLastExchange(conv.id);
+  if (!last)
     return;
   await renderMessages(view);
-  await sendText(view, text2);
+  await sendText(view, last.text, void 0, resendable(last));
 }
 async function editAndResendMessage(view, msg) {
   if (view.isStreaming)
@@ -8028,6 +8267,8 @@ async function editAndResendMessage(view, msg) {
   view.manager.truncateToMessage(conv.id, msg.id, false);
   await renderMessages(view);
   view.inputEl.value = msg.content;
+  view.attachments = resendable(msg);
+  renderAttachmentChips(view);
   adjustTextareaHeight(view);
   renderReferenceChips(view);
   view.scheduleDraftPersist();
@@ -8054,9 +8295,10 @@ async function regenerateMessage(view, msg) {
   if (userIdx < 0)
     return;
   const userText = messages[userIdx].content;
+  const attachments = resendable(messages[userIdx]);
   view.manager.truncateToMessage(conv.id, messages[userIdx].id, false);
   await renderMessages(view);
-  await sendText(view, userText);
+  await sendText(view, userText, void 0, attachments);
 }
 function openWorkbuddianSettings(view) {
   var _a, _b;
@@ -8369,7 +8611,7 @@ function showTabContextMenu(view, e, convId, tab, titleSpan) {
         new import_obsidian7.Notice(t("tabs.nothingToExport"));
         return;
       }
-      const fileName = `${conv.title.replace(/[\\/:*?"<>|]/g, " ")}.md`;
+      const fileName = nextAvailableNotePath(conv.title, view.app.vault.getFiles().map((f) => f.path));
       try {
         await view.app.vault.create(fileName, markdown);
         new import_obsidian7.Notice(t("tabs.exportedAs").replace("{name}", fileName));
@@ -8405,6 +8647,12 @@ var WorkbuddianChatView = class extends import_obsidian8.ItemView {
     this.searchQuery = "";
     this.isStreaming = false;
     this.streamingMsgId = null;
+    /** 正在生成的会话 key：切到别的会话后，「停止」仍要停它，而不是当前显示的会话 */
+    this.streamingKey = null;
+    /** 正在生成的回复所在行：切走会话或重建界面时保留，切回来原样放回（流式正文、工具行、批准卡都在里面） */
+    this.streamingRow = null;
+    /** renderMessages 的代次：新一次渲染开始后，旧的那次停止追加，避免两个会话的消息混在一起 */
+    this.renderGeneration = 0;
     /** 本面板悬挂的批准卡：requestId → 兜底 reject optionId（关面板/切会话/卸载时统一答 reject） */
     this.pendingApprovals = /* @__PURE__ */ new Map();
     this.activeRename = null;
@@ -8572,6 +8820,7 @@ var WorkbuddianChatView = class extends import_obsidian8.ItemView {
       attr: { title: t("tabs.searchPlaceholder"), "aria-label": t("tabs.searchPlaceholder") }
     });
     (0, import_obsidian8.setIcon)(btn, "search");
+    this.searchBarEl = parent;
     btn.onclick = () => {
       const hidden = this.searchInputEl.classList.contains("workbuddian-hidden");
       if (hidden) {
@@ -8592,6 +8841,10 @@ var WorkbuddianChatView = class extends import_obsidian8.ItemView {
     input.style.top = `${top}px`;
     input.removeClass("workbuddian-hidden");
     input.focus();
+  }
+  /** 展开并聚焦搜索框（命令面板「搜索会话」用；搜索框平时是隐藏的，直接 focus 无效） */
+  openSearch() {
+    this.openSearchDropdown(this.searchBarEl);
   }
   /** 收起搜索:清空查询并隐藏搜索框 */
   closeSearch() {
@@ -8625,6 +8878,7 @@ var WorkbuddianChatView = class extends import_obsidian8.ItemView {
     const mainPane = this.isMainPane ? container.createDiv({ cls: "workbuddian-main-pane" }) : container;
     if (this.isMainPane) {
       const sidebar = container.createDiv({ cls: "workbuddian-sidebar" });
+      container.prepend(sidebar);
       const header = sidebar.createDiv({ cls: "workbuddian-sidebar-header" });
       this.createNewChatBtn(header);
       this.createSearchToggle(header);
@@ -8717,11 +8971,11 @@ var WorkbuddianChatView = class extends import_obsidian8.ItemView {
       cls: "workbuddian-send-btn",
       attr: { "aria-label": t("view.send"), title: t("view.send") }
     });
-    (0, import_obsidian8.setIcon)(this.sendBtn, "send");
+    updateSendButton(this);
     this.sendBtn.onclick = () => {
-      var _a;
       if (this.isStreaming) {
-        this.api.cancel((_a = this.getActiveConversation()) == null ? void 0 : _a.sessionId);
+        if (this.streamingKey)
+          this.api.cancel(this.streamingKey);
       } else {
         void sendMessage(this);
       }
@@ -8739,14 +8993,18 @@ var WorkbuddianChatView = class extends import_obsidian8.ItemView {
     await renderMessages(this);
     this.restoreActiveDraft();
   }
-  /** Hermes http 轻量模式时显示降级顶条；codebuddy/ACP 模式恒隐藏 */
+  /** Hermes 轻量模式时提示风险；本机 ACP 不可用时询问是否改用，点按钮才切换（WB-42）；其它情况隐藏 */
   refreshHermesLiteBanner() {
     if (!this.liteBannerEl)
       return;
-    const lite = this.settings.backend === "hermes" && this.api instanceof HermesProvider && this.api.liteConfirmed;
-    this.liteBannerEl.toggleClass("workbuddian-hidden", !lite);
-    if (lite)
-      this.liteBannerEl.setText(t("hermes.liteBanner"));
+    const hermes = this.settings.backend === "hermes" && this.api instanceof HermesProvider ? this.api : null;
+    const offered = !!(hermes == null ? void 0 : hermes.liteOffered);
+    this.liteBannerEl.toggleClass("workbuddian-hidden", !offered && !(hermes == null ? void 0 : hermes.liteConfirmed));
+    this.liteBannerEl.setText(t(offered ? "hermes.liteOffer" : "hermes.liteBanner"));
+    if (!offered)
+      return;
+    const btn = this.liteBannerEl.createEl("button", { text: t("hermes.liteAccept"), cls: "workbuddian-usage-banner-btn" });
+    btn.onclick = () => hermes == null ? void 0 : hermes.acceptLite();
   }
   /** 按当前会话工作区指令刷新工具栏 # 指示按钮的高亮与提示 */
   refreshInstructionIndicator() {
@@ -8837,7 +9095,7 @@ var ConversationManager = class {
   /** 全部对话，按更新时间倒序 */
   getAll() {
     return [...this.conversations.values()].sort((a, b) => {
-      if (a.pinned !== b.pinned)
+      if (!!a.pinned !== !!b.pinned)
         return a.pinned ? -1 : 1;
       return b.updatedAt - a.updatedAt;
     });
@@ -9030,8 +9288,9 @@ var ConversationManager = class {
     }
     this.commit();
   }
-  /** 删除最后一对 user+assistant 消息，返回该 user 文本（供重试重发）；结构不满足返回 null */
+  /** 删除最后一对 user+assistant 消息，返回该 user 的文本和附件（供重试重发）；结构不满足返回 null */
   deleteLastExchange(convId) {
+    var _a;
     const conv = this.conversations.get(convId);
     const messages = conv == null ? void 0 : conv.messages;
     if (!conv || !messages || messages.length < 2)
@@ -9043,7 +9302,7 @@ var ConversationManager = class {
     messages.length -= 2;
     conv.updatedAt = Date.now();
     this.commit();
-    return prev.content;
+    return { text: prev.content, attachments: [...(_a = prev.attachments) != null ? _a : []] };
   }
   /**
    * 截断会话到某条消息为止（含该条），删除其后的所有消息。
@@ -9297,14 +9556,9 @@ var WorkbuddianSettingTab = class extends import_obsidian11.PluginSettingTab {
       this.plugin.settings.backend = value;
       this.plugin.settings.model = sanitizeModelForBackend(value, this.plugin.settings.model);
       if (value === "hermes") {
-        const { discoverHermes: discoverHermes2 } = await Promise.resolve().then(() => (init_hermesDiscover(), hermesDiscover_exports));
-        const d = discoverHermes2();
-        if (d) {
-          if (!this.plugin.settings.hermesGatewayUrl)
-            this.plugin.settings.hermesGatewayUrl = d.gatewayUrl;
-          if (!this.plugin.settings.hermesApiKey && d.apiKey)
-            this.plugin.settings.hermesApiKey = d.apiKey;
-        }
+        const d = discoverHermes();
+        if (!this.plugin.settings.hermesApiKey && (d == null ? void 0 : d.apiKey))
+          this.plugin.settings.hermesApiKey = d.apiKey;
       }
       await this.plugin.saveSettings();
       new import_obsidian11.Notice(t("hermes.needRestart"));
@@ -9317,10 +9571,12 @@ var WorkbuddianSettingTab = class extends import_obsidian11.PluginSettingTab {
         const paintMode = () => {
           if (!api.modeSettled) {
             modeSetting.setDesc(t("hermes.modeProbing"));
+          } else if (api.acpUnavailable) {
+            modeSetting.setDesc(t("hermes.acpMissing"));
           } else if (api.mode === "acp") {
             modeSetting.setDesc(t("hermes.modeAcp"));
           } else {
-            const why = isLocalHermesGateway(this.plugin.settings.hermesGatewayUrl) ? t("hermes.acpMissing") : t("hermes.remoteHttp");
+            const why = isLocalHermesGateway(this.plugin.settings.hermesGatewayUrl) ? t("hermes.liteAccepted") : t("hermes.remoteHttp");
             modeSetting.setDesc(`${t("hermes.modeHttp")} \xB7 ${why}`);
           }
         };
@@ -9343,10 +9599,11 @@ var WorkbuddianSettingTab = class extends import_obsidian11.PluginSettingTab {
       const adv = containerEl.createEl("details", { cls: "wb-hermes-advanced" });
       adv.createEl("summary", { text: t("hermes.advanced") });
       adv.createDiv({ cls: "wb-hermes-advanced-desc", text: t("hermes.advancedDesc") });
-      new import_obsidian11.Setting(adv).setName(t("hermes.gatewayUrl")).setDesc(t("hermes.gatewayUrlDesc")).addText((text2) => text2.setPlaceholder("http://127.0.0.1:8642").setValue(this.plugin.settings.hermesGatewayUrl).onChange(async (value) => {
-        this.plugin.settings.hermesGatewayUrl = value.trim();
+      new import_obsidian11.Setting(adv).setName(t("hermes.gatewayUrl")).setDesc(t("hermes.gatewayUrlDesc")).addText((text2) => text2.setPlaceholder(localGatewayUrl()).setValue(this.plugin.settings.hermesGatewayUrl).onChange(async (value) => {
+        const url = gatewaySetting(value, discoverHermes());
+        this.plugin.settings.hermesGatewayUrl = url;
         if (api instanceof HermesProvider) {
-          api.setGateway(value.trim(), this.plugin.settings.hermesApiKey);
+          api.setGateway(url, this.plugin.settings.hermesApiKey);
           void api.init();
         }
         await this.plugin.saveSettings();
@@ -9361,7 +9618,7 @@ var WorkbuddianSettingTab = class extends import_obsidian11.PluginSettingTab {
           await this.plugin.saveSettings();
         });
       }).addButton((btn) => btn.setButtonText(t("hermes.test")).onClick(async () => {
-        const p = new HermesProvider();
+        const p = new HermesHttpProvider();
         p.setGateway(this.plugin.settings.hermesGatewayUrl, this.plugin.settings.hermesApiKey);
         const r = await p.testConnection();
         new import_obsidian11.Notice(r.ok ? t("hermes.testOk") : `${t("hermes.testFail")}${r.error}`);
@@ -9442,10 +9699,11 @@ var WorkbuddianSettingTab = class extends import_obsidian11.PluginSettingTab {
       renderMcpList();
     };
     const renderMcpList = () => {
+      var _a2, _b;
       mcpListEl.empty();
       const servers = parseMcpServers(this.plugin.settings.mcpServersJson);
       for (const server of servers) {
-        new import_obsidian11.Setting(mcpListEl).setName(server.name + (server.disabled ? ` (${t("mcp.fieldEnabled")}\u2715)` : "")).setDesc([server.command, ...server.args].join(" ")).addToggle((tg) => tg.setValue(!server.disabled).onChange(async () => {
+        new import_obsidian11.Setting(mcpListEl).setName(server.name + (server.disabled ? ` (${t("mcp.fieldEnabled")}\u2715)` : "")).setDesc((_b = (_a2 = server.remote) == null ? void 0 : _a2.url) != null ? _b : [server.command, ...server.args].join(" ")).addToggle((tg) => tg.setValue(!server.disabled).onChange(async () => {
           server.disabled = server.disabled ? void 0 : true;
           await persistMcp(servers);
         })).addExtraButton((btn) => btn.setIcon("pencil").onClick(() => {
@@ -9594,9 +9852,7 @@ var WorkbuddianSettingTab = class extends import_obsidian11.PluginSettingTab {
         }
         if (timer !== null)
           window.clearTimeout(timer);
-        this.plugin.settings = { ...DEFAULT_SETTINGS };
-        this.plugin.applySettingsToApi();
-        await this.plugin.saveSettings();
+        await this.plugin.replaceSettings(migrateSettings({}));
         this.display();
         new import_obsidian11.Notice(t("settings.resetDone"));
       });
@@ -9622,9 +9878,7 @@ var WorkbuddianSettingTab = class extends import_obsidian11.PluginSettingTab {
         if (!file)
           return;
         try {
-          this.plugin.settings = migrateSettings(JSON.parse(await file.text()));
-          this.plugin.applySettingsToApi();
-          await this.plugin.saveSettings();
+          await this.plugin.replaceSettings(parseImportedSettings(await file.text()));
           new import_obsidian11.Notice(t("settings.importDone"));
           this.display();
         } catch (e) {
@@ -9700,7 +9954,8 @@ var WorkbuddianSettingTab = class extends import_obsidian11.PluginSettingTab {
       const label = t(args[0] === "enable" ? "plugins.enable" : args[0] === "disable" ? "plugins.disable" : "plugins.update");
       btn.disabled = true;
       btn.setText(t("plugins.working"));
-      (0, import_child_process6.execFile)(codebuddyPath, ["plugin", ...args, plugin.name], { timeout: 2e4 }, (err) => {
+      const cli = buildSpawnCommand(codebuddyPath, this.plugin.settings.nodePath, ["plugin", ...args, plugin.name]);
+      (0, import_child_process6.execFile)(cli.command, cli.args, { timeout: 2e4, shell: cli.shell, windowsHide: true }, (err) => {
         btn.disabled = false;
         btn.setText(label);
         if (err) {
@@ -10190,6 +10445,14 @@ function buildEditPrompt(selection, instruction) {
   ].join("\n");
 }
 
+// src/shared/editRange.ts
+function replaceOriginalRange(editor, from, to, original, edited) {
+  if (editor.getRange(from, to) !== original)
+    return false;
+  editor.replaceRange(edited, from, to);
+  return true;
+}
+
 // src/features/inline-edit/index.ts
 init_i18n();
 async function collectEditResult(api, sessionId, prompt, vaultPath) {
@@ -10258,6 +10521,8 @@ function runInlineEdit(app, api, editor, vaultPath) {
     new import_obsidian13.Notice(t("inline.selectFirst"));
     return;
   }
+  const from = editor.getCursor("from");
+  const to = editor.getCursor("to");
   new InstructionModal2(app, async (instruction) => {
     const notice = new import_obsidian13.Notice(t("inline.editing"), 0);
     try {
@@ -10267,7 +10532,10 @@ function runInlineEdit(app, api, editor, vaultPath) {
         new import_obsidian13.Notice(t("inline.noResult"));
         return;
       }
-      new DiffModal(app, lineDiff(selection, edited), () => editor.replaceSelection(edited)).open();
+      new DiffModal(app, lineDiff(selection, edited), () => {
+        if (!replaceOriginalRange(editor, from, to, selection, edited))
+          new import_obsidian13.Notice(t("inline.selectionChanged"));
+      }).open();
     } catch (e) {
       notice.hide();
       new import_obsidian13.Notice(t("inline.editFailed") + (e instanceof Error ? e.message : String(e)));
@@ -10299,6 +10567,8 @@ var FloatingInlineEdit = class {
     this.vaultPath = vaultPath;
     this.el = null;
     this.diffEl = null;
+    this.range = null;
+    // 发起编辑时的选区，写回时用
     this.outsideClickHandler = null;
     /** 保存的选区(右键菜单触发时编辑器失焦选区被清,先存下来) */
     this.savedSel = null;
@@ -10321,6 +10591,7 @@ var FloatingInlineEdit = class {
       return false;
     }
     const from = this.editor.getCursor("from");
+    this.range = { from, to: this.editor.getCursor("to") };
     const pos = cm.state.doc.length === 0 ? 0 : Math.min(this.cursorToPos(from), cm.state.doc.length);
     const coords = cm.coordsAtPos(pos, 1);
     if (!coords) {
@@ -10393,7 +10664,9 @@ var FloatingInlineEdit = class {
     renderDiffRows(this.diffEl, lineDiff(selection, edited));
     const row = this.el.createDiv({ cls: "workbuddian-floating-edit-actions" });
     row.createEl("button", { text: t("inline.accept"), cls: "mod-cta" }).onclick = () => {
-      this.editor.replaceSelection(edited);
+      const { from, to } = this.range;
+      if (!replaceOriginalRange(this.editor, from, to, selection, edited))
+        new import_obsidian14.Notice(t("inline.selectionChanged"));
       this.close();
     };
     row.createEl("button", { text: t("inline.reject") }).onclick = () => this.close();
@@ -10421,11 +10694,26 @@ var FloatingInlineEdit = class {
 
 // src/main.ts
 init_i18n();
+
+// src/core/session/serialDataWriter.ts
+function createSerialUpdater(load, save) {
+  let tail = Promise.resolve();
+  return (patch) => {
+    const run = tail.then(async () => save(patch(await load())));
+    tail = run.catch(() => {
+    });
+    return run;
+  };
+}
+
+// src/main.ts
 var WorkbuddianPlugin = class extends import_obsidian15.Plugin {
   constructor() {
     super(...arguments);
     this.chatView = null;
     this.codebuddyLoginModal = null;
+    /** data.json 的唯一写入口：设置和会话的保存排队执行，互不覆盖 */
+    this.updateData = createSerialUpdater(() => this.loadData(), (data) => this.saveData(data));
   }
   async onload() {
     try {
@@ -10620,11 +10908,10 @@ var WorkbuddianPlugin = class extends import_obsidian15.Plugin {
       callback: () => {
         void this.activateView();
         setTimeout(() => {
-          var _a;
           const leaf = this.app.workspace.getLeavesOfType(VIEW_TYPE_CHAT)[0];
           const view = leaf == null ? void 0 : leaf.view;
           if (view)
-            (_a = view.searchInputEl) == null ? void 0 : _a.focus();
+            view.openSearch();
         }, 300);
       }
     });
@@ -10642,7 +10929,7 @@ var WorkbuddianPlugin = class extends import_obsidian15.Plugin {
       new import_obsidian15.Notice(t("tabs.nothingToExport"));
       return;
     }
-    const fileName = `${conv.title.replace(/[\\/:*?"<>|]/g, " ")}.md`;
+    const fileName = nextAvailableNotePath(conv.title, this.app.vault.getFiles().map((f) => f.path));
     try {
       await this.app.vault.create(fileName, markdown);
       new import_obsidian15.Notice(t("tabs.exportedAs").replace("{name}", fileName));
@@ -10660,7 +10947,7 @@ var WorkbuddianPlugin = class extends import_obsidian15.Plugin {
       return;
     }
     const date = new Date().toISOString().slice(0, 10);
-    const fileName = `workbuddian-\u5BFC\u51FA-${date}.md`;
+    const fileName = nextAvailableNotePath(`workbuddian-\u5BFC\u51FA-${date}`, this.app.vault.getFiles().map((f) => f.path));
     try {
       await this.app.vault.create(fileName, markdown);
       new import_obsidian15.Notice(t("tabs.exportedAs").replace("{name}", fileName));
@@ -10670,8 +10957,18 @@ var WorkbuddianPlugin = class extends import_obsidian15.Plugin {
   }
   /** 会话持久化单点：读出旧数据、换掉会话段、整体写回（管理器回调唯一入口） */
   async persistConversations(conversations) {
-    const data = normalizePersistedData(await this.loadData());
-    await this.saveData({ ...data, conversations });
+    await this.updateData((raw) => ({ ...normalizePersistedData(raw), conversations }));
+  }
+  /** 整体替换设置（重置 / 导入）：就地更新，已打开的面板共用同一个设置对象，替换对象会让它们一直用旧设置 */
+  async replaceSettings(next) {
+    const backendChanged = next.backend !== this.settings.backend;
+    Object.assign(this.settings, next);
+    applyLang(this.settings.language);
+    this.applySettingsToApi();
+    await this.saveSettings();
+    this.refreshOpenViews();
+    if (backendChanged)
+      new import_obsidian15.Notice(t("hermes.needRestart"));
   }
   /** 语言切换后就地刷新所有已打开的聊天面板，无需重开面板或 Cmd+R */
   refreshOpenViews() {
@@ -10697,13 +10994,11 @@ var WorkbuddianPlugin = class extends import_obsidian15.Plugin {
     this.api.setCustomAgentsJson(this.settings.customAgentsJson);
     this.api.setThoughtLevel(this.settings.thoughtLevel);
     if (this.api instanceof HermesProvider) {
-      let changed = false;
       const discovered = discoverHermes();
+      const gatewayUrl = gatewaySetting(this.settings.hermesGatewayUrl, discovered);
+      let changed = gatewayUrl !== this.settings.hermesGatewayUrl;
+      this.settings.hermesGatewayUrl = gatewayUrl;
       if (discovered) {
-        if (!this.settings.hermesGatewayUrl) {
-          this.settings.hermesGatewayUrl = discovered.gatewayUrl;
-          changed = true;
-        }
         if (discovered.apiKey && isLocalHermesGateway(this.settings.hermesGatewayUrl) && this.settings.hermesApiKey !== discovered.apiKey) {
           this.settings.hermesApiKey = discovered.apiKey;
           changed = true;
@@ -10773,11 +11068,7 @@ var WorkbuddianPlugin = class extends import_obsidian15.Plugin {
     this.settings = migrateSettings(data.settings);
   }
   async saveSettings() {
-    const merged = {
-      ...normalizePersistedData(await this.loadData()),
-      settings: this.settings
-    };
-    await this.saveData(merged);
+    await this.updateData((raw) => ({ ...normalizePersistedData(raw), settings: this.settings }));
     this.api.setCodebuddyPath(this.settings.codebuddyPath);
     applyPrimaryColor(this.settings.primaryColor);
   }

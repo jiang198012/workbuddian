@@ -78,7 +78,8 @@ export function mapPermissionRequest(
         : rawToolName || (typeof toolCall.title === 'string' ? toolCall.title : 'tool'));
     // 计划批准特化只看内层工具：rawInput.toolName === 'ExitPlanMode'
     // （DeferExecuteTool 也会包装普通 MCP/委托调用——2026-08-03 实测 mcp__fake__echo 走同一包装器）
-    const isPlan = rawToolName === 'ExitPlanMode';
+    // 2.177 起 CLI 也会直接调用 ExitPlanMode，此时入参为空，只有工具名
+    const isPlan = rawToolName === 'ExitPlanMode' || toolName === 'ExitPlanMode';
     const isQuestion = profile.supportsQuestions && toolName === 'AskUserQuestion';
     const options: PermissionOptionData[] = (Array.isArray(p.options) ? p.options : [])
         .map((o) => {

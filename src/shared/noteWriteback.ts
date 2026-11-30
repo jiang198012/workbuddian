@@ -31,10 +31,12 @@ export function formatAssistantReply(conversationTitle: string, content: string,
 
 export function nextAvailableNotePath(desiredName: string, existingPaths: Iterable<string>): string {
     const base = sanitizeNoteName(desiredName);
-    const existing = new Set(existingPaths);
+    // macOS / Windows 的文件系统默认不分大小写：只差大小写也算已存在
+    const existing = new Set([...existingPaths].map((p) => p.toLowerCase()));
+    const taken = (name: string) => existing.has(name.toLowerCase());
     const first = `${base}.md`;
-    if (!existing.has(first)) return first;
+    if (!taken(first)) return first;
     let index = 2;
-    while (existing.has(`${base}-${index}.md`)) index++;
+    while (taken(`${base}-${index}.md`)) index++;
     return `${base}-${index}.md`;
 }

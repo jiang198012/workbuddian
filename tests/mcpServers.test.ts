@@ -68,4 +68,14 @@ describe('mcpMention (@ 下拉插入的 MCP 引用)', () => {
         expect(mcpMention('filesystem')).toBe('mcp/filesystem');
         expect(extractMcpNames(`读一下 @${mcpMention('filesystem')} 里的文件`)).toEqual(['filesystem']);
     });
+
+    it('keeps fields of URL-based servers when the list is edited (WB-06)', () => {
+        const json = '[{"name":"remote","type":"http","url":"http://127.0.0.1:9/mcp","headers":[{"name":"a","value":"b"}]}]';
+        const [server] = parseMcpServers(json);
+        server.disabled = true;
+        const saved = JSON.parse(serializeMcpServers([server]))[0];
+        expect(saved).toMatchObject({ name: 'remote', type: 'http', url: 'http://127.0.0.1:9/mcp', headers: [{ name: 'a', value: 'b' }], disabled: true });
+        server.disabled = undefined;
+        expect(activeMcpServers([server])).toEqual([]); // ACP 不接受远程形态，不能当成空命令的 stdio 发出去
+    });
 });

@@ -4,6 +4,7 @@ import { HermesProvider } from '../../providers/hermes';
 import { lineDiff, type DiffLine } from '../../shared/lineDiff';
 import { renderDiffRows } from '../../shared/diffRows';
 import { buildEditPrompt } from '../../shared/editPrompt';
+import { replaceOriginalRange } from '../../shared/editRange';
 import { t } from '../../i18n';
 
 async function collectEditResult(api: CodebuddyProvider | HermesProvider, sessionId: string, prompt: string, vaultPath?: string): Promise<string> {
@@ -53,13 +54,17 @@ class DiffModal extends Modal {
 export function runInlineEdit(app: App, api: CodebuddyProvider | HermesProvider, editor: Editor, vaultPath?: string) {
     const selection = editor.getSelection();
     if (!selection.trim()) { new Notice(t('inline.selectFirst')); return; }
+    const from = editor.getCursor('from');
+    const to = editor.getCursor('to');
     new InstructionModal(app, async (instruction) => {
         const notice = new Notice(t('inline.editing'), 0);
         try {
             const edited = await collectEditResult(api, api.generateId(), buildEditPrompt(selection, instruction), vaultPath);
             notice.hide();
             if (!edited) { new Notice(t('inline.noResult')); return; }
-            new DiffModal(app, lineDiff(selection, edited), () => editor.replaceSelection(edited)).open();
+            new DiffModal(app, lineDiff(selection, edited), () => {
+                if (!replaceOriginalRange(editor, from, to, selection, edited)) new Notice(t('inline.selectionChanged'));
+            }).open();
         } catch (e) {
             notice.hide();
             new Notice(t('inline.editFailed') + (e instanceof Error ? e.message : String(e)));
