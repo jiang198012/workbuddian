@@ -18,7 +18,7 @@ project: Workbuddian
 domain: Obsidian plugin / AI chat / local AI agent / Hermes Agent / CodeBuddy CLI / WorkBuddy
 audience: Obsidian desktop users (Windows / macOS)
 runtime: Obsidian 1.7.2+; CodeBuddy CLI, the WorkBuddy desktop app, or Hermes Agent
-status: stable (2.6.25)
+status: stable (2.7.0)
 license: MIT
 -->
 
@@ -46,6 +46,7 @@ license: MIT
 | **`@` references** | Attach notes, any file, subagents and MCP servers to one message; text selected in a note is sent as context automatically |
 | **`/` commands and Skills** | Built-in commands, prompt templates, installed WorkBuddy / CodeBuddy Skills and custom commands in your vault; any other `/command` is passed to the CLI as is |
 | **Approvals and permission modes** | Confirm file writes, edits, shell commands and MCP calls in the bubble; switch between three permission modes |
+| **Question cards and task progress** | The agent can ask you questions with single choice, multiple choice or your own text; task lists update live in the reply. For supported connections, see [Question cards](#question-cards) and [Task progress](#task-progress) |
 | **Line-level diffs and one-click undo** | Every edit shows the changed lines; partial edits to vault files can be undone with one click, with safety checks so later changes are not overwritten |
 | **Inline edit** | Select text and let the AI rewrite it in place without leaving the note |
 | **Conversation management** | Tabs, pinning, renaming, search, reopening with `/resume`, forking, separate conversations in two panels, automatic titles, export as notes |
@@ -171,6 +172,27 @@ Select the shield icon in the input toolbar to switch the permission mode:
 - **Plan (read-only)**: the agent first writes a plan without changing anything and shows a "Plan ready" card with "Execute", "Always execute" and "Cancel". If you choose to execute, it continues in the same turn.
 - **Full access**: no prompts; actions run directly. Use it only when you trust the current task.
 
+### Question cards
+
+When the agent needs you to choose, a question card appears in the reply. It can hold several questions with single choice, multiple choice or your own text, and you can submit once every question is answered. Select "Skip" to let the agent carry on without cancelling the turn. The agent also asks first in "Full access" mode.
+
+| Connection | Question cards |
+| --- | --- |
+| Official CodeBuddy CLI | Supported |
+| WorkBuddy desktop app, native account route | Supported |
+| WorkBuddy desktop app, sidecar | Not supported yet |
+| Hermes Agent | Not supported yet |
+
+Keep in mind:
+
+- If you switch conversations or close the panel before answering, the turn is cancelled.
+- The time you take to answer counts toward the CLI timeout.
+- Question cards and answers are not saved. They disappear when you send another message or switch conversations.
+
+### Task progress
+
+With the CodeBuddy backend, when the agent lists tasks with its task tools (TaskCreate / TaskUpdate), the reply shows how many are done and the status of each one, updated live. Unfinished tasks carry over to the next turn and appear the next time a task changes. Task progress is not saved; it disappears when you send another message or switch conversations.
+
 ### Line-level diffs and one-click undo
 
 After each edit or write, the tool card shows a structured diff (collapsed by default). Partial edits to vault files can be undone with one click; whole-file writes and pure deletions have no undo button. Undo is refused, with the reason, if the file has changed since or the replaced text is no longer unique, so your own changes are never overwritten.
@@ -183,7 +205,7 @@ Select text in a note and press **Ctrl/Cmd + Shift + E**, or right-click and cho
 
 - Right-click a tab to pin, rename, fork (with the full history), delete, export as note, or copy to clipboard. Deleting shows the message count and warns that it cannot be undone.
 - Reopen a closed conversation with `/resume` or "Search chats…".
-- New conversations get a title automatically after the first reply; names you set yourself are not overwritten.
+- New conversations get a title automatically after the first reply; names you set yourself are not overwritten. Title requests always use the "Default (ask each step)" mode. If a tool call appears, the request stops and the truncated title is kept.
 - Command palette: "New conversation", "Search conversations", "Export current conversation as note", "Export all conversations as note".
 
 ### Write replies back to notes
@@ -335,7 +357,7 @@ Not yet; only Windows and macOS desktop are supported.
 
 ## Latest release
 
-**2.6.25**: if `.workbuddy` was moved to another drive and linked back with a directory junction or symbolic link, the plugin now connects to the WorkBuddy desktop app instead of failing with `E_ENDPOINT_UNTRUSTED`.
+**2.7.0**: the agent can ask you questions with [question cards](#question-cards), and [task progress](#task-progress) updates live in the reply. Automatic titles no longer treat your message as a task to carry out, and title requests always use the "Default (ask each step)" mode.
 
 See [CHANGELOG.md](CHANGELOG.md) for the full version history.
 
