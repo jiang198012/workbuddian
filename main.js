@@ -6632,9 +6632,10 @@ function confirmExternalAccess(app, paths) {
 function fallbackTitle(content) {
   return content.substring(0, 30) + (content.length > 30 ? "..." : "");
 }
+var TITLE_LABEL = /^["'「『《<*]*(?:(?:会话|对话|聊天)?标题[\s*]*[：:，]|(?:(?:chat|conversation|session)\s+)?title[\s*]*[：:])(.*)/i;
 function sanitizeTitle(raw) {
   var _a;
-  const firstLine = ((_a = raw.split("\n")[0]) != null ? _a : "").trim();
+  const firstLine = ((_a = raw.split("\n")[0]) != null ? _a : "").trim().replace(TITLE_LABEL, (_, title) => title.replace(/\*\*/g, "").trim());
   const stripped = firstLine.replace(/^["'「『《<]+|["'」』》>。.!?！？]+$/g, "").trim();
   return stripped.slice(0, 20);
 }
