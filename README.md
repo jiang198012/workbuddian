@@ -18,7 +18,7 @@ project: Workbuddian
 domain: Obsidian 插件 / AI 聊天 / 本地 AI agent / Hermes Agent / CodeBuddy CLI / WorkBuddy
 audience: Obsidian 桌面端用户（Windows / macOS），中文为主
 runtime: Obsidian 1.7.2+；CodeBuddy CLI、WorkBuddy 桌面端或 Hermes Agent
-status: stable (2.7.1)
+status: stable (2.7.2)
 license: MIT
 -->
 
@@ -361,7 +361,7 @@ WorkBuddy 很可能以管理员身份运行，而 Obsidian 不是。完全退出
 
 ## 最新版本
 
-**2.7.1**：修复权限、停止按钮、会话显示和数据保存等问题。本机 Hermes CLI 无法使用时，要你确认才会改用不弹批准卡的轻量版；停止按钮只停对应的会话，停止后可以马上继续发送；关闭 Obsidian 窗口时，会结束插件启动的官方 CodeBuddy CLI。
+**2.7.2**：首次安装或更新后，如果确认连不上 AI 应用，输入框上方会出现一行灰色小字，点开可以看 CodeBuddy、WorkBuddy 或 Hermes 的登录或设置步骤。连上后它会自动消失；点 × 后，这个版本不再显示。
 
 完整的版本记录见 [CHANGELOG.md](CHANGELOG.md)。
 

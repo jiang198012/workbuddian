@@ -18,7 +18,7 @@ project: Workbuddian
 domain: Obsidian plugin / AI chat / local AI agent / Hermes Agent / CodeBuddy CLI / WorkBuddy
 audience: Obsidian desktop users (Windows / macOS)
 runtime: Obsidian 1.7.2+; CodeBuddy CLI, the WorkBuddy desktop app, or Hermes Agent
-status: stable (2.7.1)
+status: stable (2.7.2)
 license: MIT
 -->
 
@@ -361,7 +361,7 @@ Not yet; only Windows and macOS desktop are supported.
 
 ## Latest release
 
-**2.7.1**: fixes permissions, the stop button, how chats are shown, saving data and more. If the local Hermes CLI is not working, the plugin now asks before switching to lite mode, which has no approval cards. The stop button stops only its own conversation, and you can send again right away. Closing the Obsidian window also stops the official CodeBuddy CLI that the plugin started.
+**2.7.2**: after a first install or an update, a line of gray text appears above the input box if the plugin confirms it can't connect to an AI app. Open it to see how to sign in to or set up CodeBuddy, WorkBuddy or Hermes. It goes away once you're connected. If you close it with ×, it stays hidden for that version.
 
 See [CHANGELOG.md](CHANGELOG.md) for the full version history.
 
