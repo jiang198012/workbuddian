@@ -54,3 +54,33 @@ Empty `.gitkeep`-only dirs (`core/providers`, `core/runtime`, `core/security`, `
 - **Tests deliberately cover only the Obsidian-free logic modules** — `providers/codebuddy`, `utils/cliPath`, `core/session`, `core/context`, `shared`, `types`. There is **no `moduleNameMapper` for `obsidian`**, so any module that `import ... from 'obsidian'` (all of `features/chat/*` and `features/settings/*`) is untestable as-is and no test imports it. `tests/mocks/obsidian.ts` exists but is currently unreferenced.
 - **Keep new logic testable by keeping it out of `obsidian`-importing files** — put pure logic in `core`/`shared`/`utils`/`types` and have the view layer call into it, mirroring the existing split (e.g. `input.ts` delegates to `assembleContext.ts` and `atReferences.ts`).
 - `tests/acpClient.test.ts` mocks `child_process` (`jest.mock('child_process')`) to drive the ACP transport without a real CLI; `tests/api.test.ts` / `tests/providerCallbacks.test.ts` instead mock `providers/codebuddy/acp/client` (shared harness: `tests/helpers/fakeAcpClient.ts`) to pin the generator contract. `scripts/acp-smoke.mjs` runs a manual regression against the real CLI (not part of jest).
+
+### 更新 Obsidian 市场
+1. 在浏览器登录 `https://community.obsidian.md/account/plugins/workbuddian`。
+2. 点击右上角 **⋯ → Check for new releases**。
+3. 等待市场扫描完成，Reviews 中对应版本显示 **Completed**。
+4. 确认 **Current release** 的版本号已更新。
+
+## Obsidian 插件发布规则
+
+### 发版前检查
+
+1. 读取当前项目的发布说明、`package.json`、`manifest.json`、`versions.json` 和 `.github/workflows/release.yml`，确认本次发布范围、版本和工作流行为，不沿用文档中的历史版本号。
+2. 发版前执行 `npm test` 和 `npm run build`，确认测试通过、类型检查与生产构建成功；检查 `main.js`、`manifest.json`、`styles.css` 与本次代码对应。
+3. 确认 `manifest.json` 的 `version` 为本次版本，`minAppVersion` 满足实际使用的 Obsidian API 最低要求，`isDesktopOnly` 符合产品需求；API 最低版本按当前官方文档核实，不硬编码旧示例值。
+
+### GitHub Release
+
+1. 普通 `push` 默认仅推 `origin`（Harness）；只有用户明确要求发布到 GitHub 或双推时，才执行 GitHub 发布流程。双推时依次推 `origin`、`github`，明确要求只推 GitHub 时仅推 `github`。
+2. 推送前核对实际远程地址、发布分支、版本及分支和标签推送的授权；本项目 GitHub 仓库为 `jiang198012/workbuddian`，执行时仍以实际远程配置核实，不套用其他项目仓库或历史分支名。
+3. 创建 annotated tag；标签必须与 `manifest.json` 的 `version` 完全一致，不加 `v` 前缀。推送前检查同名标签，推送后逐个核对实际目标远程的引用及其指向的提交。
+4. 发布前读取 `.github/workflows/release.yml` 的实际触发条件、构建、测试和发布步骤；由工作流自动发布时，等待本次运行完成，并核验实际 Release，不能仅凭标签已推送就认定发布成功。
+5. 使用 `gh release view` 核对本次 Release，确认直接附带 `main.js`、`manifest.json`、`styles.css` 三个资产且与本次版本一致，不以源码压缩包代替插件资产。
+6. 按发布工作流生成并核验构建证明。本项目工作流对 `main.js`、`styles.css` 生成证明；下载本次资产后使用 `gh attestation verify` 核验。调用前确认当前 CLI 参数、仓库和 signer workflow，签名工作流应指向本项目的 `.github/workflows/release.yml`，不硬编码旧 action 版本。
+
+### 常见问题
+
+- Release tag 与 `manifest.json` 版本不一致：先核实发布状态、引用关系和影响，再按授权修复，不默认删除标签或 Release。
+- `minAppVersion` 不满足 API 要求：核实实际最低版本，并同步修正兼容性声明。
+- 设置页标题：按项目约定使用 `new Setting(containerEl).setName(...).setHeading()`；使用前核实当前 API 的适用性，避免直接 `createEl("h3")` 导致审核问题。
+- 缺少构建证明：先检查项目发布要求和工作流，再修正生成与上传步骤。
