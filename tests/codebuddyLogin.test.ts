@@ -137,4 +137,8 @@ describe('codebuddyLoginSupport (#17)', () => {
         expect(codebuddyLoginSupport(cliWithProduct(null))).toBe('missing');
         expect(codebuddyLoginSupport(cliWithProduct({ productName: 'Other' }))).toBe('missing');
     });
+    it('填写的 CLI 已不存在 → missing，即使路径看起来是 WorkBuddy', () => {
+        const removed = join(mkdtempSync(join(tmpdir(), 'cb-login-')), 'WorkBuddy', 'Resources', 'app.asar.unpacked', 'cli', 'bin', 'codebuddy');
+        expect(codebuddyLoginSupport(removed)).toBe('missing');
+    });
 });

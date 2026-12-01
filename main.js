@@ -896,8 +896,9 @@ function resolveCodebuddyPath(customPath) {
   const names = isWin() ? ["codebuddy.exe", "codebuddy.cmd", "codebuddy"] : ["codebuddy"];
   const official = (_a = firstHit(candidates.filter(isOfficialCodebuddyCli))) != null ? _a : findOnPath(names, isOfficialCodebuddyCli);
   if (official) {
-    bbLog("[WB] resolved official codebuddy path:", official);
-    return official;
+    const script = npmPackageScript(official);
+    bbLog("[WB] resolved official codebuddy path:", script);
+    return script;
   }
   const bundled = (_b = firstHit(candidates.filter(isWorkbuddyBundledCli))) != null ? _b : findOnPath(names, isWorkbuddyBundledCli);
   if (bundled) {
@@ -906,11 +907,22 @@ function resolveCodebuddyPath(customPath) {
   }
   return "";
 }
+function isCliFileMissing(scriptPath) {
+  return path2.isAbsolute(scriptPath) && !fs2.existsSync(scriptPath);
+}
+function npmPackageScript(scriptPath) {
+  if (!isWin() || !/^(codebuddy|codebuddy-code|cbc)\.cmd$/i.test(path2.basename(scriptPath)))
+    return scriptPath;
+  const dir = path2.dirname(scriptPath);
+  const modules = path2.basename(dir) === ".bin" ? path2.dirname(dir) : path2.join(dir, "node_modules");
+  const script = path2.join(modules, "@tencent-ai", "codebuddy-code", "bin", "codebuddy");
+  return fs2.existsSync(scriptPath) && fs2.existsSync(script) ? script : scriptPath;
+}
 function isOfficialCodebuddyCli(scriptPath) {
   var _a;
-  let realPath = scriptPath;
+  let realPath = npmPackageScript(scriptPath);
   try {
-    realPath = fs2.realpathSync(scriptPath);
+    realPath = fs2.realpathSync(realPath);
   } catch (e) {
   }
   try {
@@ -3107,6 +3119,10 @@ var AcpClient = class {
     return new Promise((resolve2, reject) => {
       if (!this.scriptPath) {
         reject(new AcpStartError("cli-not-found", "WorkBuddy CLI not found"));
+        return;
+      }
+      if (isCliFileMissing(this.scriptPath)) {
+        reject(new AcpStartError("cli-not-found", `CLI not found: ${this.scriptPath}`));
         return;
       }
       const acpArgs = [...this.profile.acpArgs, ...this.extraArgs];
@@ -10209,7 +10225,7 @@ var import_child_process7 = require("child_process");
 var import_http3 = require("http");
 var import_fs4 = require("fs");
 function codebuddyLoginSupport(cliPath) {
-  if (!cliPath.trim())
+  if (!cliPath.trim() || isCliFileMissing(cliPath))
     return "missing";
   if (isOfficialCodebuddyCli(cliPath))
     return "official";

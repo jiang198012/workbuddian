@@ -361,7 +361,7 @@ Not yet; only Windows and macOS desktop are supported.
 
 ## Latest release
 
-**2.7.2**: after a first install or an update, a line of gray text appears above the input box if the plugin confirms it can't connect to an AI app. Open it to see how to sign in to or set up CodeBuddy, WorkBuddy or Hermes. It goes away once you're connected. If you close it with ×, it stays hidden for that version.
+**2.7.2**: after a first install or an update, a line of gray text appears above the input box if the plugin confirms it can't connect to an AI app. Open it to see how to sign in to or set up CodeBuddy, WorkBuddy or Hermes. It goes away once you're connected. If you close it with ×, it stays hidden for that version. On Windows, the plugin now recognizes the official CodeBuddy CLI installed with npm. If WorkBuddy is also installed and no CLI path is set, the plugin switches to the official CLI, which may need you to sign in.
 
 See [CHANGELOG.md](CHANGELOG.md) for the full version history.
 

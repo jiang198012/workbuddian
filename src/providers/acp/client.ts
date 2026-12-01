@@ -1,6 +1,6 @@
 import { execFile, spawn, spawnSync } from 'child_process';
 import {
-    findNodeExecutable, isBareFallback, isWindowsWrapper, isWorkbuddyBundledCli, needsWindowsShell,
+    findNodeExecutable, isBareFallback, isCliFileMissing, isWindowsWrapper, isWorkbuddyBundledCli, needsWindowsShell,
 } from '../../utils/cliPath';
 import { bbLog, bbError } from '../../shared/logBuffer';
 import type { AcpUpdate } from './events';
@@ -523,6 +523,11 @@ export class AcpClient {
         return new Promise<void>((resolve, reject) => {
             if (!this.scriptPath) {
                 reject(new AcpStartError('cli-not-found', 'WorkBuddy CLI not found'));
+                return;
+            }
+            // .cmd 经 cmd.exe、脚本经 node 启动时，文件不存在也不会报 ENOENT
+            if (isCliFileMissing(this.scriptPath)) {
+                reject(new AcpStartError('cli-not-found', `CLI not found: ${this.scriptPath}`));
                 return;
             }
             const acpArgs = [...this.profile.acpArgs, ...this.extraArgs];

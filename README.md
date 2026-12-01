@@ -361,7 +361,7 @@ WorkBuddy 很可能以管理员身份运行，而 Obsidian 不是。完全退出
 
 ## 最新版本
 
-**2.7.2**：首次安装或更新后，如果确认连不上 AI 应用，输入框上方会出现一行灰色小字，点开可以看 CodeBuddy、WorkBuddy 或 Hermes 的登录或设置步骤。连上后它会自动消失；点 × 后，这个版本不再显示。
+**2.7.2**：首次安装或更新后，如果确认连不上 AI 应用，输入框上方会出现一行灰色小字，点开可以看 CodeBuddy、WorkBuddy 或 Hermes 的登录或设置步骤。连上后它会自动消失；点 × 后，这个版本不再显示。Windows 上能认出用 npm 安装的官方 CodeBuddy CLI；如果同时装了 WorkBuddy，又没有填写 CLI 路径，会改用官方 CLI，可能需要先登录。
 
 完整的版本记录见 [CHANGELOG.md](CHANGELOG.md)。
 

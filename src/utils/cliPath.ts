@@ -160,8 +160,10 @@ export function resolveCodebuddyPath(customPath: string): string {
     const official = firstHit(candidates.filter(isOfficialCodebuddyCli))
         ?? findOnPath(names, isOfficialCodebuddyCli);
     if (official) {
-        bbLog('[WB] resolved official codebuddy path:', official);
-        return official;
+        // 直接用 node 运行包里的脚本：经 cmd.exe 启动 .cmd 时路径没加引号，有空格会失败
+        const script = npmPackageScript(official);
+        bbLog('[WB] resolved official codebuddy path:', script);
+        return script;
     }
     // 2) 兼容回退：WorkBuddy 桌面版内置 CLI
     const bundled = firstHit(candidates.filter(isWorkbuddyBundledCli))
@@ -174,10 +176,27 @@ export function resolveCodebuddyPath(customPath: string): string {
     return '';
 }
 
+/** 完整路径指向的文件不存在；裸命令由系统在 PATH 里找，这里不判断 */
+export function isCliFileMissing(scriptPath: string): boolean {
+    return path.isAbsolute(scriptPath) && !fs.existsSync(scriptPath);
+}
+
+/**
+ * Windows 上 npm 生成的 codebuddy.cmd 不是链接，脚本和 product.json 在旁边的包目录里：返回那个脚本。
+ * 其他情况原样返回。
+ */
+function npmPackageScript(scriptPath: string): string {
+    if (!isWin() || !/^(codebuddy|codebuddy-code|cbc)\.cmd$/i.test(path.basename(scriptPath))) return scriptPath;
+    const dir = path.dirname(scriptPath);
+    const modules = path.basename(dir) === '.bin' ? path.dirname(dir) : path.join(dir, 'node_modules');
+    const script = path.join(modules, '@tencent-ai', 'codebuddy-code', 'bin', 'codebuddy');
+    return fs.existsSync(scriptPath) && fs.existsSync(script) ? script : scriptPath;
+}
+
 /** 官方 CodeBuddy CLI（npm 全局安装）：product.json 的 productName / authentication.id 精确匹配 */
 export function isOfficialCodebuddyCli(scriptPath: string): boolean {
-    let realPath = scriptPath;
-    try { realPath = fs.realpathSync(scriptPath); } catch { /* 尚未安装或 PATH 裸命令 */ }
+    let realPath = npmPackageScript(scriptPath);
+    try { realPath = fs.realpathSync(realPath); } catch { /* 尚未安装或 PATH 裸命令 */ }
     try {
         const product = JSON.parse(fs.readFileSync(path.join(path.dirname(realPath), '..', 'product.json'), 'utf8'));
         return product?.productName === 'CodeBuddy'

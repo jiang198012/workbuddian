@@ -12,7 +12,8 @@ import { spawn, type ChildProcessWithoutNullStreams } from 'child_process';
 import { request as httpRequest } from 'http';
 import { statSync } from 'fs';
 import {
-    findNodeExecutable, isBareFallback, isOfficialCodebuddyCli, isWindowsWrapper, isWorkbuddyBundledCli, needsWindowsShell,
+    findNodeExecutable, isBareFallback, isCliFileMissing, isOfficialCodebuddyCli, isWindowsWrapper, isWorkbuddyBundledCli,
+    needsWindowsShell,
 } from '../utils/cliPath';
 import { WorkbuddyHostConnection } from '../providers/codebuddy/workbuddyHost';
 
@@ -44,7 +45,7 @@ export type CodebuddyLoginSupport = 'official' | 'workbuddy' | 'missing';
  * WorkBuddy 桌面端已登录的账号，不能也不需要在插件里登录（#17）。
  */
 export function codebuddyLoginSupport(cliPath: string): CodebuddyLoginSupport {
-    if (!cliPath.trim()) return 'missing';
+    if (!cliPath.trim() || isCliFileMissing(cliPath)) return 'missing';
     if (isOfficialCodebuddyCli(cliPath)) return 'official';
     return isWorkbuddyBundledCli(cliPath) ? 'workbuddy' : 'missing';
 }

@@ -1,4 +1,4 @@
-import { resolveCodebuddyPath, resolveHermesPath } from '../src/utils/cliPath';
+import { isCliFileMissing, isOfficialCodebuddyCli, resolveCodebuddyPath, resolveHermesPath } from '../src/utils/cliPath';
 import * as fs from 'fs';
 import * as path from 'path';
 
@@ -15,6 +15,9 @@ function productReader(entries: Array<[script: string, productName: string]>): (
     };
 }
 
+/** Windows 上 npm 全局安装的真实结构：codebuddy.cmd 不是链接，脚本和 product.json 在旁边的包目录里 */
+const npmScript = (shim: string) => path.join(path.dirname(shim), 'node_modules', '@tencent-ai', 'codebuddy-code', 'bin', 'codebuddy');
+
 describe('CodeBuddy CLI discovery', () => {
     const originalEnv = process.env;
     const originalPlatform = process.platform;
@@ -28,17 +31,18 @@ describe('CodeBuddy CLI discovery', () => {
         Object.defineProperty(process, 'platform', { value: platform });
         process.env = { HOME: '/fake', APPDATA: '/fake/appdata', LOCALAPPDATA: '/fake/local', PATH: '' };
         const standalone = platform === 'win32' ? '/fake/appdata/npm/codebuddy.cmd' : '/fake/.local/bin/codebuddy';
+        const script = platform === 'win32' ? npmScript(standalone) : standalone;
         const bundled = platform === 'win32'
             ? '/fake/local/Programs/WorkBuddy/Resources/app.asar.unpacked/cli/bin/codebuddy.exe'
             : '/Applications/WorkBuddy.app/Contents/Resources/app.asar.unpacked/cli/bin/codebuddy';
         (fs.realpathSync as unknown as jest.Mock).mockImplementation((p) => p);
         (fs.readFileSync as unknown as jest.Mock).mockImplementation(productReader([
-            [standalone, 'CodeBuddy'],
+            [script, 'CodeBuddy'],
             [bundled, 'WorkBuddy'],
         ]));
-        existsSync.mockImplementation((p) => p === standalone || p === bundled);
+        existsSync.mockImplementation((p) => p === standalone || p === script || p === bundled);
         // 官方 CLI 优先；显式路径永远原样返回
-        expect(resolveCodebuddyPath('')).toBe(standalone);
+        expect(resolveCodebuddyPath('')).toBe(script);
         expect(resolveCodebuddyPath(standalone)).toBe(standalone);
         expect(resolveCodebuddyPath(bundled)).toBe(bundled);
         // 官方 CLI 不存在时回退 WorkBuddy 内置 CLI
@@ -53,19 +57,20 @@ describe('CodeBuddy CLI discovery', () => {
         Object.defineProperty(process, 'platform', { value: platform });
         const executable = platform === 'win32' ? 'codebuddy.cmd' : 'codebuddy';
         const official = path.join('/custom/npm/bin', executable);
+        const script = platform === 'win32' ? npmScript(official) : official;
         const bundled = path.join('/custom/workbuddy/bin', executable);
         process.env = {
             HOME: '/fake',
             PATH: ['/custom/npm/bin', '/custom/workbuddy/bin'].join(platform === 'win32' ? ';' : ':'),
         };
-        existsSync.mockImplementation((p) => p === official || p === bundled);
+        existsSync.mockImplementation((p) => p === official || p === script || p === bundled);
         (fs.statSync as jest.Mock).mockImplementation((p) => ({ isFile: () => p === official || p === bundled }));
         (fs.realpathSync as unknown as jest.Mock).mockImplementation((p) => p);
         (fs.readFileSync as unknown as jest.Mock).mockImplementation(productReader([
-            [official, 'CodeBuddy'],
+            [script, 'CodeBuddy'],
             [bundled, 'WorkBuddy'],
         ]));
-        expect(resolveCodebuddyPath('')).toBe(official);
+        expect(resolveCodebuddyPath('')).toBe(script);
         // 官方的 product.json 不可识别时回退 bundled
         (fs.readFileSync as unknown as jest.Mock).mockImplementation(productReader([[bundled, 'WorkBuddy']]));
         expect(resolveCodebuddyPath('')).toBe(bundled);
@@ -114,6 +119,58 @@ describe('CodeBuddy CLI discovery', () => {
         (fs.realpathSync as unknown as jest.Mock).mockImplementation((p) => p);
         (fs.readFileSync as unknown as jest.Mock).mockReturnValue(JSON.stringify(product));
         expect(resolveCodebuddyPath('')).toBe('');
+    });
+
+    describe('official CLI installed with npm on Windows', () => {
+        /** 只有给出的文件存在；product.json 只在 npm 的包目录里 */
+        function install(files: string[], script: string): void {
+            existsSync.mockImplementation((p) => files.includes(String(p)));
+            (fs.realpathSync as unknown as jest.Mock).mockImplementation((p) => p);
+            (fs.readFileSync as unknown as jest.Mock).mockImplementation(productReader([[script, 'CodeBuddy']]));
+        }
+        beforeEach(() => {
+            Object.defineProperty(process, 'platform', { value: 'win32' });
+            process.env = { HOME: '/fake', APPDATA: '/fake/appdata', ProgramFiles: '/Program Files', PATH: '' };
+        });
+
+        it('runs the package script directly, so a path with spaces does not go through cmd.exe', () => {
+            const shim = path.join('/Program Files', 'nodejs', 'codebuddy.cmd');
+            install([shim, npmScript(shim)], npmScript(shim));
+            expect(resolveCodebuddyPath('')).toBe(npmScript(shim));
+        });
+
+        it('recognizes the shim in a local node_modules/.bin folder', () => {
+            const shim = path.join('/Program Files', 'nodejs', 'node_modules', '.bin', 'codebuddy.cmd');
+            const script = path.join('/Program Files', 'nodejs', 'node_modules', '@tencent-ai', 'codebuddy-code', 'bin', 'codebuddy');
+            install([shim, script], script);
+            expect(resolveCodebuddyPath('')).toBe(script);
+        });
+
+        it('recognizes an explicit shim but keeps the path as entered', () => {
+            const shim = path.join('/fake/appdata', 'npm', 'codebuddy.cmd');
+            install([shim, npmScript(shim)], npmScript(shim));
+            expect(isOfficialCodebuddyCli(shim)).toBe(true);
+            expect(resolveCodebuddyPath(shim)).toBe(shim);
+        });
+
+        it('ignores other commands, leftover packages and other platforms', () => {
+            const shim = path.join('/fake/appdata', 'npm', 'codebuddy.cmd');
+            const other = path.join('/fake/appdata', 'npm', 'other.cmd');
+            install([shim, other, npmScript(shim)], npmScript(shim));
+            expect(isOfficialCodebuddyCli(other)).toBe(false);
+            Object.defineProperty(process, 'platform', { value: 'darwin' });
+            expect(isOfficialCodebuddyCli(shim)).toBe(false);
+            Object.defineProperty(process, 'platform', { value: 'win32' });
+            install([npmScript(shim)], npmScript(shim)); // 命令已删除，只剩包目录
+            expect(isOfficialCodebuddyCli(shim)).toBe(false);
+        });
+    });
+
+    it('only checks whether full paths exist', () => {
+        existsSync.mockImplementation((p) => p === '/installed/codebuddy');
+        expect(isCliFileMissing('/installed/codebuddy')).toBe(false);
+        expect(isCliFileMissing('/removed/codebuddy.cmd')).toBe(true);
+        expect(isCliFileMissing('codebuddy')).toBe(false); // 裸命令由系统在 PATH 里找
     });
 
     it('detects WorkBuddy installed in Program Files (x86) on another drive', () => {

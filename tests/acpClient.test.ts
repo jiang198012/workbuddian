@@ -85,6 +85,21 @@ describe('AcpClient codec & dispatch', () => {
         expect(mockedSpawn).not.toHaveBeenCalled();
     });
 
+    it.each(['/removed/codebuddy', '/removed/codebuddy.cmd'])('reports cli-not-found without spawning when %s no longer exists', async (cliPath) => {
+        const { client } = makeClient();
+        client.setCliPath(cliPath);
+        // .cmd 经 cmd.exe、脚本经 node 启动时，文件不存在也不会报 ENOENT
+        const existsSync = jest.requireMock('fs').existsSync as jest.Mock;
+        existsSync.mockImplementation((p) => p !== cliPath);
+        mockedSpawn.mockReturnValue(createFakeProc().proc as any);
+        try {
+            const started = client.ensureStarted().catch((e) => e);
+            client.dispose();
+            expect(await started).toMatchObject({ tier: 'cli-not-found' });
+            expect(mockedSpawn).not.toHaveBeenCalled();
+        } finally { existsSync.mockImplementation(() => true); }
+    });
+
     it('writes newline-delimited JSON-RPC requests with incrementing ids', async () => {
         const { proc, emitJson, stdinWrites } = createFakeProc();
         mockedSpawn.mockReturnValue(proc as any);

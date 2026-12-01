@@ -1062,7 +1062,7 @@
     font-size: var(--font-ui-smaller);
 }
 .workbuddian-setup-icon { display: flex; --icon-size: 13px; }
-.workbuddian-setup-text { flex: 1; min-width: 0; }
+.workbuddian-setup-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 button.workbuddian-setup-link {
     height: auto;
     padding: 0;
