@@ -80,6 +80,34 @@ describe('sanitizeTitle', () => {
     });
     it('keeps the trailing words when the user message is unknown', () => {
         expect(sanitizeTitle('如何写会话标题')).toBe('如何写会话标题');
+        expect(sanitizeTitle('颜色和水果示例标题')).toBe('颜色和水果示例标题');
+    });
+    // 末尾单独的「标题」：误删会改变意思，所以只处理「示例」「问答」这类本身没有标题的词
+    it.each([
+        ['颜色和水果示例标题', '颜色和水果示例'], // 这两条是 2026-12-01 的原始输出
+        ['颜色和水果常见例子标题', '颜色和水果常见例子'],
+        ['喜欢的颜色和水果问答标题', '喜欢的颜色和水果问答'],
+        ['**番茄工作法解释标题**', '番茄工作法解释'],
+        ['「历史书推荐标题」。', '历史书推荐'],
+    ])('drops the bare trailing label in %j', (raw, title) => {
+        expect(sanitizeTitle(raw, '颜色和水果，各举三个常见的例子')).toBe(title);
+    });
+    it('applies the 20-character cap after dropping the bare trailing label', () => {
+        expect(sanitizeTitle('字'.repeat(17) + '示例标题', '随便聊聊')).toBe('字'.repeat(17) + '示例');
+    });
+    it.each([
+        ['为论文起标题', '给这篇论文起名'], // 2026-12-01 的原始输出，是正常标题
+        ['为论文起标题', '这篇论文叫什么好'],
+        ['调小网页标题', '把网页最上面那行大字改小一点'],
+        ['吸引点击的公众号标题', '公众号推文最上面那行字怎么写'],
+        ['调整页面主标题', '把最上面那行字改大'],
+        ['编程例子标题', '给这个编程例子起个名字'],
+        ['编程示例标题', '给这个编程示例想个题目'],
+        ['放大问答示例标题', 'Make the heading of the Q&A example bigger'],
+        ['代码示例标题样式', '把代码示例的样式改一下'], // 不在末尾
+        ['示例标题', '颜色和水果，各举三个常见的例子'], // 去掉后太短
+    ])('keeps %j when the user said %j', (title, userText) => {
+        expect(sanitizeTitle(title, userText)).toBe(title);
     });
     it.each([
         '标题样式调整',

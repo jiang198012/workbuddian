@@ -13,6 +13,12 @@ const TITLE_LABEL = /^["'「『《<*]*(?:(?:会话|对话|聊天)?标题[\s*]*[�
 
 /** 提示词里的「会话标题」有时会接在标题末尾，如「双问题交互测试会话标题」（连同前面的「的」和分隔符一起去掉，「目的」除外） */
 const TITLE_SUFFIX = /[\s:：\-—]*(?:(?<!目)的)?(?:会话|对话|聊天)标题(?=["'」』》>。.!?！？*\s]*$)/;
+/**
+ * 末尾单独的「标题」，如「颜色和水果示例标题」。误删会改变意思（「调小网页标题」会变成「调小网页」），
+ * 所以只处理本身没有标题的词，去掉后至少剩 4 个字，用户消息也不能提到题目、起名之类。
+ */
+const BARE_SUFFIX = /(?<=.{2}(?:示例|例子|举例|实例|问答|简答|解释|推荐|比较|测试))标题(?=["'」』》>。.!?！？*\s]*$)/;
+const NAMING = /题目|[起取命]名|名字|名称|heading|headline|\bh[1-6]\b/i;
 /** 去掉后缀后，剩下的是在描述提示词，如「为另一个助手生成提问会话标题」「生成会话标题」 */
 const PROMPT_LEAK = /另一个助手|(?:生成|输出)$/;
 
@@ -23,9 +29,12 @@ const PROMPT_LEAK = /另一个助手|(?:生成|输出)$/;
 export function sanitizeTitle(raw: string, userText?: string): string {
     let firstLine = (raw.split('\n')[0] ?? '').trim()
         .replace(TITLE_LABEL, (_, title: string) => title.replace(/\*\*/g, '').trim());
-    if (userText !== undefined && !/标题|title/i.test(userText) && TITLE_SUFFIX.test(firstLine)) {
-        firstLine = firstLine.replace(TITLE_SUFFIX, '').replace(/\*\*/g, '').trim();
-        if (PROMPT_LEAK.test(firstLine)) return '';
+    if (userText !== undefined && !/标题|title/i.test(userText)) {
+        const suffix = TITLE_SUFFIX.test(firstLine) || NAMING.test(userText) ? TITLE_SUFFIX : BARE_SUFFIX;
+        if (suffix.test(firstLine)) {
+            firstLine = firstLine.replace(suffix, '').replace(/\*\*/g, '').trim();
+            if (PROMPT_LEAK.test(firstLine)) return '';
+        }
     }
     const stripped = firstLine.replace(/^["'「『《<]+|["'」』》>。.!?！？]+$/g, '').trim();
     return stripped.slice(0, 20);

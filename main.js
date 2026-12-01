@@ -6841,14 +6841,19 @@ function fallbackTitle(content) {
 }
 var TITLE_LABEL = /^["'「『《<*]*(?:(?:会话|对话|聊天)?标题[\s*]*[：:，]|(?:(?:chat|conversation|session)\s+)?title[\s*]*[：:])(.*)/i;
 var TITLE_SUFFIX = /[\s:：\-—]*(?:(?<!目)的)?(?:会话|对话|聊天)标题(?=["'」』》>。.!?！？*\s]*$)/;
+var BARE_SUFFIX = /(?<=.{2}(?:示例|例子|举例|实例|问答|简答|解释|推荐|比较|测试))标题(?=["'」』》>。.!?！？*\s]*$)/;
+var NAMING = /题目|[起取命]名|名字|名称|heading|headline|\bh[1-6]\b/i;
 var PROMPT_LEAK = /另一个助手|(?:生成|输出)$/;
 function sanitizeTitle(raw, userText) {
   var _a;
   let firstLine = ((_a = raw.split("\n")[0]) != null ? _a : "").trim().replace(TITLE_LABEL, (_, title) => title.replace(/\*\*/g, "").trim());
-  if (userText !== void 0 && !/标题|title/i.test(userText) && TITLE_SUFFIX.test(firstLine)) {
-    firstLine = firstLine.replace(TITLE_SUFFIX, "").replace(/\*\*/g, "").trim();
-    if (PROMPT_LEAK.test(firstLine))
-      return "";
+  if (userText !== void 0 && !/标题|title/i.test(userText)) {
+    const suffix = TITLE_SUFFIX.test(firstLine) || NAMING.test(userText) ? TITLE_SUFFIX : BARE_SUFFIX;
+    if (suffix.test(firstLine)) {
+      firstLine = firstLine.replace(suffix, "").replace(/\*\*/g, "").trim();
+      if (PROMPT_LEAK.test(firstLine))
+        return "";
+    }
   }
   const stripped = firstLine.replace(/^["'「『《<]+|["'」』》>。.!?！？]+$/g, "").trim();
   return stripped.slice(0, 20);
