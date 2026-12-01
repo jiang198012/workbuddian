@@ -25,7 +25,11 @@ export class CodebuddyProvider extends AcpProvider {
         }));
     }
 
-    setCodebuddyPath(p: string): void { this.client.setCliPath(p); }
+    setCodebuddyPath(p: string): void {
+        const before = this.client.getScriptPath();
+        this.client.setCliPath(p);
+        if (this.client.getScriptPath() !== before) this.setConnection({ status: 'unknown' }); // 换了 CLI，旧结果作废
+    }
     setNodePath(nodePath: string): void { this.client.setNodePath(nodePath); }
 
     /** 子代理 JSON（对象）：转为 CLI --agents 启动旗标；解析失败保留旧值；空串清空 */

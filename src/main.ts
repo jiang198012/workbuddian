@@ -18,6 +18,8 @@ import { openInstructionModal } from './features/chat/instructionModal';
 import { applyLang, t } from './i18n';
 import { bbError } from './shared/logBuffer';
 import { createSerialUpdater } from './core/session/serialDataWriter';
+import { codebuddyLoginSupport } from './shared/codebuddyLogin';
+import { SetupHint } from './shared/setupHint';
 import { nextAvailableNotePath } from './shared/noteWriteback';
 
 /**
@@ -31,6 +33,7 @@ export default class WorkbuddianPlugin extends Plugin {
     api: CodebuddyProvider | HermesProvider;
     chatView: WorkbuddianChatView | null = null;
     manager: ConversationManager;
+    private setupHint: SetupHint;
     private codebuddyLoginModal: CodebuddyLoginModal | null = null;
     /** data.json 的唯一写入口：设置和会话的保存排队执行，互不覆盖 */
     private readonly updateData = createSerialUpdater<PersistedData>(() => this.loadData(), (data) => this.saveData(data));
@@ -43,6 +46,16 @@ export default class WorkbuddianPlugin extends Plugin {
             applyPrimaryColor(this.settings.primaryColor);
 
             this.api = this.settings.backend === 'hermes' ? new HermesProvider() : new CodebuddyProvider();
+            // 在首次连接之前订阅，不漏掉结果
+            this.setupHint = new SetupHint({
+                version: this.manifest.version,
+                backend: this.api instanceof HermesProvider ? 'hermes' : 'codebuddy',
+                storage: window.localStorage,
+                connection: () => this.api.connection,
+                cli: () => codebuddyLoginSupport(this.api.getScriptPath()),
+                recheck: () => this.recheckConnection(),
+            });
+            this.register(this.api.onConnectionChange(() => this.setupHint.update()));
             this.applySettingsToApi();
             // 关闭 vault 窗口时 Obsidian 只触发 pagehide/unload，不调用 onunload；
             // 这里同步终止本插件拉起的 WorkBuddy worker 和 CodeBuddy CLI，避免残留孤儿进程（Hermes 会自己退出）。
@@ -105,7 +118,7 @@ export default class WorkbuddianPlugin extends Plugin {
         const view = new WorkbuddianChatView(leaf, this.api, this.manager, this.settings, async () => {
             const data = normalizePersistedData(await this.loadData());
             return data.conversations || [];
-        }, async () => { await this.saveSettings(); });
+        }, async () => { await this.saveSettings(); }, this.setupHint);
         this.chatView = view;
         return view;
     }
@@ -290,6 +303,17 @@ export default class WorkbuddianPlugin extends Plugin {
         await this.saveSettings();
         this.refreshOpenViews();
         if (backendChanged) new Notice(t('hermes.needRestart'));
+    }
+
+    /** 登录引导里的「重新检测」：重新查找 CLI 再连接；连上后刷新模型列表 */
+    private async recheckConnection(): Promise<void> {
+        const vaultPath = (this.app.vault.adapter as { basePath?: string }).basePath;
+        if (this.api instanceof HermesProvider) await this.api.recheckConnection(vaultPath);
+        else {
+            this.api.setCodebuddyPath(this.settings.codebuddyPath);
+            await this.api.refreshAvailableModels(vaultPath);
+        }
+        this.refreshOpenViews();
     }
 
     /** 语言切换后就地刷新所有已打开的聊天面板，无需重开面板或 Cmd+R */

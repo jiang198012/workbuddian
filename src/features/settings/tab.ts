@@ -8,6 +8,7 @@ import { isOfficialCodebuddyCli, resolveCodebuddyPath } from '../../utils/cliPat
 import { sanitizeModelForBackend } from '../../shared/cliOptions';
 import { discoverHermes, gatewaySetting, localGatewayUrl } from '../../shared/hermesDiscover';
 import { LogModal } from './logModal';
+import { SetupGuideModal } from '../chat/setupHint';
 import { McpServerModal } from './mcpModal';
 import { parseMcpServers, serializeMcpServers, parseClipboardServers, type McpServerEntry } from '../../shared/mcpServers';
 import { discoverPlugins, type CodebuddyPluginInfo } from '../../shared/codebuddyPlugins';
@@ -79,6 +80,12 @@ export class WorkbuddianSettingTab extends PluginSettingTab {
                     new Notice(t('hermes.needRestart'));
                     this.display();
                 }));
+
+        new Setting(containerEl)
+            .setName(t('setup.guide'))
+            .setDesc(t('setup.guideDesc'))
+            .addButton(button => button.setButtonText(t('setup.guideView'))
+                .onClick(() => new SetupGuideModal(this.app).open()));
 
         // Hermes 配置(仅 hermes 后端显示)——方案一：模式行 + CLI 路径为主，gateway 折进高级组
         if (this.plugin.settings.backend === 'hermes') {

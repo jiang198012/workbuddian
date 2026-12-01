@@ -154,6 +154,29 @@ var init_i18n = __esm({
       "login.workbuddyBundled": { zh: "\u5F53\u524D\u4F7F\u7528\u7684\u662F WorkBuddy \u5185\u7F6E CLI\uFF1A\u5B83\u76F4\u63A5\u590D\u7528 WorkBuddy \u684C\u9762\u7AEF\u5DF2\u767B\u5F55\u7684\u8D26\u53F7\uFF0C\u4E0D\u9700\u8981\u4E5F\u4E0D\u652F\u6301\u5728\u8FD9\u91CC\u767B\u5F55 CodeBuddy\u3002\u8BF7\u786E\u8BA4 WorkBuddy \u684C\u9762\u7AEF\u5DF2\u6253\u5F00\u5E76\u767B\u5F55\u540E\u91CD\u8BD5\u3002\u5982\u679C\u60F3\u6539\u7528 CodeBuddy \u8D26\u53F7\uFF0C\u8BF7\u5B89\u88C5\u5B98\u65B9 CLI\uFF08npm i -g @tencent-ai/codebuddy-code\uFF09\uFF0C\u6216\u5728\u8BBE\u7F6E\u91CC\u628A CLI \u8DEF\u5F84\u6307\u5411\u5B98\u65B9 CLI\u3002", en: "You are using the CLI bundled with WorkBuddy. It reuses the account signed in to the WorkBuddy desktop app, so signing in to CodeBuddy here is neither needed nor supported. Make sure the WorkBuddy desktop app is open and signed in, then retry. To use a CodeBuddy account instead, install the official CLI (npm i -g @tencent-ai/codebuddy-code) or point the CLI path setting at it." },
       "login.close": { zh: "\u5173\u95ED", en: "Close" },
       "login.noVault": { zh: "\u65E0\u6CD5\u83B7\u53D6 Vault \u8DEF\u5F84\uFF0C\u767B\u5F55\u670D\u52A1\u672A\u542F\u52A8\u3002", en: "Could not resolve the vault path; the sign-in service was not started." },
+      "setup.missing": { zh: "\u8FD8\u6CA1\u627E\u5230\u53EF\u7528\u7684 AI \u5E94\u7528", en: "No AI app found yet" },
+      "setup.missingLink": { zh: "\u67E5\u770B\u8BBE\u7F6E\u65B9\u6CD5", en: "How to set up" },
+      "setup.missingSteps": { zh: "\u4EFB\u9009\u4E00\u4E2A\u5C31\u80FD\u7528\uFF1A\nCodeBuddy CLI\uFF1A\u5148\u88C5 Node.js\uFF0C\u518D\u8FD0\u884C `npm i -g @tencent-ai/codebuddy-code`\uFF0C\u88C5\u597D\u540E\u56DE\u6765\u767B\u5F55\nWorkBuddy\uFF1A\u5B89\u88C5\u5E76\u767B\u5F55\u684C\u9762\u7AEF\uFF0C\u4FDD\u6301\u8FD0\u884C\nHermes\uFF1A\u5B89\u88C5\u540E\u8FD0\u884C `hermes setup`\uFF0C\u5728\u63D2\u4EF6\u8BBE\u7F6E\u91CC\u628A\u540E\u7AEF\u6539\u6210 Hermes\uFF0C\u518D\u91CD\u8F7D\u63D2\u4EF6", en: "Any one of these works:\nCodeBuddy CLI: install Node.js, run `npm i -g @tencent-ai/codebuddy-code`, then come back to sign in\nWorkBuddy: install and sign in to the desktop app, and keep it running\nHermes: install it and run `hermes setup`, switch the backend to Hermes in the plugin settings, then reload the plugin" },
+      "setup.codebuddy": { zh: "CodeBuddy \u8FD8\u6CA1\u767B\u5F55", en: "CodeBuddy is not signed in" },
+      "setup.codebuddyLink": { zh: "\u67E5\u770B\u767B\u5F55\u65B9\u6CD5", en: "How to sign in" },
+      "setup.codebuddySteps": { zh: "\u70B9\u4E0B\u9762\u7684\u6309\u94AE\uFF0C\u5728\u6D4F\u89C8\u5668\u91CC\u9009\u597D\u767B\u5F55\u65B9\u5F0F\uFF0C\u6309\u9875\u9762\u63D0\u793A\u5B8C\u6210\u3002\u767B\u5F55\u540E\u4F1A\u81EA\u52A8\u91CD\u65B0\u8FDE\u63A5\u3002", en: "Select the button below, choose a sign-in method in the browser and follow the steps. The plugin reconnects after you sign in." },
+      "setup.workbuddy": { zh: "WorkBuddy \u6682\u65F6\u8FDE\u4E0D\u4E0A", en: "Cannot reach WorkBuddy right now" },
+      "setup.workbuddyLink": { zh: "\u67E5\u770B\u5904\u7406\u65B9\u6CD5", en: "How to fix" },
+      "setup.workbuddySteps": { zh: "1. \u6B63\u5E38\u6253\u5F00 WorkBuddy\uFF0C\u4E0D\u8981\u4EE5\u7BA1\u7406\u5458\u8EAB\u4EFD\u8FD0\u884C\n2. \u786E\u8BA4\u5DF2\u767B\u5F55\uFF0C\u5E76\u4FDD\u6301\u8FD0\u884C\n3. \u70B9\u300C\u91CD\u65B0\u68C0\u6D4B\u300D", en: '1. Open WorkBuddy normally, not as administrator\n2. Make sure you are signed in, and keep it running\n3. Select "Check again"' },
+      "setup.hermes": { zh: "Hermes \u8FD8\u6CA1\u51C6\u5907\u597D", en: "Hermes is not ready yet" },
+      "setup.hermesLink": { zh: "\u67E5\u770B\u8BBE\u7F6E\u65B9\u6CD5", en: "How to set up" },
+      "setup.hermesSteps": { zh: "1. \u786E\u8BA4\u5DF2\u5B89\u88C5 Hermes\uFF0C\u5728\u7EC8\u7AEF\u8FD0\u884C `hermes setup` \u914D\u7F6E\u6A21\u578B\u670D\u52A1\n2. \u8FD0\u884C `hermes doctor` \u68C0\u67E5\u914D\u7F6E\n3. \u70B9\u300C\u91CD\u65B0\u68C0\u6D4B\u300D", en: '1. Make sure Hermes is installed, and run `hermes setup` in a terminal to configure a model provider\n2. Run `hermes doctor` to check the configuration\n3. Select "Check again"' },
+      "setup.collapse": { zh: "\u6536\u8D77", en: "Hide" },
+      "setup.close": { zh: "\u5173\u95ED\u63D0\u793A", en: "Close this hint" },
+      "setup.recheck": { zh: "\u91CD\u65B0\u68C0\u6D4B", en: "Check again" },
+      "setup.checking": { zh: "\u6B63\u5728\u68C0\u6D4B\u2026", en: "Checking\u2026" },
+      "setup.openSettings": { zh: "\u6253\u5F00\u8BBE\u7F6E", en: "Open settings" },
+      "setup.stillFailing": { zh: "\u8FD8\u662F\u6CA1\u89E3\u51B3\uFF0C\u8BF7\u6309\u4E0A\u9762\u7684\u6B65\u9AA4\u68C0\u67E5\u540E\u518D\u8BD5\u3002", en: "That did not fix it. Check the steps above and try again." },
+      "setup.connected": { zh: "\u5DF2\u7ECF\u8FDE\u4E0A\u4E86", en: "Connected" },
+      "setup.unclear": { zh: "\u8FD8\u662F\u6CA1\u8FDE\u4E0A\uFF0C\u6682\u65F6\u5224\u65AD\u4E0D\u4E86\u539F\u56E0\u3002\u53D1\u4E00\u6761\u6D88\u606F\u53EF\u4EE5\u770B\u5230\u5177\u4F53\u9519\u8BEF\u3002", en: "Still not connected, and the cause is unclear. Send a message to see the error." },
+      "setup.guide": { zh: "\u767B\u5F55\u65B9\u6CD5", en: "Sign-in help" },
+      "setup.guideDesc": { zh: "\u67E5\u770B CodeBuddy CLI\u3001WorkBuddy \u548C Hermes \u600E\u6837\u767B\u5F55\u6216\u8BBE\u7F6E\u3002", en: "How to sign in to or set up CodeBuddy CLI, WorkBuddy and Hermes." },
+      "setup.guideView": { zh: "\u67E5\u770B", en: "View" },
       "settings.node": { zh: "\u624B\u52A8\u6307\u5B9A Node.js \u8DEF\u5F84", en: "Node.js path (manual)" },
       "settings.nodeDesc": { zh: "\u7559\u7A7A\u5219\u81EA\u52A8\u63A2\u6D4B\u3002\u5982\u679C\u81EA\u52A8\u63A2\u6D4B\u5931\u8D25\uFF08\u4F8B\u5982\u975E\u6807\u51C6\u5B89\u88C5\u8DEF\u5F84\uFF09\uFF0C\u53EF\u4EE5\u5728\u8FD9\u91CC\u624B\u52A8\u6307\u5B9A node \u53EF\u6267\u884C\u6587\u4EF6\u7684\u5B8C\u6574\u8DEF\u5F84", en: "Leave empty to auto-detect. If detection fails (e.g. non-standard install), set the full path to the node executable here." },
       "settings.nodePlaceholder": { zh: "\u7559\u7A7A = \u81EA\u52A8\u63A2\u6D4B", en: "Empty = auto-detect" },
@@ -466,7 +489,7 @@ __export(main_exports, {
   default: () => WorkbuddianPlugin
 });
 module.exports = __toCommonJS(main_exports);
-var import_obsidian15 = require("obsidian");
+var import_obsidian16 = require("obsidian");
 
 // src/providers/codebuddy/workbuddyWarmup.ts
 var fs = __toESM(require("fs"));
@@ -2584,6 +2607,9 @@ var AcpStartError = class extends Error {
     this.name = "AcpStartError";
   }
 };
+function isStartInterrupted(error) {
+  return error instanceof Error && /acp client disposed|WorkBuddy worker creation cancelled|WorkBuddy 初始化取消/.test(error.message);
+}
 function buildSpawnCommand(scriptPath, nodePathOverride, args) {
   if (isWindowsWrapper(scriptPath) || isBareFallback(scriptPath)) {
     return { command: scriptPath, args, shell: needsWindowsShell(scriptPath) };
@@ -4121,6 +4147,8 @@ var AcpProvider = class {
     this.modelPairs = [];
     this.modelRefreshPromise = null;
     this.modelDiscoveryComplete = false;
+    this.connectionState = { status: "unknown" };
+    this.connectionCbs = /* @__PURE__ */ new Set();
     this.callbacks = /* @__PURE__ */ new Map();
     /**
      * 取消回调按会话登记。ACP 的 session/cancel 是通知，旧版/异常 CLI 可能迟迟不回 prompt
@@ -4179,6 +4207,28 @@ var AcpProvider = class {
     this.modelPairs = ids.map((id) => ({ id }));
     this.modelDiscoveryComplete = true;
   }
+  get connection() {
+    return this.connectionState;
+  }
+  onConnectionChange(cb) {
+    this.connectionCbs.add(cb);
+    return () => {
+      this.connectionCbs.delete(cb);
+    };
+  }
+  setConnection(state) {
+    const old = this.connectionState;
+    this.connectionState = state;
+    if (old.status === state.status && old.tier === state.tier)
+      return;
+    for (const cb of [...this.connectionCbs])
+      cb();
+  }
+  noteStartFailure(e) {
+    if (isStartInterrupted(e))
+      return;
+    this.setConnection({ status: "failed", tier: e instanceof AcpStartError ? e.tier : void 0 });
+  }
   getAvailableModels() {
     return [...this.availableModels];
   }
@@ -4189,6 +4239,14 @@ var AcpProvider = class {
       return { id: m.id, label: (_a = m.name) != null ? _a : m.id };
     });
   }
+  async startClient(cwd) {
+    try {
+      await this.client.ensureStarted(cwd);
+    } catch (e) {
+      this.noteStartFailure(e);
+      throw e;
+    }
+  }
   /** 在首条消息前发现当前 worker 的目录；发现会话不能抢走聊天的活动指针。 */
   async refreshAvailableModels(cwd = "") {
     if (this.modelDiscoveryComplete)
@@ -4198,14 +4256,19 @@ var AcpProvider = class {
     this.modelRefreshPromise = (async () => {
       var _a, _b;
       try {
-        await this.client.ensureStarted(cwd);
+        await this.startClient(cwd);
         const result = await this.client.enqueuePrompt(async () => {
           var _a2;
           const discovered = await this.client.request("session/new", { cwd, mcpServers: (_a2 = this.config.mcpServers) != null ? _a2 : [] });
           for (const session of this.registry.all())
             session.markStale();
           return discovered;
+        }).catch((e) => {
+          if (e instanceof AcpStartError)
+            this.noteStartFailure(e);
+          throw e;
         });
+        this.setConnection({ status: "ok" });
         const raw = (_a = result == null ? void 0 : result.models) == null ? void 0 : _a.availableModels;
         const currentModelId = typeof ((_b = result == null ? void 0 : result.models) == null ? void 0 : _b.currentModelId) === "string" && result.models.currentModelId ? result.models.currentModelId : void 0;
         const models = Array.isArray(raw) ? raw.filter((m) => (m == null ? void 0 : m.modelId) != null && String(m.modelId) !== "").map((m) => ({
@@ -4360,7 +4423,7 @@ var AcpProvider = class {
     this.startingTurns.set(sessionId, cancelPreflight);
     try {
       await Promise.race([(async () => {
-        await this.client.ensureStarted(vaultPath);
+        await this.startClient(vaultPath);
         if (preflightCancelled)
           return;
         await session.settleCancelledTurn();
@@ -4373,6 +4436,11 @@ var AcpProvider = class {
             return;
           const mcpOverride = this.resolveMcpForMessage(mcpNames);
           await session.ensureLoaded(vaultPath, mcpOverride, configOverride);
+          this.setConnection({ status: "ok" });
+        }).catch((e) => {
+          if (e instanceof AcpStartError)
+            this.noteStartFailure(e);
+          throw e;
         });
         if (!preflightCancelled)
           await this.waitForSlashCommand(text2);
@@ -4633,7 +4701,10 @@ var CodebuddyProvider = class extends AcpProvider {
     }));
   }
   setCodebuddyPath(p) {
+    const before = this.client.getScriptPath();
     this.client.setCliPath(p);
+    if (this.client.getScriptPath() !== before)
+      this.setConnection({ status: "unknown" });
   }
   setNodePath(nodePath) {
     this.client.setNodePath(nodePath);
@@ -5153,6 +5224,26 @@ var HermesProvider = class {
   onModeChange(cb) {
     this.modeCbs.push(cb);
   }
+  /** 登录引导用：自检通过只说明程序能启动，还要看 ACP 有没有连上；轻量版和远程 gateway 不判断 */
+  get connection() {
+    if (!this.settled || this.mode === "http")
+      return { status: "unknown" };
+    return this.acpFailure ? { status: "failed" } : this.acp.connection;
+  }
+  onConnectionChange(cb) {
+    const onMode = () => cb();
+    this.modeCbs.push(onMode);
+    const off = this.acp.onConnectionChange(cb);
+    return () => {
+      this.modeCbs = this.modeCbs.filter((x) => x !== onMode);
+      off();
+    };
+  }
+  /** 用户点「重新检测」：重跑自检，再连接一次 */
+  recheckConnection(vaultPath = "") {
+    this.resetInit();
+    return this.refreshAvailableModels(vaultPath);
+  }
   /**
    * main.ts onload/设置变更后调用：拉起本机 gateway 并自检一次 CLI。
    * 并发调用共享同一 Promise；sendMessage 也会 await 它，避免"插件刚加载就发消息"
@@ -5474,7 +5565,7 @@ function isPermissionMode(value) {
 }
 
 // src/features/chat/view.ts
-var import_obsidian8 = require("obsidian");
+var import_obsidian9 = require("obsidian");
 
 // src/shared/chatWorkspace.ts
 function resolveConversationWorkspace(settings, override) {
@@ -5496,7 +5587,7 @@ function registerWorkbuddianIcon() {
 }
 
 // src/features/chat/tabs.ts
-var import_obsidian7 = require("obsidian");
+var import_obsidian8 = require("obsidian");
 
 // src/types/index.ts
 init_i18n();
@@ -5764,7 +5855,7 @@ var CHAT_TEMPLATES = [
 ];
 
 // src/features/chat/input.ts
-var import_obsidian6 = require("obsidian");
+var import_obsidian7 = require("obsidian");
 
 // src/shared/atReferences.ts
 function extractAtQuery(text2, cursorPos) {
@@ -5929,7 +6020,7 @@ ${contextText}`;
 }
 
 // src/features/chat/render.ts
-var import_obsidian2 = require("obsidian");
+var import_obsidian3 = require("obsidian");
 
 // src/shared/tableNormalize.ts
 function ensureTableBlankLines(md) {
@@ -6079,16 +6170,114 @@ function pruneImages(dir, keepN) {
   }
 }
 
+// src/features/chat/setupHint.ts
+var import_obsidian2 = require("obsidian");
+init_i18n();
+function renderSteps(parent, issue) {
+  for (const line of t(`setup.${issue}Steps`).split("\n")) {
+    const row = parent.createDiv({ cls: "workbuddian-setup-step" });
+    line.split("`").forEach((part, i) => {
+      if (i % 2)
+        row.createEl("code", { text: part });
+      else
+        row.appendText(part);
+    });
+  }
+}
+function renderSetupHint(view) {
+  var _a, _b, _c;
+  const el = view.setupHintEl;
+  if (!el)
+    return;
+  const hint = view.setupHint;
+  const blocked = view.isStreaming || !!((_b = (_a = view.getActiveConversation()) == null ? void 0 : _a.messages.at(-1)) == null ? void 0 : _b.isError) || view.api instanceof HermesProvider && view.api.liteOffered;
+  const issue = blocked ? null : hint.issue;
+  if (!issue)
+    view.setupHintOpen = false;
+  const key = [issue, view.setupHintOpen, hint.checking, hint.stillFailing].join("|");
+  if (el.dataset.state === key)
+    return;
+  el.dataset.state = key;
+  const active = el.ownerDocument.activeElement;
+  const focused = active && el.contains(active) ? active.dataset.setup : void 0;
+  el.empty();
+  el.toggleClass("workbuddian-hidden", !issue);
+  if (!issue) {
+    if (focused)
+      view.inputEl.focus();
+    return;
+  }
+  if (view.setupHintOpen) {
+    const card = el.createDiv({ cls: "workbuddian-setup-card" });
+    renderSteps(card, issue);
+    if (hint.stillFailing)
+      card.createDiv({ cls: "workbuddian-setup-note", text: t("setup.stillFailing") });
+    const actions = card.createDiv({ cls: "workbuddian-setup-actions" });
+    const addButton = (id, text2, onClick) => {
+      actions.createEl("button", { cls: "workbuddian-usage-banner-btn", text: text2, attr: { "data-setup": id } }).onclick = onClick;
+    };
+    if (issue === "codebuddy") {
+      addButton("action", t("settings.loginButton"), () => {
+        document.dispatchEvent(new CustomEvent("workbuddian:codebuddy-login"));
+      });
+    } else {
+      addButton("action", t(hint.checking ? "setup.checking" : "setup.recheck"), () => void recheck(view));
+      if (issue === "missing")
+        addButton("settings", t("setup.openSettings"), () => openWorkbuddianSettings(view));
+    }
+  }
+  const line = el.createDiv({ cls: "workbuddian-setup-line" });
+  (0, import_obsidian2.setIcon)(line.createSpan({ cls: "workbuddian-setup-icon" }), "plug");
+  line.createSpan({ cls: "workbuddian-setup-text", text: t(`setup.${issue}`) });
+  const toggle = line.createEl("button", {
+    cls: "workbuddian-setup-link",
+    text: t(view.setupHintOpen ? "setup.collapse" : `setup.${issue}Link`),
+    attr: { "data-setup": "toggle", "aria-expanded": String(view.setupHintOpen) }
+  });
+  toggle.onclick = () => {
+    view.setupHintOpen = !view.setupHintOpen;
+    renderSetupHint(view);
+  };
+  const close = line.createEl("button", {
+    cls: "workbuddian-setup-link",
+    attr: { "data-setup": "close", "aria-label": t("setup.close") }
+  });
+  (0, import_obsidian2.setIcon)(close, "x");
+  close.onclick = () => hint.dismiss();
+  if (focused)
+    ((_c = el.querySelector(`[data-setup="${focused}"]`)) != null ? _c : toggle).focus();
+}
+async function recheck(view) {
+  const result = await view.setupHint.recheck();
+  if (result === "ok")
+    new import_obsidian2.Notice(t("setup.connected"));
+  else if (result === "unclear")
+    new import_obsidian2.Notice(t("setup.unclear"));
+}
+var SetupGuideModal = class extends import_obsidian2.Modal {
+  constructor(app) {
+    super(app);
+  }
+  onOpen() {
+    this.titleEl.setText(t("setup.guide"));
+    renderSteps(this.contentEl, "missing");
+  }
+  onClose() {
+    this.contentEl.empty();
+  }
+};
+
 // src/features/chat/render.ts
 init_i18n();
 async function renderMessages(view) {
   const generation = ++view.renderGeneration;
   view.messageContainer.empty();
+  renderSetupHint(view);
   const conv = view.getActiveConversation();
   if (!conv) {
     const empty = view.messageContainer.createDiv({ cls: "workbuddian-empty-chat" });
     const icon = empty.createDiv({ cls: "workbuddian-empty-chat-icon" });
-    (0, import_obsidian2.setIcon)(icon, "message-square");
+    (0, import_obsidian3.setIcon)(icon, "message-square");
     empty.createDiv({ cls: "workbuddian-empty-chat-title", text: t("render.emptyTitle") });
     empty.createDiv({ cls: "workbuddian-empty-chat-subtitle", text: t("render.emptySubtitle") });
     const suggestions = empty.createDiv({ cls: "workbuddian-empty-suggestions" });
@@ -6172,7 +6361,7 @@ function renderAttachmentChip(view, row, entry) {
   img.src = src;
 }
 function renderNameChip(chip, name) {
-  (0, import_obsidian2.setIcon)(chip.createSpan({ cls: "workbuddian-attachment-chip-icon" }), "paperclip");
+  (0, import_obsidian3.setIcon)(chip.createSpan({ cls: "workbuddian-attachment-chip-icon" }), "paperclip");
   chip.createSpan({ cls: "workbuddian-attachment-chip-name", text: name });
 }
 function renderMessageActions(view, row, msg) {
@@ -6181,18 +6370,18 @@ function renderMessageActions(view, row, msg) {
     cls: "workbuddian-message-action-btn",
     attr: { "aria-label": t("render.copy"), title: t("render.copy") }
   });
-  (0, import_obsidian2.setIcon)(copyBtn, "copy");
+  (0, import_obsidian3.setIcon)(copyBtn, "copy");
   copyBtn.onclick = async () => {
     try {
       await navigator.clipboard.writeText(msg.content);
-      (0, import_obsidian2.setIcon)(copyBtn, "check");
+      (0, import_obsidian3.setIcon)(copyBtn, "check");
       copyBtn.setAttribute("title", t("render.copied"));
       window.setTimeout(() => {
-        (0, import_obsidian2.setIcon)(copyBtn, "copy");
+        (0, import_obsidian3.setIcon)(copyBtn, "copy");
         copyBtn.setAttribute("title", t("render.copy"));
       }, 1500);
     } catch (e) {
-      new import_obsidian2.Notice(t("render.copyFailed"));
+      new import_obsidian3.Notice(t("render.copyFailed"));
     }
   };
   if (msg.role === "user") {
@@ -6200,20 +6389,20 @@ function renderMessageActions(view, row, msg) {
       cls: "workbuddian-message-action-btn",
       attr: { "aria-label": t("render.edit"), title: t("render.edit") }
     });
-    (0, import_obsidian2.setIcon)(editBtn, "pencil");
+    (0, import_obsidian3.setIcon)(editBtn, "pencil");
     editBtn.onclick = () => editAndResendMessage(view, msg);
   } else {
     const insertReplyBtn = actions.createEl("button", {
       cls: "workbuddian-message-action-btn",
       attr: { "aria-label": t("render.insertReply"), title: t("render.insertReply") }
     });
-    (0, import_obsidian2.setIcon)(insertReplyBtn, "file-input");
+    (0, import_obsidian3.setIcon)(insertReplyBtn, "file-input");
     insertReplyBtn.onclick = async () => {
       var _a;
       const markdownView = view.lastMarkdownView;
       const file = (_a = markdownView == null ? void 0 : markdownView.file) != null ? _a : view.app.workspace.getActiveFile();
       if (!file) {
-        new import_obsidian2.Notice(t("render.noActiveNote"));
+        new import_obsidian3.Notice(t("render.noActiveNote"));
         return;
       }
       try {
@@ -6225,32 +6414,32 @@ function renderMessageActions(view, row, msg) {
 ${msg.content}
 `);
         }
-        new import_obsidian2.Notice(t("render.replyInserted"));
+        new import_obsidian3.Notice(t("render.replyInserted"));
       } catch (e) {
-        new import_obsidian2.Notice(t("render.insertFailed") + (e instanceof Error ? e.message : String(e)));
+        new import_obsidian3.Notice(t("render.insertFailed") + (e instanceof Error ? e.message : String(e)));
       }
     };
     const saveReplyBtn = actions.createEl("button", {
       cls: "workbuddian-message-action-btn",
       attr: { "aria-label": t("render.saveReply"), title: t("render.saveReply") }
     });
-    (0, import_obsidian2.setIcon)(saveReplyBtn, "file-plus");
+    (0, import_obsidian3.setIcon)(saveReplyBtn, "file-plus");
     saveReplyBtn.onclick = async () => {
       var _a, _b;
       const title = (_b = (_a = view.getActiveConversation()) == null ? void 0 : _a.title) != null ? _b : "workbuddian-reply";
       const path8 = nextAvailableNotePath(title, view.app.vault.getFiles().map((f) => f.path));
       try {
         await view.app.vault.create(path8, formatAssistantReply(title, msg.content, msg.timestamp));
-        new import_obsidian2.Notice(t("render.savedAs").replace("{name}", path8));
+        new import_obsidian3.Notice(t("render.savedAs").replace("{name}", path8));
       } catch (e) {
-        new import_obsidian2.Notice(t("render.saveFailed") + (e instanceof Error ? e.message : String(e)));
+        new import_obsidian3.Notice(t("render.saveFailed") + (e instanceof Error ? e.message : String(e)));
       }
     };
     const regenBtn = actions.createEl("button", {
       cls: "workbuddian-message-action-btn",
       attr: { "aria-label": t("render.regenerate"), title: t("render.regenerate") }
     });
-    (0, import_obsidian2.setIcon)(regenBtn, "refresh-cw");
+    (0, import_obsidian3.setIcon)(regenBtn, "refresh-cw");
     regenBtn.onclick = () => regenerateMessage(view, msg);
   }
 }
@@ -6266,7 +6455,7 @@ function renderErrorCard(view, bubble, msg) {
   const card = bubble.createDiv({ cls: "workbuddian-error-card" });
   const header = card.createDiv({ cls: "workbuddian-error-header" });
   const icon = header.createSpan({ cls: "workbuddian-error-icon" });
-  (0, import_obsidian2.setIcon)(icon, "alert-triangle");
+  (0, import_obsidian3.setIcon)(icon, "alert-triangle");
   header.createSpan({ cls: "workbuddian-error-title", text: t("render.errorTitle") });
   if (msg.timestamp) {
     const time = new Date(msg.timestamp).toLocaleTimeString();
@@ -6304,7 +6493,7 @@ async function renderMarkdownContent(view, bubble, content) {
     bubble.appendChild(markdownContainer);
   }
   markdownContainer.empty();
-  await import_obsidian2.MarkdownRenderer.render(
+  await import_obsidian3.MarkdownRenderer.render(
     view.app,
     ensureTableBlankLines(content),
     markdownContainer,
@@ -6325,29 +6514,29 @@ async function renderMarkdownContent(view, bubble, content) {
       cls: "workbuddian-code-copy-btn",
       attr: { "aria-label": t("render.copyCode"), title: t("render.copyCode") }
     });
-    (0, import_obsidian2.setIcon)(btn, "copy");
+    (0, import_obsidian3.setIcon)(btn, "copy");
     btn.onclick = async () => {
       try {
         await navigator.clipboard.writeText(code);
-        (0, import_obsidian2.setIcon)(btn, "check");
+        (0, import_obsidian3.setIcon)(btn, "check");
         btn.setAttribute("title", t("render.copied"));
         window.setTimeout(() => {
-          (0, import_obsidian2.setIcon)(btn, "copy");
+          (0, import_obsidian3.setIcon)(btn, "copy");
           btn.setAttribute("title", t("render.copyCode"));
         }, 1500);
       } catch (e) {
-        new import_obsidian2.Notice(t("render.copyFailed"));
+        new import_obsidian3.Notice(t("render.copyFailed"));
       }
     };
     const insertBtn = wrap.createEl("button", {
       cls: "workbuddian-code-copy-btn workbuddian-code-insert-btn",
       attr: { "aria-label": t("render.insertToNote"), title: t("render.insertToNote") }
     });
-    (0, import_obsidian2.setIcon)(insertBtn, "file-input");
+    (0, import_obsidian3.setIcon)(insertBtn, "file-input");
     insertBtn.onclick = async () => {
       const file = view.app.workspace.getActiveFile();
       if (!file) {
-        new import_obsidian2.Notice(t("render.noActiveNote"));
+        new import_obsidian3.Notice(t("render.noActiveNote"));
         return;
       }
       try {
@@ -6355,29 +6544,29 @@ async function renderMarkdownContent(view, bubble, content) {
 
 ${code}
 `);
-        (0, import_obsidian2.setIcon)(insertBtn, "check");
+        (0, import_obsidian3.setIcon)(insertBtn, "check");
         insertBtn.setAttribute("title", t("render.inserted"));
         window.setTimeout(() => {
-          (0, import_obsidian2.setIcon)(insertBtn, "file-input");
+          (0, import_obsidian3.setIcon)(insertBtn, "file-input");
           insertBtn.setAttribute("title", t("render.insertToNote"));
         }, 1500);
       } catch (e) {
-        new import_obsidian2.Notice(t("render.insertFailed") + (e instanceof Error ? e.message : String(e)));
+        new import_obsidian3.Notice(t("render.insertFailed") + (e instanceof Error ? e.message : String(e)));
       }
     };
     const saveBtn = wrap.createEl("button", {
       cls: "workbuddian-code-copy-btn workbuddian-code-save-btn",
       attr: { "aria-label": t("render.saveAsNote"), title: t("render.saveAsNote") }
     });
-    (0, import_obsidian2.setIcon)(saveBtn, "file-plus");
+    (0, import_obsidian3.setIcon)(saveBtn, "file-plus");
     saveBtn.onclick = async () => {
       const date = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
       const fileName = `workbuddian-\u4EE3\u7801-${date}.md`;
       try {
         await view.app.vault.create(fileName, code);
-        new import_obsidian2.Notice(t("render.savedAs").replace("{name}", fileName));
+        new import_obsidian3.Notice(t("render.savedAs").replace("{name}", fileName));
       } catch (e) {
-        new import_obsidian2.Notice(t("render.saveFailed") + (e instanceof Error ? e.message : String(e)));
+        new import_obsidian3.Notice(t("render.saveFailed") + (e instanceof Error ? e.message : String(e)));
       }
     };
   });
@@ -6634,9 +6823,9 @@ function renderDiffRows(diffBody, diffLines) {
 }
 
 // src/features/chat/instructionModal.ts
-var import_obsidian3 = require("obsidian");
+var import_obsidian4 = require("obsidian");
 init_i18n();
-var InstructionModal = class extends import_obsidian3.Modal {
+var InstructionModal = class extends import_obsidian4.Modal {
   constructor(view, initial) {
     super(view.app);
     this.view = view;
@@ -6644,7 +6833,7 @@ var InstructionModal = class extends import_obsidian3.Modal {
   }
   onOpen() {
     const { contentEl } = this;
-    new import_obsidian3.Setting(contentEl).setName(t("instruction.modalTitle")).setHeading();
+    new import_obsidian4.Setting(contentEl).setName(t("instruction.modalTitle")).setHeading();
     const ta = contentEl.createEl("textarea", {
       cls: "workbuddian-instruction-textarea",
       attr: { placeholder: t("instruction.placeholder"), rows: "6" }
@@ -6653,10 +6842,10 @@ var InstructionModal = class extends import_obsidian3.Modal {
     const workspace = this.view.getActiveWorkspace();
     let injectVaultContext = workspace.injectVaultContext;
     let injectCurrentNoteLink = workspace.injectCurrentNoteLink;
-    new import_obsidian3.Setting(contentEl).setName(t("instruction.injectVaultContext")).setDesc(t("instruction.injectVaultContextDesc")).addToggle((toggle) => toggle.setValue(injectVaultContext).onChange((value) => {
+    new import_obsidian4.Setting(contentEl).setName(t("instruction.injectVaultContext")).setDesc(t("instruction.injectVaultContextDesc")).addToggle((toggle) => toggle.setValue(injectVaultContext).onChange((value) => {
       injectVaultContext = value;
     }));
-    new import_obsidian3.Setting(contentEl).setName(t("instruction.injectCurrentNoteLink")).setDesc(t("instruction.injectCurrentNoteLinkDesc")).addToggle((toggle) => toggle.setValue(injectCurrentNoteLink).onChange((value) => {
+    new import_obsidian4.Setting(contentEl).setName(t("instruction.injectCurrentNoteLink")).setDesc(t("instruction.injectCurrentNoteLinkDesc")).addToggle((toggle) => toggle.setValue(injectCurrentNoteLink).onChange((value) => {
       injectCurrentNoteLink = value;
     }));
     const bar = contentEl.createDiv({ cls: "workbuddian-instruction-buttons" });
@@ -6688,7 +6877,7 @@ ${addition}` : addition : existing;
 }
 
 // src/features/chat/resumeModal.ts
-var import_obsidian4 = require("obsidian");
+var import_obsidian5 = require("obsidian");
 
 // src/shared/conversationSummary.ts
 init_i18n();
@@ -6713,7 +6902,7 @@ function formatConversationSummary(conv, now) {
 
 // src/features/chat/resumeModal.ts
 init_i18n();
-var ResumeModal = class extends import_obsidian4.Modal {
+var ResumeModal = class extends import_obsidian5.Modal {
   constructor(view) {
     super(view.app);
     this.view = view;
@@ -6722,8 +6911,8 @@ var ResumeModal = class extends import_obsidian4.Modal {
   }
   onOpen() {
     const { contentEl } = this;
-    new import_obsidian4.Setting(contentEl).setName(t("resume.modalTitle")).setHeading();
-    const searchSetting = new import_obsidian4.Setting(contentEl);
+    new import_obsidian5.Setting(contentEl).setName(t("resume.modalTitle")).setHeading();
+    const searchSetting = new import_obsidian5.Setting(contentEl);
     this.filterEl = searchSetting.addText((text2) => {
       text2.setPlaceholder(t("resume.searchPlaceholder"));
       text2.onChange((value) => this.renderList(value.trim()));
@@ -6787,9 +6976,9 @@ function buildSelectionBlock(selectedText, noteName) {
 }
 
 // src/features/chat/externalAccessModal.ts
-var import_obsidian5 = require("obsidian");
+var import_obsidian6 = require("obsidian");
 init_i18n();
-var ExternalAccessModal = class extends import_obsidian5.Modal {
+var ExternalAccessModal = class extends import_obsidian6.Modal {
   constructor(app, paths, decide) {
     super(app);
     this.paths = paths;
@@ -6801,7 +6990,7 @@ var ExternalAccessModal = class extends import_obsidian5.Modal {
     const list = this.contentEl.createEl("ul", { cls: "workbuddian-external-access-list" });
     for (const p of this.paths)
       list.createEl("li", { text: p });
-    new import_obsidian5.Setting(this.contentEl).addButton((b) => b.setButtonText(t("external.allowOnce")).setCta().onClick(() => {
+    new import_obsidian6.Setting(this.contentEl).addButton((b) => b.setButtonText(t("external.allowOnce")).setCta().onClick(() => {
       this.decide("once");
       this.close();
     })).addButton((b) => b.setButtonText(t("approval.alwaysAllow")).onClick(() => {
@@ -7084,7 +7273,7 @@ function renderReferenceChips(view) {
     const chip = view.chipsEl.createDiv({ cls: "workbuddian-ref-chip" });
     chip.createSpan({ cls: "workbuddian-ref-chip-name", text: name });
     const close = chip.createSpan({ cls: "workbuddian-ref-chip-close", attr: { "aria-label": t("input.removeReference"), role: "button", tabindex: "0" } });
-    (0, import_obsidian6.setIcon)(close, "x");
+    (0, import_obsidian7.setIcon)(close, "x");
     close.onclick = () => removeReference(view, name);
     close.onkeydown = (e) => {
       if (isActivationKey(e.key)) {
@@ -7115,7 +7304,7 @@ function renderAttachmentChips(view) {
       chip.createSpan({ cls: "workbuddian-ref-chip-name", text: fileBasename(p), attr: { title: p } });
     }
     const close = chip.createSpan({ cls: "workbuddian-ref-chip-close", attr: { "aria-label": t("input.removeReference"), role: "button", tabindex: "0" } });
-    (0, import_obsidian6.setIcon)(close, "x");
+    (0, import_obsidian7.setIcon)(close, "x");
     const removeAttachment = () => {
       view.attachments.splice(idx, 1);
       renderAttachmentChips(view);
@@ -7160,11 +7349,11 @@ function undoEdit(change, btn) {
     const content = fs8.readFileSync(change.path, "utf8");
     const idx = content.indexOf(change.newText);
     if (idx === -1) {
-      new import_obsidian6.Notice(t("tool.undoStale"));
+      new import_obsidian7.Notice(t("tool.undoStale"));
       return;
     }
     if (idx !== content.lastIndexOf(change.newText)) {
-      new import_obsidian6.Notice(t("tool.undoAmbiguous"));
+      new import_obsidian7.Notice(t("tool.undoAmbiguous"));
       return;
     }
     const reverted = content.slice(0, idx) + change.oldText + content.slice(idx + change.newText.length);
@@ -7174,9 +7363,9 @@ function undoEdit(change, btn) {
     btn.setAttribute("title", t("tool.undone"));
     btn.setAttribute("aria-label", t("tool.undone"));
     btn.addClass("workbuddian-tool-diff-undone");
-    new import_obsidian6.Notice(t("tool.undone"));
+    new import_obsidian7.Notice(t("tool.undone"));
   } catch (e) {
-    new import_obsidian6.Notice(t("tool.undoFailed"));
+    new import_obsidian7.Notice(t("tool.undoFailed"));
   }
 }
 async function renderApprovalCard(view, container, data, onResolved) {
@@ -7240,7 +7429,7 @@ function renderTaskProgress(container, tasks) {
   for (const task of tasks) {
     const row = box.createDiv({ cls: `workbuddian-task workbuddian-task-${task.status}` });
     const icon = row.createSpan({ cls: "workbuddian-task-icon", attr: { role: "img", "aria-label": t(`task.${task.status}`) } });
-    (0, import_obsidian6.setIcon)(icon, TASK_ICONS[task.status]);
+    (0, import_obsidian7.setIcon)(icon, TASK_ICONS[task.status]);
     row.createSpan({ text: task.subject });
   }
 }
@@ -7389,7 +7578,7 @@ function renderSelectionChip(view) {
   view.selectionEl.removeClass("workbuddian-hidden");
   const chip = view.selectionEl.createDiv({ cls: "workbuddian-ref-chip workbuddian-selection-chip" });
   const icon = chip.createSpan({ cls: "workbuddian-ref-chip-icon" });
-  (0, import_obsidian6.setIcon)(icon, "text-select");
+  (0, import_obsidian7.setIcon)(icon, "text-select");
   const preview = view.selection.text.replace(/\s+/g, " ").trim().slice(0, 40);
   const label = view.selection.note ? `${view.selection.note}: ${preview}` : preview;
   chip.createSpan({ cls: "workbuddian-ref-chip-name", text: label, attr: { title: view.selection.text } });
@@ -7405,7 +7594,7 @@ function renderContextUsage(view, cliWindowSize) {
   const usage = (_a = view.getActiveConversation()) == null ? void 0 : _a.lastUsage;
   if (!usage) {
     view.usageEl.addClass("workbuddian-hidden");
-    (0, import_obsidian6.setTooltip)(view.usageEl, "");
+    (0, import_obsidian7.setTooltip)(view.usageEl, "");
     view.usageEl.removeAttribute("aria-label");
     (_b = view.usageBannerEl) == null ? void 0 : _b.addClass("workbuddian-hidden");
     return;
@@ -7416,7 +7605,7 @@ function renderContextUsage(view, cliWindowSize) {
   view.usageEl.removeClass("workbuddian-hidden");
   view.usageEl.style.setProperty("--workbuddian-usage-pct", String(percent));
   const tip = `${t("input.contextUsage")} ${usageTooltip(usage.inputTokens, windowSize)}`;
-  (0, import_obsidian6.setTooltip)(view.usageEl, tip);
+  (0, import_obsidian7.setTooltip)(view.usageEl, tip);
   view.usageEl.setAttribute("aria-label", tip);
   view.usageEl.toggleClass("workbuddian-usage-warning", isUsageWarning(percent));
   renderUsageBanner(view, percent);
@@ -7536,7 +7725,7 @@ async function handlePaste(view, e) {
     try {
       await savePastedImage(view, file, it.type);
     } catch (e2) {
-      new import_obsidian6.Notice(t("input.imageSaveFailed"));
+      new import_obsidian7.Notice(t("input.imageSaveFailed"));
     }
   }
   pruneImages(dir, view.settings.pastedImageKeep);
@@ -7566,12 +7755,12 @@ function permissionIcon(mode) {
   return (_a = PERMISSION_MODE_ICONS[mode]) != null ? _a : "shield";
 }
 function openPermissionMenu(view, btn, evt) {
-  const menu = new import_obsidian6.Menu();
+  const menu = new import_obsidian7.Menu();
   const workspace = view.getActiveWorkspace();
   for (const mode of PERMISSION_MODE_CHOICES) {
     menu.addItem((item) => item.setTitle(t("perm." + mode)).setIcon(permissionIcon(mode)).setChecked(workspace.permissionMode === mode).onClick(async () => {
       view.updateActiveWorkspace({ permissionMode: mode });
-      (0, import_obsidian6.setIcon)(btn, permissionIcon(mode));
+      (0, import_obsidian7.setIcon)(btn, permissionIcon(mode));
       btn.setAttribute("title", `${t("input.permission")}: ${t("perm." + mode)}`);
     }));
   }
@@ -7597,10 +7786,10 @@ async function openModelMenu(view, btn) {
       await view.api.refreshAvailableModels(view.vaultPath);
     } catch (e) {
       catalogFailed = true;
-      new import_obsidian6.Notice(t("model.catalogUnavailable"));
+      new import_obsidian7.Notice(t("model.catalogUnavailable"));
     }
   }
-  const menu = new import_obsidian6.Menu();
+  const menu = new import_obsidian7.Menu();
   if (catalogFailed)
     menu.addItem((item) => item.setTitle(t("model.catalogUnavailable")).setDisabled(true));
   const workspace = view.getActiveWorkspace();
@@ -7707,7 +7896,7 @@ async function buildReferenceBlock(view, text2) {
     const files = view.app.vault.getFiles().map((f) => {
       var _a;
       const cache = view.app.metadataCache.getFileCache(f);
-      return { path: f.path, tags: cache ? (_a = (0, import_obsidian6.getAllTags)(cache)) != null ? _a : [] : [] };
+      return { path: f.path, tags: cache ? (_a = (0, import_obsidian7.getAllTags)(cache)) != null ? _a : [] : [] };
     });
     parts.push(`\u4EE5\u4E0B\u662F\u5F53\u524D Vault \u7684\u7EDF\u8BA1\u4FE1\u606F\uFF1A
 
@@ -7803,7 +7992,7 @@ async function sendMessage(view) {
 }
 function updateSendButton(view) {
   const label = t(view.isStreaming ? "input.stop" : "input.send");
-  (0, import_obsidian6.setIcon)(view.sendBtn, view.isStreaming ? "square" : "send");
+  (0, import_obsidian7.setIcon)(view.sendBtn, view.isStreaming ? "square" : "send");
   view.sendBtn.setAttribute("aria-label", label);
   view.sendBtn.setAttribute("title", label);
 }
@@ -8010,7 +8199,7 @@ async function sendText(view, text2, permissionModeOverride, resend) {
           block = bubble.createDiv({ cls: "workbuddian-thinking-block" });
           const header = block.createDiv({ cls: "workbuddian-thinking-header" });
           const icon = header.createSpan({ cls: "workbuddian-thinking-header-icon" });
-          (0, import_obsidian6.setIcon)(icon, "sparkles");
+          (0, import_obsidian7.setIcon)(icon, "sparkles");
           header.createSpan({ cls: "workbuddian-thinking-header-text", text: t("input.thinking") });
           const chevron = header.createSpan({ cls: "workbuddian-thinking-header-chevron", text: "\u25B8" });
           const bodyDiv = block.createDiv({ cls: "workbuddian-thinking-body workbuddian-hidden" });
@@ -8041,7 +8230,7 @@ async function sendText(view, text2, permissionModeOverride, resend) {
             attr: { role: "button", tabindex: "0", "aria-expanded": "false", "aria-label": t("input.toolCallToggle") }
           });
           const icon = hdr.createSpan({ cls: "workbuddian-tools-header-icon" });
-          (0, import_obsidian6.setIcon)(icon, "wrench");
+          (0, import_obsidian7.setIcon)(icon, "wrench");
           hdr.createSpan({ cls: "workbuddian-tools-header-text", text: t("input.toolCall") });
           const chevron = hdr.createSpan({ cls: "workbuddian-tools-header-chevron", text: "\u25B8" });
           const toggleTools = () => {
@@ -8078,7 +8267,7 @@ async function sendText(view, text2, permissionModeOverride, resend) {
           } else {
             row = list.createDiv({ cls: "workbuddian-tool-call" });
             const icon = row.createSpan({ cls: "workbuddian-tool-call-icon" });
-            (0, import_obsidian6.setIcon)(icon, toolIconName(toolName));
+            (0, import_obsidian7.setIcon)(icon, toolIconName(toolName));
             row.createSpan({ cls: "workbuddian-tool-call-text", text: rowText });
             if (chunk.toolCallId)
               toolRows.set(chunk.toolCallId, row);
@@ -8166,7 +8355,7 @@ async function sendText(view, text2, permissionModeOverride, resend) {
         scheduleTextRender();
       } else if (chunk.type === "error") {
         view.manager.setError(convId, aiMsg.id, chunk.content);
-        new import_obsidian6.Notice(`${t("input.requestFailed")}: ${chunk.content}`);
+        new import_obsidian7.Notice(`${t("input.requestFailed")}: ${chunk.content}`);
       } else if (chunk.type === "done") {
         completed = true;
         if (chunk.usage)
@@ -8226,7 +8415,7 @@ async function sendText(view, text2, permissionModeOverride, resend) {
     }
     const message = getErrorMessage(error);
     view.manager.setError(convId, aiMsg.id, message);
-    new import_obsidian6.Notice(`${t("input.requestFailed")}: ${message}`);
+    new import_obsidian7.Notice(`${t("input.requestFailed")}: ${message}`);
     view.streamingRow = null;
     view.streamingMsgId = null;
     await renderMessages(view);
@@ -8293,7 +8482,7 @@ async function editAndResendMessage(view, msg) {
   renderReferenceChips(view);
   view.scheduleDraftPersist();
   view.inputEl.focus();
-  new import_obsidian6.Notice(t("render.editResendHint"));
+  new import_obsidian7.Notice(t("render.editResendHint"));
 }
 async function regenerateMessage(view, msg) {
   if (view.isStreaming)
@@ -8338,7 +8527,7 @@ async function createNewChat(view) {
   view.restoreActiveDraft();
 }
 function openTemplateMenu(view, anchorEl) {
-  const menu = new import_obsidian7.Menu();
+  const menu = new import_obsidian8.Menu();
   for (const tpl of CHAT_TEMPLATES) {
     menu.addItem(
       (item) => item.setTitle(tpl.name).onClick(async () => {
@@ -8360,7 +8549,7 @@ async function applyChatTemplate(view, tpl) {
   adjustTextareaHeight(view);
   view.persistActiveDraft();
   view.inputEl.focus();
-  new import_obsidian7.Notice(t("view.templateApplied").replace("{name}", tpl.name));
+  new import_obsidian8.Notice(t("view.templateApplied").replace("{name}", tpl.name));
 }
 async function switchToChat(view, id) {
   if (!view.manager.getById(id))
@@ -8399,7 +8588,7 @@ async function closeChat(view, id) {
     return;
   await syncViewsAfterTabRemoved(view, id);
   if (result === "closed")
-    new import_obsidian7.Notice(t("tabs.closedHint"));
+    new import_obsidian8.Notice(t("tabs.closedHint"));
 }
 async function syncViewsAfterTabRemoved(view, id) {
   var _a, _b, _c;
@@ -8415,7 +8604,7 @@ async function syncViewsAfterTabRemoved(view, id) {
     other.restoreActiveDraft();
   }
 }
-var DeleteChatModal = class extends import_obsidian7.Modal {
+var DeleteChatModal = class extends import_obsidian8.Modal {
   constructor(view, id, label) {
     super(view.app);
     this.view = view;
@@ -8429,7 +8618,7 @@ var DeleteChatModal = class extends import_obsidian7.Modal {
     this.contentEl.createEl("p", {
       text: t("tabs.deleteConfirmBody").replace("{title}", this.label).replace("{count}", String(count))
     });
-    new import_obsidian7.Setting(this.contentEl).addButton((b) => b.setButtonText(t("tabs.deleteConfirmBtn")).setCta().onClick(() => {
+    new import_obsidian8.Setting(this.contentEl).addButton((b) => b.setButtonText(t("tabs.deleteConfirmBtn")).setCta().onClick(() => {
       void removeChat(this.view, this.id);
       this.close();
     })).addButton((b) => b.setButtonText(t("approval.cancel")).onClick(() => this.close()));
@@ -8496,7 +8685,7 @@ function renderTabs(view) {
       cls: "workbuddian-tab-close",
       attr: { title: t("tabs.close"), "aria-label": t("tabs.close"), role: "button", tabindex: "0" }
     });
-    (0, import_obsidian7.setIcon)(closeBtn, "x");
+    (0, import_obsidian8.setIcon)(closeBtn, "x");
     closeBtn.onclick = (e) => {
       e.stopPropagation();
       void closeChat(view, conv.id);
@@ -8578,11 +8767,11 @@ async function forkChat(view, id) {
   if (!conv)
     return;
   if (!conv.sessionId) {
-    new import_obsidian7.Notice(t("tabs.forkNeedMessage"));
+    new import_obsidian8.Notice(t("tabs.forkNeedMessage"));
     return;
   }
   if (view.isStreaming) {
-    new import_obsidian7.Notice(t("tabs.forkStreaming"));
+    new import_obsidian8.Notice(t("tabs.forkStreaming"));
     return;
   }
   const title = `${t("tabs.forkPrefix")} - ${conv.title}`.slice(0, 40);
@@ -8591,17 +8780,17 @@ async function forkChat(view, id) {
     const forked = view.manager.forkConversation(id, title, forkedAcpId);
     if (!forked)
       return;
-    new import_obsidian7.Notice(t("tabs.forked").replace("{title}", title));
+    new import_obsidian8.Notice(t("tabs.forked").replace("{title}", title));
     await switchToChat(view, forked.id);
   } catch (e) {
-    new import_obsidian7.Notice(`${t("tabs.forkFailed")}: ${getErrorMessage(e)}`);
+    new import_obsidian8.Notice(`${t("tabs.forkFailed")}: ${getErrorMessage(e)}`);
   }
 }
 function showTabContextMenu(view, e, convId, tab, titleSpan) {
   const conv = view.manager.getAll().find((c) => c.id === convId);
   if (!conv)
     return;
-  const menu = new import_obsidian7.Menu();
+  const menu = new import_obsidian8.Menu();
   menu.addItem(
     (item) => item.setTitle(conv.pinned ? t("tabs.unpin") : t("tabs.pin")).setIcon(conv.pinned ? "pin-off" : "pin").onClick(() => {
       view.manager.togglePinned(convId);
@@ -8628,15 +8817,15 @@ function showTabContextMenu(view, e, convId, tab, titleSpan) {
     (item) => item.setTitle(t("tabs.exportAsNote")).setIcon("file-down").onClick(async () => {
       const markdown = formatConversationAsMarkdown(conv);
       if (!markdown) {
-        new import_obsidian7.Notice(t("tabs.nothingToExport"));
+        new import_obsidian8.Notice(t("tabs.nothingToExport"));
         return;
       }
       const fileName = nextAvailableNotePath(conv.title, view.app.vault.getFiles().map((f) => f.path));
       try {
         await view.app.vault.create(fileName, markdown);
-        new import_obsidian7.Notice(t("tabs.exportedAs").replace("{name}", fileName));
+        new import_obsidian8.Notice(t("tabs.exportedAs").replace("{name}", fileName));
       } catch (err) {
-        new import_obsidian7.Notice(t("tabs.exportFailed").replace("{err}", getErrorMessage(err)));
+        new import_obsidian8.Notice(t("tabs.exportFailed").replace("{err}", getErrorMessage(err)));
       }
     })
   );
@@ -8644,14 +8833,14 @@ function showTabContextMenu(view, e, convId, tab, titleSpan) {
     (item) => item.setTitle(t("tabs.copyToClipboard")).setIcon("copy").onClick(async () => {
       const markdown = formatConversationAsMarkdown(conv);
       if (!markdown) {
-        new import_obsidian7.Notice(t("tabs.nothingToExport"));
+        new import_obsidian8.Notice(t("tabs.nothingToExport"));
         return;
       }
       try {
         await navigator.clipboard.writeText(markdown);
-        new import_obsidian7.Notice(t("tabs.copiedToClipboard"));
+        new import_obsidian8.Notice(t("tabs.copiedToClipboard"));
       } catch (err) {
-        new import_obsidian7.Notice(t("tabs.copyFailed").replace("{err}", getErrorMessage(err)));
+        new import_obsidian8.Notice(t("tabs.copyFailed").replace("{err}", getErrorMessage(err)));
       }
     })
   );
@@ -8669,9 +8858,10 @@ function stopStreamingTurn(panel) {
 // src/features/chat/view.ts
 init_i18n();
 var VIEW_TYPE_CHAT = "workbuddian-panel";
-var WorkbuddianChatView = class extends import_obsidian8.ItemView {
-  constructor(leaf, api, manager, settings, loadDataCallback, saveSettingsCallback) {
+var WorkbuddianChatView = class extends import_obsidian9.ItemView {
+  constructor(leaf, api, manager, settings, loadDataCallback, saveSettingsCallback, setupHint) {
     super(leaf);
+    this.setupHint = setupHint;
     this.searchQuery = "";
     this.isStreaming = false;
     this.streamingMsgId = null;
@@ -8698,10 +8888,12 @@ var WorkbuddianChatView = class extends import_obsidian8.ItemView {
     this.titleSessionKey = null;
     /** 是否主编辑区大面板(启用 dual-pane 左侧会话列表);侧栏窄面板为 false */
     this.isMainPane = false;
+    this.setupHintOpen = false;
     this.draftPersistTimer = null;
     this.api = api;
     if (api instanceof HermesProvider)
       api.onModeChange(() => this.refreshHermesLiteBanner());
+    this.register(setupHint.onChange(() => renderSetupHint(this)));
     this.loadDataCallback = loadDataCallback;
     this.saveSettingsCallback = saveSettingsCallback;
     this.manager = manager;
@@ -8713,7 +8905,7 @@ var WorkbuddianChatView = class extends import_obsidian8.ItemView {
     } catch (e) {
     }
     this.isMainPane = isMainPane;
-    this.markdownComponent = new import_obsidian8.Component();
+    this.markdownComponent = new import_obsidian9.Component();
     this.markdownComponent.load();
   }
   get vaultPath() {
@@ -8751,7 +8943,7 @@ var WorkbuddianChatView = class extends import_obsidian8.ItemView {
     if (modelBtn)
       updateModelButton(this, modelBtn, workspace.model);
     if (this.permissionBtn) {
-      (0, import_obsidian8.setIcon)(this.permissionBtn, permissionIcon(workspace.permissionMode));
+      (0, import_obsidian9.setIcon)(this.permissionBtn, permissionIcon(workspace.permissionMode));
       this.permissionBtn.setAttribute("title", `${t("input.permission")}: ${t("perm." + workspace.permissionMode)}`);
     }
     this.refreshInstructionIndicator();
@@ -8779,7 +8971,7 @@ var WorkbuddianChatView = class extends import_obsidian8.ItemView {
     if (modelBtn)
       updateModelButton(this, modelBtn, workspace.model);
     if (this.permissionBtn) {
-      (0, import_obsidian8.setIcon)(this.permissionBtn, permissionIcon(workspace.permissionMode));
+      (0, import_obsidian9.setIcon)(this.permissionBtn, permissionIcon(workspace.permissionMode));
       this.permissionBtn.setAttribute("title", `${t("input.permission")}: ${t("perm." + workspace.permissionMode)}`);
     }
     this.refreshInstructionIndicator();
@@ -8797,9 +8989,9 @@ var WorkbuddianChatView = class extends import_obsidian8.ItemView {
       this.isMainPane = root !== this.app.workspace.rightSplit;
     } catch (e) {
     }
-    this.lastMarkdownView = this.app.workspace.getActiveViewOfType(import_obsidian8.MarkdownView);
+    this.lastMarkdownView = this.app.workspace.getActiveViewOfType(import_obsidian9.MarkdownView);
     this.registerEvent(this.app.workspace.on("active-leaf-change", (leaf) => {
-      if ((leaf == null ? void 0 : leaf.view) instanceof import_obsidian8.MarkdownView)
+      if ((leaf == null ? void 0 : leaf.view) instanceof import_obsidian9.MarkdownView)
         this.lastMarkdownView = leaf.view;
     }));
     let selChangeTimer = null;
@@ -8849,7 +9041,7 @@ var WorkbuddianChatView = class extends import_obsidian8.ItemView {
       cls: "workbuddian-new-chat-btn",
       attr: { title: t("tabs.searchPlaceholder"), "aria-label": t("tabs.searchPlaceholder") }
     });
-    (0, import_obsidian8.setIcon)(btn, "search");
+    (0, import_obsidian9.setIcon)(btn, "search");
     this.searchBarEl = parent;
     btn.onclick = () => {
       const hidden = this.searchInputEl.classList.contains("workbuddian-hidden");
@@ -8890,7 +9082,7 @@ var WorkbuddianChatView = class extends import_obsidian8.ItemView {
       cls: "workbuddian-new-chat-btn",
       attr: { title: t("view.newChat"), "aria-label": t("view.newChat") }
     });
-    (0, import_obsidian8.setIcon)(btn, "plus");
+    (0, import_obsidian9.setIcon)(btn, "plus");
     btn.onclick = () => createNewChat(this);
     return btn;
   }
@@ -8931,6 +9123,7 @@ var WorkbuddianChatView = class extends import_obsidian8.ItemView {
     this.selectionEl = mainPane.createDiv({ cls: "workbuddian-ref-chips workbuddian-hidden" });
     const inputArea = mainPane.createDiv({ cls: "workbuddian-input-area" });
     this.usageBannerEl = inputArea.createDiv({ cls: "workbuddian-usage-banner workbuddian-hidden" });
+    this.setupHintEl = inputArea.createDiv({ cls: "workbuddian-hidden" });
     const inputBox = inputArea.createDiv({ cls: "workbuddian-input-box" });
     this.inputEl = inputBox.createEl("textarea", {
       cls: "workbuddian-input",
@@ -8974,25 +9167,25 @@ var WorkbuddianChatView = class extends import_obsidian8.ItemView {
       cls: "workbuddian-toolbar-btn",
       attr: { "aria-label": t("input.attach"), title: t("input.attach") }
     });
-    (0, import_obsidian8.setIcon)(attachBtn, "paperclip");
+    (0, import_obsidian9.setIcon)(attachBtn, "paperclip");
     attachBtn.onclick = () => openAttachmentPicker(this);
     const rightGroup = toolbar.createDiv({ cls: "workbuddian-toolbar-right" });
     const tplBtn = rightGroup.createEl("button", {
       cls: "workbuddian-toolbar-btn",
       attr: { "aria-label": t("view.newChatFromTemplate"), title: t("view.newChatFromTemplate") }
     });
-    (0, import_obsidian8.setIcon)(tplBtn, "layout-template");
+    (0, import_obsidian9.setIcon)(tplBtn, "layout-template");
     tplBtn.onclick = () => openTemplateMenu(this, tplBtn);
     const permBtn = rightGroup.createEl("button", {
       cls: "workbuddian-toolbar-btn",
       attr: { "aria-label": t("input.permission") }
     });
-    (0, import_obsidian8.setIcon)(permBtn, permissionIcon(this.getActiveWorkspace().permissionMode));
+    (0, import_obsidian9.setIcon)(permBtn, permissionIcon(this.getActiveWorkspace().permissionMode));
     permBtn.setAttribute("title", `${t("input.permission")}: ${t("perm." + this.getActiveWorkspace().permissionMode)}`);
     permBtn.onclick = (e) => openPermissionMenu(this, permBtn, e);
     this.permissionBtn = permBtn;
     const instrBtn = rightGroup.createEl("button", { cls: "workbuddian-toolbar-btn" });
-    (0, import_obsidian8.setIcon)(instrBtn, "hash");
+    (0, import_obsidian9.setIcon)(instrBtn, "hash");
     instrBtn.onclick = () => openInstructionModal(this, "");
     this.instructionBtn = instrBtn;
     this.refreshInstructionIndicator();
@@ -9011,6 +9204,7 @@ var WorkbuddianChatView = class extends import_obsidian8.ItemView {
     };
     void loadCustomCommands(this);
     this.refreshHermesLiteBanner();
+    renderSetupHint(this);
   }
   /** 语言切换后重建面板 DOM 并保持当前活跃对话与已渲染内容 */
   async refreshUI() {
@@ -9389,7 +9583,7 @@ var ConversationManager = class {
 };
 
 // src/features/settings/tab.ts
-var import_obsidian11 = require("obsidian");
+var import_obsidian12 = require("obsidian");
 init_i18n();
 
 // src/shared/configEvents.ts
@@ -9399,9 +9593,9 @@ function onConfigChanged(app, cb) {
 }
 
 // src/features/settings/logModal.ts
-var import_obsidian9 = require("obsidian");
+var import_obsidian10 = require("obsidian");
 init_i18n();
-var LogModal = class extends import_obsidian9.Modal {
+var LogModal = class extends import_obsidian10.Modal {
   constructor(app) {
     super(app);
     this.refreshTimer = null;
@@ -9410,7 +9604,7 @@ var LogModal = class extends import_obsidian9.Modal {
     const { contentEl } = this;
     contentEl.empty();
     contentEl.addClass("workbuddian-log-modal");
-    new import_obsidian9.Setting(contentEl).setName(t("log.title")).setHeading();
+    new import_obsidian10.Setting(contentEl).setName(t("log.title")).setHeading();
     const pre = contentEl.createEl("pre", { cls: "workbuddian-log-body" });
     const render = () => {
       const logs = getLogs();
@@ -9422,13 +9616,13 @@ var LogModal = class extends import_obsidian9.Modal {
     const copyBtn = actions.createEl("button", { text: t("log.copy") });
     copyBtn.onclick = async () => {
       await navigator.clipboard.writeText(getLogs().join("\n"));
-      new import_obsidian9.Notice(t("log.copied"));
+      new import_obsidian10.Notice(t("log.copied"));
     };
     const clearBtn = actions.createEl("button", { text: t("log.clear"), cls: "mod-warning" });
     clearBtn.onclick = () => {
       clearLogs();
       render();
-      new import_obsidian9.Notice(t("log.cleared"));
+      new import_obsidian10.Notice(t("log.cleared"));
     };
   }
   onClose() {
@@ -9441,7 +9635,7 @@ var LogModal = class extends import_obsidian9.Modal {
 };
 
 // src/features/settings/mcpModal.ts
-var import_obsidian10 = require("obsidian");
+var import_obsidian11 = require("obsidian");
 init_i18n();
 function parseEnvLines(text2) {
   return text2.split("\n").map((line) => line.trim()).filter((line) => line.includes("=")).map((line) => {
@@ -9449,7 +9643,7 @@ function parseEnvLines(text2) {
     return { name: line.slice(0, idx).trim(), value: line.slice(idx + 1).trim() };
   }).filter((e) => e.name.length > 0);
 }
-var McpServerModal = class extends import_obsidian10.Modal {
+var McpServerModal = class extends import_obsidian11.Modal {
   constructor(app, entry, modalTitle, onSave) {
     super(app);
     this.modalTitle = modalTitle;
@@ -9462,24 +9656,24 @@ var McpServerModal = class extends import_obsidian10.Modal {
     let { name, command, disabled } = this.entry;
     let argsText = this.entry.args.join(" ");
     let envText = this.entry.env.map((e) => `${e.name}=${e.value}`).join("\n");
-    new import_obsidian10.Setting(contentEl).setName(t("mcp.fieldName")).addText((txt) => txt.setValue(name).onChange((v) => {
+    new import_obsidian11.Setting(contentEl).setName(t("mcp.fieldName")).addText((txt) => txt.setValue(name).onChange((v) => {
       name = v.trim();
     }));
-    new import_obsidian10.Setting(contentEl).setName(t("mcp.fieldCommand")).addText((txt) => txt.setPlaceholder("npx / node / uvx \u2026").setValue(command).onChange((v) => {
+    new import_obsidian11.Setting(contentEl).setName(t("mcp.fieldCommand")).addText((txt) => txt.setPlaceholder("npx / node / uvx \u2026").setValue(command).onChange((v) => {
       command = v.trim();
     }));
-    new import_obsidian10.Setting(contentEl).setName(t("mcp.fieldArgs")).addText((txt) => txt.setPlaceholder("-y some-package").setValue(argsText).onChange((v) => {
+    new import_obsidian11.Setting(contentEl).setName(t("mcp.fieldArgs")).addText((txt) => txt.setPlaceholder("-y some-package").setValue(argsText).onChange((v) => {
       argsText = v;
     }));
-    new import_obsidian10.Setting(contentEl).setName(t("mcp.fieldEnv")).addTextArea((txt) => txt.setPlaceholder("KEY=VALUE").setValue(envText).onChange((v) => {
+    new import_obsidian11.Setting(contentEl).setName(t("mcp.fieldEnv")).addTextArea((txt) => txt.setPlaceholder("KEY=VALUE").setValue(envText).onChange((v) => {
       envText = v;
     }));
-    new import_obsidian10.Setting(contentEl).setName(t("mcp.fieldEnabled")).addToggle((tg) => tg.setValue(!disabled).onChange((v) => {
+    new import_obsidian11.Setting(contentEl).setName(t("mcp.fieldEnabled")).addToggle((tg) => tg.setValue(!disabled).onChange((v) => {
       disabled = !v;
     }));
-    new import_obsidian10.Setting(contentEl).addButton((b) => b.setButtonText(t("mcp.save")).setCta().onClick(() => {
+    new import_obsidian11.Setting(contentEl).addButton((b) => b.setButtonText(t("mcp.save")).setCta().onClick(() => {
       if (!name) {
-        new import_obsidian10.Notice(t("mcp.nameRequired"));
+        new import_obsidian11.Notice(t("mcp.nameRequired"));
         return;
       }
       this.onSave({
@@ -9553,7 +9747,7 @@ function homeDir() {
 
 // src/features/settings/tab.ts
 var import_child_process6 = require("child_process");
-var WorkbuddianSettingTab = class extends import_obsidian11.PluginSettingTab {
+var WorkbuddianSettingTab = class extends import_obsidian12.PluginSettingTab {
   constructor(app, plugin) {
     super(app, plugin);
     this.thoughtDropdown = null;
@@ -9571,17 +9765,17 @@ var WorkbuddianSettingTab = class extends import_obsidian11.PluginSettingTab {
     var _a;
     const { containerEl } = this;
     containerEl.empty();
-    new import_obsidian11.Setting(containerEl).setName(t("settings.general")).setHeading();
-    new import_obsidian11.Setting(containerEl).setName(t("settings.language")).setDesc(t("settings.languageDesc")).addDropdown((dropdown) => dropdown.addOptions({ auto: t("settings.langAuto"), zh: t("settings.langZh"), en: t("settings.langEn") }).setValue(this.plugin.settings.language).onChange(async (value) => {
+    new import_obsidian12.Setting(containerEl).setName(t("settings.general")).setHeading();
+    new import_obsidian12.Setting(containerEl).setName(t("settings.language")).setDesc(t("settings.languageDesc")).addDropdown((dropdown) => dropdown.addOptions({ auto: t("settings.langAuto"), zh: t("settings.langZh"), en: t("settings.langEn") }).setValue(this.plugin.settings.language).onChange(async (value) => {
       this.plugin.settings.language = value;
       applyLang(this.plugin.settings.language);
       await this.plugin.saveSettings();
       this.plugin.refreshOpenViews();
       this.display();
-      new import_obsidian11.Notice(t("settings.langReload"));
+      new import_obsidian12.Notice(t("settings.langReload"));
     }));
-    new import_obsidian11.Setting(containerEl).setName(t("settings.conn")).setHeading();
-    new import_obsidian11.Setting(containerEl).setName(t("backend.title")).setDesc(t("backend.desc")).addDropdown((dropdown) => dropdown.addOptions({ codebuddy: t("backend.codebuddy"), hermes: t("backend.hermes") }).setValue(this.plugin.settings.backend).onChange(async (value) => {
+    new import_obsidian12.Setting(containerEl).setName(t("settings.conn")).setHeading();
+    new import_obsidian12.Setting(containerEl).setName(t("backend.title")).setDesc(t("backend.desc")).addDropdown((dropdown) => dropdown.addOptions({ codebuddy: t("backend.codebuddy"), hermes: t("backend.hermes") }).setValue(this.plugin.settings.backend).onChange(async (value) => {
       this.plugin.settings.backend = value;
       this.plugin.settings.model = sanitizeModelForBackend(value, this.plugin.settings.model);
       if (value === "hermes") {
@@ -9590,13 +9784,14 @@ var WorkbuddianSettingTab = class extends import_obsidian11.PluginSettingTab {
           this.plugin.settings.hermesApiKey = d.apiKey;
       }
       await this.plugin.saveSettings();
-      new import_obsidian11.Notice(t("hermes.needRestart"));
+      new import_obsidian12.Notice(t("hermes.needRestart"));
       this.display();
     }));
+    new import_obsidian12.Setting(containerEl).setName(t("setup.guide")).setDesc(t("setup.guideDesc")).addButton((button) => button.setButtonText(t("setup.guideView")).onClick(() => new SetupGuideModal(this.app).open()));
     if (this.plugin.settings.backend === "hermes") {
       const api = this.plugin.api;
       if (api instanceof HermesProvider) {
-        const modeSetting = new import_obsidian11.Setting(containerEl).setName(t("hermes.mode"));
+        const modeSetting = new import_obsidian12.Setting(containerEl).setName(t("hermes.mode"));
         const paintMode = () => {
           if (!api.modeSettled) {
             modeSetting.setDesc(t("hermes.modeProbing"));
@@ -9618,7 +9813,7 @@ var WorkbuddianSettingTab = class extends import_obsidian11.PluginSettingTab {
             return (_a2 = this.hermesModePaint) == null ? void 0 : _a2.call(this);
           });
         }
-        new import_obsidian11.Setting(containerEl).setName(t("hermes.cliPath")).setDesc(t("hermes.cliPathDesc")).addText((text2) => text2.setPlaceholder("~/.local/bin/hermes").setValue(this.plugin.settings.hermesCliPath).onChange(async (value) => {
+        new import_obsidian12.Setting(containerEl).setName(t("hermes.cliPath")).setDesc(t("hermes.cliPathDesc")).addText((text2) => text2.setPlaceholder("~/.local/bin/hermes").setValue(this.plugin.settings.hermesCliPath).onChange(async (value) => {
           this.plugin.settings.hermesCliPath = value.trim();
           api.setHermesCliPath(value);
           void api.init();
@@ -9628,7 +9823,7 @@ var WorkbuddianSettingTab = class extends import_obsidian11.PluginSettingTab {
       const adv = containerEl.createEl("details", { cls: "wb-hermes-advanced" });
       adv.createEl("summary", { text: t("hermes.advanced") });
       adv.createDiv({ cls: "wb-hermes-advanced-desc", text: t("hermes.advancedDesc") });
-      new import_obsidian11.Setting(adv).setName(t("hermes.gatewayUrl")).setDesc(t("hermes.gatewayUrlDesc")).addText((text2) => text2.setPlaceholder(localGatewayUrl()).setValue(this.plugin.settings.hermesGatewayUrl).onChange(async (value) => {
+      new import_obsidian12.Setting(adv).setName(t("hermes.gatewayUrl")).setDesc(t("hermes.gatewayUrlDesc")).addText((text2) => text2.setPlaceholder(localGatewayUrl()).setValue(this.plugin.settings.hermesGatewayUrl).onChange(async (value) => {
         const url = gatewaySetting(value, discoverHermes());
         this.plugin.settings.hermesGatewayUrl = url;
         if (api instanceof HermesProvider) {
@@ -9637,7 +9832,7 @@ var WorkbuddianSettingTab = class extends import_obsidian11.PluginSettingTab {
         }
         await this.plugin.saveSettings();
       }));
-      new import_obsidian11.Setting(adv).setName(t("hermes.apiKey")).setDesc(t("hermes.apiKeyDesc")).addText((text2) => {
+      new import_obsidian12.Setting(adv).setName(t("hermes.apiKey")).setDesc(t("hermes.apiKeyDesc")).addText((text2) => {
         text2.inputEl.type = "password";
         text2.setValue(this.plugin.settings.hermesApiKey).onChange(async (value) => {
           this.plugin.settings.hermesApiKey = value.trim();
@@ -9650,12 +9845,12 @@ var WorkbuddianSettingTab = class extends import_obsidian11.PluginSettingTab {
         const p = new HermesHttpProvider();
         p.setGateway(this.plugin.settings.hermesGatewayUrl, this.plugin.settings.hermesApiKey);
         const r = await p.testConnection();
-        new import_obsidian11.Notice(r.ok ? t("hermes.testOk") : `${t("hermes.testFail")}${r.error}`);
+        new import_obsidian12.Notice(r.ok ? t("hermes.testOk") : `${t("hermes.testFail")}${r.error}`);
       }));
     }
     if (this.plugin.settings.backend === "codebuddy") {
       let pathInput;
-      new import_obsidian11.Setting(containerEl).setName(t("settings.path")).setDesc(t("settings.pathDesc")).addText((text2) => {
+      new import_obsidian12.Setting(containerEl).setName(t("settings.path")).setDesc(t("settings.pathDesc")).addText((text2) => {
         pathInput = text2;
         text2.setPlaceholder(t("settings.pathPlaceholder")).setValue(this.plugin.settings.codebuddyPath).onChange(async (value) => {
           this.plugin.settings.codebuddyPath = value;
@@ -9669,14 +9864,14 @@ var WorkbuddianSettingTab = class extends import_obsidian11.PluginSettingTab {
           this.plugin.api.setCodebuddyPath(detected);
           await this.plugin.saveSettings();
           pathInput.setValue(detected);
-          new import_obsidian11.Notice(t("settings.pathDetected").replace("{path}", detected));
+          new import_obsidian12.Notice(t("settings.pathDetected").replace("{path}", detected));
         } else {
-          new import_obsidian11.Notice(t("settings.pathNotFound"));
+          new import_obsidian12.Notice(t("settings.pathNotFound"));
         }
       }));
       const loginCli = resolveCodebuddyPath(this.plugin.settings.codebuddyPath);
       const loginOfficial = !!loginCli && isOfficialCodebuddyCli(loginCli);
-      new import_obsidian11.Setting(containerEl).setName(t("settings.login")).setDesc(loginOfficial ? t("settings.loginDesc") : t("settings.loginNeedOfficial")).addButton((button) => {
+      new import_obsidian12.Setting(containerEl).setName(t("settings.login")).setDesc(loginOfficial ? t("settings.loginDesc") : t("settings.loginNeedOfficial")).addButton((button) => {
         button.setButtonText(t("settings.loginButton"));
         if (loginOfficial)
           button.setCta();
@@ -9684,13 +9879,13 @@ var WorkbuddianSettingTab = class extends import_obsidian11.PluginSettingTab {
           button.setDisabled(true);
         button.onClick(() => this.plugin.openCodebuddyLogin());
       });
-      new import_obsidian11.Setting(containerEl).setName(t("settings.node")).setDesc(t("settings.nodeDesc")).addText((text2) => text2.setPlaceholder(t("settings.nodePlaceholder")).setValue(this.plugin.settings.nodePath).onChange(async (value) => {
+      new import_obsidian12.Setting(containerEl).setName(t("settings.node")).setDesc(t("settings.nodeDesc")).addText((text2) => text2.setPlaceholder(t("settings.nodePlaceholder")).setValue(this.plugin.settings.nodePath).onChange(async (value) => {
         this.plugin.settings.nodePath = value;
         this.plugin.api.setNodePath(value);
         await this.plugin.saveSettings();
       }));
     }
-    new import_obsidian11.Setting(containerEl).setName(t("settings.timeout")).setDesc(t("settings.timeoutDesc")).addText((text2) => text2.setPlaceholder("5").setValue(String(this.plugin.settings.cliTimeoutMinutes)).onChange(async (value) => {
+    new import_obsidian12.Setting(containerEl).setName(t("settings.timeout")).setDesc(t("settings.timeoutDesc")).addText((text2) => text2.setPlaceholder("5").setValue(String(this.plugin.settings.cliTimeoutMinutes)).onChange(async (value) => {
       const num = parseInt(value);
       if (!isNaN(num) && num > 0) {
         this.plugin.settings.cliTimeoutMinutes = num;
@@ -9698,7 +9893,7 @@ var WorkbuddianSettingTab = class extends import_obsidian11.PluginSettingTab {
         await this.plugin.saveSettings();
       }
     }));
-    const thoughtSetting = new import_obsidian11.Setting(containerEl).setName(t("settings.thoughtLevel")).setDesc(t("settings.thoughtLevelDesc")).addDropdown((dropdown) => {
+    const thoughtSetting = new import_obsidian12.Setting(containerEl).setName(t("settings.thoughtLevel")).setDesc(t("settings.thoughtLevelDesc")).addDropdown((dropdown) => {
       this.thoughtDropdown = dropdown;
       dropdown.addOptions({
         enabled: "enabled",
@@ -9732,7 +9927,7 @@ var WorkbuddianSettingTab = class extends import_obsidian11.PluginSettingTab {
       mcpListEl.empty();
       const servers = parseMcpServers(this.plugin.settings.mcpServersJson);
       for (const server of servers) {
-        new import_obsidian11.Setting(mcpListEl).setName(server.name + (server.disabled ? ` (${t("mcp.fieldEnabled")}\u2715)` : "")).setDesc((_b = (_a2 = server.remote) == null ? void 0 : _a2.url) != null ? _b : [server.command, ...server.args].join(" ")).addToggle((tg) => tg.setValue(!server.disabled).onChange(async () => {
+        new import_obsidian12.Setting(mcpListEl).setName(server.name + (server.disabled ? ` (${t("mcp.fieldEnabled")}\u2715)` : "")).setDesc((_b = (_a2 = server.remote) == null ? void 0 : _a2.url) != null ? _b : [server.command, ...server.args].join(" ")).addToggle((tg) => tg.setValue(!server.disabled).onChange(async () => {
           server.disabled = server.disabled ? void 0 : true;
           await persistMcp(servers);
         })).addExtraButton((btn) => btn.setIcon("pencil").onClick(() => {
@@ -9746,7 +9941,7 @@ var WorkbuddianSettingTab = class extends import_obsidian11.PluginSettingTab {
       }
     };
     renderMcpList();
-    new import_obsidian11.Setting(containerEl).addButton((btn) => btn.setButtonText(t("mcp.addServer")).onClick(() => {
+    new import_obsidian12.Setting(containerEl).addButton((btn) => btn.setButtonText(t("mcp.addServer")).onClick(() => {
       new McpServerModal(this.app, null, t("mcp.modalTitleAdd"), (entry) => {
         void persistMcp([...parseMcpServers(this.plugin.settings.mcpServersJson), entry]);
       }).open();
@@ -9754,14 +9949,14 @@ var WorkbuddianSettingTab = class extends import_obsidian11.PluginSettingTab {
       const text2 = await navigator.clipboard.readText();
       const imported = parseClipboardServers(text2);
       if (!imported.length) {
-        new import_obsidian11.Notice(t("mcp.importBad"));
+        new import_obsidian12.Notice(t("mcp.importBad"));
         return;
       }
       const existing = parseMcpServers(this.plugin.settings.mcpServersJson);
       const fresh = imported.filter((i) => !existing.some((e) => e.name === i.name));
       await persistMcp([...existing, ...fresh]);
     }));
-    new import_obsidian11.Setting(containerEl).setName(t("settings.mcpServers")).setDesc(t("settings.mcpServersDesc")).addTextArea((text2) => {
+    new import_obsidian12.Setting(containerEl).setName(t("settings.mcpServers")).setDesc(t("settings.mcpServersDesc")).addTextArea((text2) => {
       mcpTextarea = text2;
       text2.setPlaceholder('[{"name":"x","command":"npx","args":["-y","pkg"]}]').setValue(this.plugin.settings.mcpServersJson).onChange(async (value) => {
         const trimmed = value.trim();
@@ -9770,7 +9965,7 @@ var WorkbuddianSettingTab = class extends import_obsidian11.PluginSettingTab {
             if (!Array.isArray(JSON.parse(trimmed)))
               throw new Error("not array");
           } catch (e) {
-            new import_obsidian11.Notice(t("settings.invalidJson").replace("{field}", t("settings.mcpServers")));
+            new import_obsidian12.Notice(t("settings.invalidJson").replace("{field}", t("settings.mcpServers")));
             return;
           }
         }
@@ -9781,7 +9976,7 @@ var WorkbuddianSettingTab = class extends import_obsidian11.PluginSettingTab {
       });
     });
     if (this.plugin.settings.backend === "codebuddy") {
-      new import_obsidian11.Setting(containerEl).setName(t("settings.customAgents")).setDesc(t("settings.customAgentsDesc")).addTextArea((text2) => text2.setPlaceholder('{"reviewer":{"description":"...","prompt":"..."}}').setValue(this.plugin.settings.customAgentsJson).onChange(async (value) => {
+      new import_obsidian12.Setting(containerEl).setName(t("settings.customAgents")).setDesc(t("settings.customAgentsDesc")).addTextArea((text2) => text2.setPlaceholder('{"reviewer":{"description":"...","prompt":"..."}}').setValue(this.plugin.settings.customAgentsJson).onChange(async (value) => {
         const trimmed = value.trim();
         if (trimmed) {
           try {
@@ -9789,7 +9984,7 @@ var WorkbuddianSettingTab = class extends import_obsidian11.PluginSettingTab {
             if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
               throw new Error("not object");
           } catch (e) {
-            new import_obsidian11.Notice(t("settings.invalidJson").replace("{field}", t("settings.customAgents")));
+            new import_obsidian12.Notice(t("settings.invalidJson").replace("{field}", t("settings.customAgents")));
             return;
           }
         }
@@ -9798,32 +9993,32 @@ var WorkbuddianSettingTab = class extends import_obsidian11.PluginSettingTab {
         await this.plugin.saveSettings();
       }));
     }
-    new import_obsidian11.Setting(containerEl).setName(t("settings.inject")).setHeading();
-    new import_obsidian11.Setting(containerEl).setName(t("settings.injectVault")).setDesc(t("settings.injectVaultDesc")).addToggle((toggle) => toggle.setValue(this.plugin.settings.injectVaultContext).onChange(async (value) => {
+    new import_obsidian12.Setting(containerEl).setName(t("settings.inject")).setHeading();
+    new import_obsidian12.Setting(containerEl).setName(t("settings.injectVault")).setDesc(t("settings.injectVaultDesc")).addToggle((toggle) => toggle.setValue(this.plugin.settings.injectVaultContext).onChange(async (value) => {
       this.plugin.settings.injectVaultContext = value;
       await this.plugin.saveSettings();
     }));
-    new import_obsidian11.Setting(containerEl).setName(t("settings.injectNote")).setDesc(t("settings.injectNoteDesc")).addToggle((toggle) => toggle.setValue(this.plugin.settings.injectCurrentNoteLink).onChange(async (value) => {
+    new import_obsidian12.Setting(containerEl).setName(t("settings.injectNote")).setDesc(t("settings.injectNoteDesc")).addToggle((toggle) => toggle.setValue(this.plugin.settings.injectCurrentNoteLink).onChange(async (value) => {
       this.plugin.settings.injectCurrentNoteLink = value;
       await this.plugin.saveSettings();
     }));
-    new import_obsidian11.Setting(containerEl).setName(t("settings.autoTitle")).setDesc(t("settings.autoTitleDesc")).addToggle((toggle) => toggle.setValue(this.plugin.settings.autoTitle).onChange(async (value) => {
+    new import_obsidian12.Setting(containerEl).setName(t("settings.autoTitle")).setDesc(t("settings.autoTitleDesc")).addToggle((toggle) => toggle.setValue(this.plugin.settings.autoTitle).onChange(async (value) => {
       this.plugin.settings.autoTitle = value;
       await this.plugin.saveSettings();
     }));
-    new import_obsidian11.Setting(containerEl).setName(t("settings.pastedKeep")).setDesc(t("settings.pastedKeepDesc")).addText((text2) => text2.setPlaceholder("20").setValue(String(this.plugin.settings.pastedImageKeep)).onChange(async (value) => {
+    new import_obsidian12.Setting(containerEl).setName(t("settings.pastedKeep")).setDesc(t("settings.pastedKeepDesc")).addText((text2) => text2.setPlaceholder("20").setValue(String(this.plugin.settings.pastedImageKeep)).onChange(async (value) => {
       const num = parseInt(value, 10);
       if (!isNaN(num) && num >= 0 && num <= MAX_PASTED_IMAGE_KEEP) {
         this.plugin.settings.pastedImageKeep = num;
         await this.plugin.saveSettings();
       }
     }));
-    new import_obsidian11.Setting(containerEl).setName(t("settings.inputAutoResize")).setDesc(t("settings.inputAutoResizeDesc")).addToggle((toggle) => toggle.setValue(this.plugin.settings.inputAutoResize).onChange(async (value) => {
+    new import_obsidian12.Setting(containerEl).setName(t("settings.inputAutoResize")).setDesc(t("settings.inputAutoResizeDesc")).addToggle((toggle) => toggle.setValue(this.plugin.settings.inputAutoResize).onChange(async (value) => {
       this.plugin.settings.inputAutoResize = value;
       await this.plugin.saveSettings();
       this.plugin.refreshOpenViews();
     }));
-    new import_obsidian11.Setting(containerEl).setName(t("settings.inputMinHeight")).setDesc(t("settings.inputHeightDesc")).addText((text2) => text2.setPlaceholder("30").setValue(String(this.plugin.settings.inputMinHeight)).onChange(async (value) => {
+    new import_obsidian12.Setting(containerEl).setName(t("settings.inputMinHeight")).setDesc(t("settings.inputHeightDesc")).addText((text2) => text2.setPlaceholder("30").setValue(String(this.plugin.settings.inputMinHeight)).onChange(async (value) => {
       const num = parseInt(value, 10);
       const bounds = normalizeTextareaHeightBounds(num, this.plugin.settings.inputMaxHeight);
       if (bounds.minHeight === num && bounds.maxHeight === this.plugin.settings.inputMaxHeight) {
@@ -9831,10 +10026,10 @@ var WorkbuddianSettingTab = class extends import_obsidian11.PluginSettingTab {
         await this.plugin.saveSettings();
         this.plugin.refreshOpenViews();
       } else {
-        new import_obsidian11.Notice(t("settings.inputHeightInvalid"));
+        new import_obsidian12.Notice(t("settings.inputHeightInvalid"));
       }
     }));
-    new import_obsidian11.Setting(containerEl).setName(t("settings.inputMaxHeight")).setDesc(t("settings.inputHeightDesc")).addText((text2) => text2.setPlaceholder("200").setValue(String(this.plugin.settings.inputMaxHeight)).onChange(async (value) => {
+    new import_obsidian12.Setting(containerEl).setName(t("settings.inputMaxHeight")).setDesc(t("settings.inputHeightDesc")).addText((text2) => text2.setPlaceholder("200").setValue(String(this.plugin.settings.inputMaxHeight)).onChange(async (value) => {
       const num = parseInt(value, 10);
       const bounds = normalizeTextareaHeightBounds(this.plugin.settings.inputMinHeight, num);
       if (bounds.maxHeight === num && bounds.minHeight === this.plugin.settings.inputMinHeight) {
@@ -9842,11 +10037,11 @@ var WorkbuddianSettingTab = class extends import_obsidian11.PluginSettingTab {
         await this.plugin.saveSettings();
         this.plugin.refreshOpenViews();
       } else {
-        new import_obsidian11.Notice(t("settings.inputHeightInvalid"));
+        new import_obsidian12.Notice(t("settings.inputHeightInvalid"));
       }
     }));
-    new import_obsidian11.Setting(containerEl).setName(t("settings.appearance")).setHeading();
-    new import_obsidian11.Setting(containerEl).setName(t("settings.primary")).setDesc(t("settings.primaryDesc")).addColorPicker((picker) => {
+    new import_obsidian12.Setting(containerEl).setName(t("settings.appearance")).setHeading();
+    new import_obsidian12.Setting(containerEl).setName(t("settings.primary")).setDesc(t("settings.primaryDesc")).addColorPicker((picker) => {
       const current = this.plugin.settings.primaryColor || "#C8B487";
       picker.setValue(current).onChange(async (value) => {
         this.plugin.settings.primaryColor = value;
@@ -9857,15 +10052,15 @@ var WorkbuddianSettingTab = class extends import_obsidian11.PluginSettingTab {
       await this.plugin.saveSettings();
       this.display();
     }));
-    new import_obsidian11.Setting(containerEl).setName(t("settings.contextWindow")).setDesc(t("settings.contextWindowDesc")).addText((text2) => text2.setPlaceholder("200000").setValue(String(this.plugin.settings.contextWindowSize)).onChange(async (value) => {
+    new import_obsidian12.Setting(containerEl).setName(t("settings.contextWindow")).setDesc(t("settings.contextWindowDesc")).addText((text2) => text2.setPlaceholder("200000").setValue(String(this.plugin.settings.contextWindowSize)).onChange(async (value) => {
       const num = parseInt(value, 10);
       if (!isNaN(num) && num > 0) {
         this.plugin.settings.contextWindowSize = num;
         await this.plugin.saveSettings();
       }
     }));
-    new import_obsidian11.Setting(containerEl).setName(t("settings.reset")).setHeading();
-    new import_obsidian11.Setting(containerEl).setName(t("settings.resetDefault")).setDesc(t("settings.resetDesc")).addButton((btn) => {
+    new import_obsidian12.Setting(containerEl).setName(t("settings.reset")).setHeading();
+    new import_obsidian12.Setting(containerEl).setName(t("settings.resetDefault")).setDesc(t("settings.resetDesc")).addButton((btn) => {
       btn.setButtonText(t("settings.resetDefault")).setWarning();
       let armed = false;
       let timer = null;
@@ -9883,11 +10078,11 @@ var WorkbuddianSettingTab = class extends import_obsidian11.PluginSettingTab {
           window.clearTimeout(timer);
         await this.plugin.replaceSettings(migrateSettings({}));
         this.display();
-        new import_obsidian11.Notice(t("settings.resetDone"));
+        new import_obsidian12.Notice(t("settings.resetDone"));
       });
     });
-    new import_obsidian11.Setting(containerEl).setName(t("settings.importExport")).setHeading();
-    new import_obsidian11.Setting(containerEl).setName(t("settings.export")).setDesc(t("settings.exportDesc")).addButton((btn) => btn.setButtonText(t("settings.exportBtn")).onClick(() => {
+    new import_obsidian12.Setting(containerEl).setName(t("settings.importExport")).setHeading();
+    new import_obsidian12.Setting(containerEl).setName(t("settings.export")).setDesc(t("settings.exportDesc")).addButton((btn) => btn.setButtonText(t("settings.exportBtn")).onClick(() => {
       const blob = new Blob([exportSettings(this.plugin.settings)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
@@ -9895,9 +10090,9 @@ var WorkbuddianSettingTab = class extends import_obsidian11.PluginSettingTab {
       a.download = "workbuddian-settings.json";
       a.click();
       URL.revokeObjectURL(url);
-      new import_obsidian11.Notice(t("settings.exportDone"));
+      new import_obsidian12.Notice(t("settings.exportDone"));
     }));
-    new import_obsidian11.Setting(containerEl).setName(t("settings.import")).setDesc(t("settings.importDesc")).addButton((btn) => btn.setButtonText(t("settings.importBtn")).setWarning().onClick(() => {
+    new import_obsidian12.Setting(containerEl).setName(t("settings.import")).setDesc(t("settings.importDesc")).addButton((btn) => btn.setButtonText(t("settings.importBtn")).setWarning().onClick(() => {
       const input = document.createElement("input");
       input.type = "file";
       input.accept = ".json,application/json";
@@ -9908,19 +10103,19 @@ var WorkbuddianSettingTab = class extends import_obsidian11.PluginSettingTab {
           return;
         try {
           await this.plugin.replaceSettings(parseImportedSettings(await file.text()));
-          new import_obsidian11.Notice(t("settings.importDone"));
+          new import_obsidian12.Notice(t("settings.importDone"));
           this.display();
         } catch (e) {
-          new import_obsidian11.Notice(t("settings.importErr"));
+          new import_obsidian12.Notice(t("settings.importErr"));
         }
       };
       input.click();
     }));
-    new import_obsidian11.Setting(containerEl).setName(t("settings.logs")).setHeading();
-    new import_obsidian11.Setting(containerEl).setName(t("settings.viewLogs")).setDesc(t("settings.logsDesc")).addButton((btn) => btn.setButtonText(t("settings.viewLogs")).onClick(() => {
+    new import_obsidian12.Setting(containerEl).setName(t("settings.logs")).setHeading();
+    new import_obsidian12.Setting(containerEl).setName(t("settings.viewLogs")).setDesc(t("settings.logsDesc")).addButton((btn) => btn.setButtonText(t("settings.viewLogs")).onClick(() => {
       new LogModal(this.app).open();
     }));
-    new import_obsidian11.Setting(containerEl).setName(t("plugins.title")).setHeading();
+    new import_obsidian12.Setting(containerEl).setName(t("plugins.title")).setHeading();
     this.renderCodebuddyPlugins(containerEl);
   }
   /** R7:CodeBuddy 插件管理——市场默认折叠 + 紧凑行 + 过滤(清单不再撑爆设置页) */
@@ -9929,10 +10124,10 @@ var WorkbuddianSettingTab = class extends import_obsidian11.PluginSettingTab {
     const codebuddyPath = resolveCodebuddyPath(this.plugin.settings.codebuddyPath);
     const plugins = discoverPlugins();
     if (!plugins.length) {
-      new import_obsidian11.Setting(containerEl).setDesc(t("plugins.empty")).setDisabled(true);
+      new import_obsidian12.Setting(containerEl).setDesc(t("plugins.empty")).setDisabled(true);
       return;
     }
-    const filterEl = new import_obsidian11.Setting(containerEl).addText((text2) => text2.setPlaceholder(t("plugins.filterPlaceholder"))).controlEl.querySelector("input");
+    const filterEl = new import_obsidian12.Setting(containerEl).addText((text2) => text2.setPlaceholder(t("plugins.filterPlaceholder"))).controlEl.querySelector("input");
     const byMarket = /* @__PURE__ */ new Map();
     for (const p of plugins) {
       const arr = (_a = byMarket.get(p.marketplace)) != null ? _a : [];
@@ -9977,7 +10172,7 @@ var WorkbuddianSettingTab = class extends import_obsidian11.PluginSettingTab {
     const actions = row.createDiv({ cls: "workbuddian-plugin-actions" });
     const runPluginCmd = (args, btn) => {
       if (!codebuddyPath) {
-        new import_obsidian11.Notice(t("settings.pathNotFound"));
+        new import_obsidian12.Notice(t("settings.pathNotFound"));
         return;
       }
       const label = t(args[0] === "enable" ? "plugins.enable" : args[0] === "disable" ? "plugins.disable" : "plugins.update");
@@ -9988,10 +10183,10 @@ var WorkbuddianSettingTab = class extends import_obsidian11.PluginSettingTab {
         btn.disabled = false;
         btn.setText(label);
         if (err) {
-          new import_obsidian11.Notice(t("plugins.opFailed").replace("{name}", plugin.name).replace("{err}", err.message));
+          new import_obsidian12.Notice(t("plugins.opFailed").replace("{name}", plugin.name).replace("{err}", err.message));
         } else {
           const action = t(args[0] === "enable" ? "plugins.enable" : args[0] === "disable" ? "plugins.disable" : "plugins.update");
-          new import_obsidian11.Notice(t("plugins.opDone").replace("{name}", plugin.name).replace("{action}", action));
+          new import_obsidian12.Notice(t("plugins.opDone").replace("{name}", plugin.name).replace("{action}", action));
         }
       });
     };
@@ -10007,7 +10202,7 @@ var WorkbuddianSettingTab = class extends import_obsidian11.PluginSettingTab {
 };
 
 // src/features/settings/codebuddyLoginModal.ts
-var import_obsidian12 = require("obsidian");
+var import_obsidian13 = require("obsidian");
 
 // src/shared/codebuddyLogin.ts
 var import_child_process7 = require("child_process");
@@ -10350,7 +10545,7 @@ function openExternal(url) {
   }
   window.open(url, "_blank");
 }
-var CodebuddyLoginModal = class extends import_obsidian12.Modal {
+var CodebuddyLoginModal = class extends import_obsidian13.Modal {
   constructor(app, plugin, onClosed) {
     super(app);
     this.plugin = plugin;
@@ -10426,7 +10621,7 @@ var CodebuddyLoginModal = class extends import_obsidian12.Modal {
       if (this.closed)
         return;
       this.setStatus(t("login.success"));
-      new import_obsidian12.Notice(t("login.success"), 8e3);
+      new import_obsidian13.Notice(t("login.success"), 8e3);
       const api = this.plugin.api;
       if (api instanceof CodebuddyProvider) {
         api.restartProcess();
@@ -10459,7 +10654,7 @@ function applyPrimaryColor(color) {
 }
 
 // src/features/inline-edit/index.ts
-var import_obsidian13 = require("obsidian");
+var import_obsidian14 = require("obsidian");
 
 // src/shared/editPrompt.ts
 function buildEditPrompt(selection, instruction) {
@@ -10494,7 +10689,7 @@ async function collectEditResult(api, sessionId, prompt, vaultPath) {
   }
   return text2.trim();
 }
-var InstructionModal2 = class extends import_obsidian13.Modal {
+var InstructionModal2 = class extends import_obsidian14.Modal {
   constructor(app, onSubmit) {
     super(app);
     this.onSubmit = onSubmit;
@@ -10502,15 +10697,15 @@ var InstructionModal2 = class extends import_obsidian13.Modal {
   onOpen() {
     this.titleEl.setText(t("inline.editTitle"));
     let value = "";
-    new import_obsidian13.Setting(this.contentEl).setName(t("inline.instructionLabel")).addText((txt) => {
+    new import_obsidian14.Setting(this.contentEl).setName(t("inline.instructionLabel")).addText((txt) => {
       txt.setPlaceholder(t("inline.instructionPlaceholder"));
       txt.onChange((v) => {
         value = v;
       });
     });
-    new import_obsidian13.Setting(this.contentEl).addButton((b) => b.setButtonText(t("inline.editBtn")).setCta().onClick(() => {
+    new import_obsidian14.Setting(this.contentEl).addButton((b) => b.setButtonText(t("inline.editBtn")).setCta().onClick(() => {
       if (!value.trim()) {
-        new import_obsidian13.Notice(t("inline.instructionRequired"));
+        new import_obsidian14.Notice(t("inline.instructionRequired"));
         return;
       }
       this.close();
@@ -10521,7 +10716,7 @@ var InstructionModal2 = class extends import_obsidian13.Modal {
     this.contentEl.empty();
   }
 };
-var DiffModal = class extends import_obsidian13.Modal {
+var DiffModal = class extends import_obsidian14.Modal {
   constructor(app, diff, onAccept) {
     super(app);
     this.diff = diff;
@@ -10531,7 +10726,7 @@ var DiffModal = class extends import_obsidian13.Modal {
     this.titleEl.setText(t("inline.previewTitle"));
     const box = this.contentEl.createDiv({ cls: "workbuddian-diff-box" });
     renderDiffRows(box, this.diff);
-    new import_obsidian13.Setting(this.contentEl).addButton((b) => b.setButtonText(t("inline.accept")).setCta().onClick(() => {
+    new import_obsidian14.Setting(this.contentEl).addButton((b) => b.setButtonText(t("inline.accept")).setCta().onClick(() => {
       this.close();
       this.onAccept();
     })).addButton((b) => b.setButtonText(t("inline.reject")).onClick(() => this.close()));
@@ -10547,33 +10742,33 @@ var DiffModal = class extends import_obsidian13.Modal {
 function runInlineEdit(app, api, editor, vaultPath) {
   const selection = editor.getSelection();
   if (!selection.trim()) {
-    new import_obsidian13.Notice(t("inline.selectFirst"));
+    new import_obsidian14.Notice(t("inline.selectFirst"));
     return;
   }
   const from = editor.getCursor("from");
   const to = editor.getCursor("to");
   new InstructionModal2(app, async (instruction) => {
-    const notice = new import_obsidian13.Notice(t("inline.editing"), 0);
+    const notice = new import_obsidian14.Notice(t("inline.editing"), 0);
     try {
       const edited = await collectEditResult(api, api.generateId(), buildEditPrompt(selection, instruction), vaultPath);
       notice.hide();
       if (!edited) {
-        new import_obsidian13.Notice(t("inline.noResult"));
+        new import_obsidian14.Notice(t("inline.noResult"));
         return;
       }
       new DiffModal(app, lineDiff(selection, edited), () => {
         if (!replaceOriginalRange(editor, from, to, selection, edited))
-          new import_obsidian13.Notice(t("inline.selectionChanged"));
+          new import_obsidian14.Notice(t("inline.selectionChanged"));
       }).open();
     } catch (e) {
       notice.hide();
-      new import_obsidian13.Notice(t("inline.editFailed") + (e instanceof Error ? e.message : String(e)));
+      new import_obsidian14.Notice(t("inline.editFailed") + (e instanceof Error ? e.message : String(e)));
     }
   }).open();
 }
 
 // src/features/inline-edit/floatingEdit.ts
-var import_obsidian14 = require("obsidian");
+var import_obsidian15 = require("obsidian");
 init_i18n();
 function getCMView(editor) {
   const cm = editor.cm;
@@ -10611,12 +10806,12 @@ var FloatingInlineEdit = class {
       selection = this.editor.getSelection();
     }
     if (!selection.trim()) {
-      new import_obsidian14.Notice(t("inline.selectFirst"));
+      new import_obsidian15.Notice(t("inline.selectFirst"));
       return false;
     }
     const cm = getCMView(this.editor);
     if (!cm) {
-      new import_obsidian14.Notice(t("inline.editFailed"));
+      new import_obsidian15.Notice(t("inline.editFailed"));
       return false;
     }
     const from = this.editor.getCursor("from");
@@ -10624,7 +10819,7 @@ var FloatingInlineEdit = class {
     const pos = cm.state.doc.length === 0 ? 0 : Math.min(this.cursorToPos(from), cm.state.doc.length);
     const coords = cm.coordsAtPos(pos, 1);
     if (!coords) {
-      new import_obsidian14.Notice(t("inline.editFailed"));
+      new import_obsidian15.Notice(t("inline.editFailed"));
       return false;
     }
     this.editor.focus();
@@ -10641,7 +10836,7 @@ var FloatingInlineEdit = class {
       cls: "workbuddian-floating-edit-send",
       attr: { "aria-label": t("inline.editBtn"), title: t("inline.editBtn") }
     });
-    (0, import_obsidian14.setIcon)(sendBtn, "send");
+    (0, import_obsidian15.setIcon)(sendBtn, "send");
     sendBtn.onclick = () => void this.run(selection, input.value.trim());
     input.onkeydown = (e) => {
       if (e.key === "Enter") {
@@ -10664,7 +10859,7 @@ var FloatingInlineEdit = class {
   /** 调 CLI 编辑,完成后就地显示 diff 预览 */
   async run(selection, instruction) {
     if (!instruction) {
-      new import_obsidian14.Notice(t("inline.instructionRequired"));
+      new import_obsidian15.Notice(t("inline.instructionRequired"));
       return;
     }
     if (!this.el)
@@ -10675,13 +10870,13 @@ var FloatingInlineEdit = class {
       const edited = await collectEditResult2(this.api, this.api.generateId(), buildEditPrompt(selection, instruction), this.vaultPath);
       if (!edited) {
         this.close();
-        new import_obsidian14.Notice(t("inline.noResult"));
+        new import_obsidian15.Notice(t("inline.noResult"));
         return;
       }
       this.showDiff(selection, edited);
     } catch (e) {
       this.close();
-      new import_obsidian14.Notice(t("inline.editFailed") + (e instanceof Error ? e.message : String(e)));
+      new import_obsidian15.Notice(t("inline.editFailed") + (e instanceof Error ? e.message : String(e)));
     }
   }
   /** 就地 diff 预览:选区上方显示 diff,确认接受则替换选区 */
@@ -10695,7 +10890,7 @@ var FloatingInlineEdit = class {
     row.createEl("button", { text: t("inline.accept"), cls: "mod-cta" }).onclick = () => {
       const { from, to } = this.range;
       if (!replaceOriginalRange(this.editor, from, to, selection, edited))
-        new import_obsidian14.Notice(t("inline.selectionChanged"));
+        new import_obsidian15.Notice(t("inline.selectionChanged"));
       this.close();
     };
     row.createEl("button", { text: t("inline.reject") }).onclick = () => this.close();
@@ -10735,8 +10930,104 @@ function createSerialUpdater(load, save) {
   };
 }
 
+// src/shared/setupHint.ts
+function codebuddySetupIssue(tier, cli) {
+  if (cli === "missing")
+    return tier === "cli-not-found" ? "missing" : null;
+  if (cli === "official")
+    return tier === "auth-required" ? "codebuddy" : null;
+  return tier === "cli-not-found" || tier === "acp-unsupported" ? null : "workbuddy";
+}
+var SetupHint = class {
+  constructor(options) {
+    this.options = options;
+    this.listeners = /* @__PURE__ */ new Set();
+    this.held = null;
+    this.failedAgain = null;
+    /** 正在重新检测：期间保留原来的步骤，不因状态变化闪烁 */
+    this.checking = false;
+    this.key = `workbuddian-setup-hint-${options.backend}`;
+    this.done = this.readRecord() === options.version;
+  }
+  /** 现在要显示哪种引导；不用显示时为 null */
+  get issue() {
+    if (this.done)
+      return null;
+    return this.checking ? this.held : this.currentIssue();
+  }
+  /** 重新检测后仍是同一个问题 */
+  get stillFailing() {
+    return this.failedAgain !== null && this.failedAgain === this.issue;
+  }
+  /** 连接状态变化时调用 */
+  update() {
+    if (this.options.connection().status === "ok")
+      this.finish();
+    this.emit();
+  }
+  dismiss() {
+    this.finish();
+    this.emit();
+  }
+  /** ok = 已连上；failed = 还有能引导的问题；unclear = 没连上但判断不了原因；正在检测时返回 null */
+  async recheck() {
+    if (this.checking)
+      return null;
+    const before = this.issue;
+    this.held = before;
+    this.failedAgain = null;
+    this.checking = true;
+    this.emit();
+    try {
+      await this.options.recheck();
+    } catch (e) {
+    }
+    this.checking = false;
+    const after = this.currentIssue();
+    this.failedAgain = after === before ? after : null;
+    this.update();
+    if (this.options.connection().status === "ok")
+      return "ok";
+    return after ? "failed" : "unclear";
+  }
+  onChange(listener) {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  }
+  currentIssue() {
+    const state = this.options.connection();
+    if (state.status !== "failed")
+      return null;
+    return this.options.backend === "hermes" ? "hermes" : codebuddySetupIssue(state.tier, this.options.cli());
+  }
+  finish() {
+    var _a;
+    if (this.done)
+      return;
+    this.done = true;
+    try {
+      (_a = this.options.storage) == null ? void 0 : _a.setItem(this.key, this.options.version);
+    } catch (e) {
+    }
+  }
+  readRecord() {
+    var _a, _b;
+    try {
+      return (_b = (_a = this.options.storage) == null ? void 0 : _a.getItem(this.key)) != null ? _b : null;
+    } catch (e) {
+      return null;
+    }
+  }
+  emit() {
+    for (const listener of [...this.listeners])
+      listener();
+  }
+};
+
 // src/main.ts
-var WorkbuddianPlugin = class extends import_obsidian15.Plugin {
+var WorkbuddianPlugin = class extends import_obsidian16.Plugin {
   constructor() {
     super(...arguments);
     this.chatView = null;
@@ -10751,6 +11042,15 @@ var WorkbuddianPlugin = class extends import_obsidian15.Plugin {
       registerWorkbuddianIcon();
       applyPrimaryColor(this.settings.primaryColor);
       this.api = this.settings.backend === "hermes" ? new HermesProvider() : new CodebuddyProvider();
+      this.setupHint = new SetupHint({
+        version: this.manifest.version,
+        backend: this.api instanceof HermesProvider ? "hermes" : "codebuddy",
+        storage: window.localStorage,
+        connection: () => this.api.connection,
+        cli: () => codebuddyLoginSupport(this.api.getScriptPath()),
+        recheck: () => this.recheckConnection()
+      });
+      this.register(this.api.onConnectionChange(() => this.setupHint.update()));
       this.applySettingsToApi();
       this.registerDomEvent(window, "pagehide", () => {
         if (this.api instanceof CodebuddyProvider)
@@ -10782,7 +11082,7 @@ var WorkbuddianPlugin = class extends import_obsidian15.Plugin {
       this.register(() => document.removeEventListener("workbuddian:codebuddy-login", openLogin));
     } catch (e) {
       bbError("[WB] \u63D2\u4EF6\u52A0\u8F7D\u5931\u8D25:", e);
-      new import_obsidian15.Notice(t("cmd.loadFailed"));
+      new import_obsidian16.Notice(t("cmd.loadFailed"));
     }
   }
   onunload() {
@@ -10808,24 +11108,24 @@ var WorkbuddianPlugin = class extends import_obsidian15.Plugin {
       return data.conversations || [];
     }, async () => {
       await this.saveSettings();
-    });
+    }, this.setupHint);
     this.chatView = view;
     return view;
   }
   registerCommands() {
     this.addCommand({ id: "install-workbuddy-connector", name: t("warmup.install"), callback: () => {
       const configDir = workbuddyConfigDirectory();
-      const modal = new import_obsidian15.Modal(this.app);
+      const modal = new import_obsidian16.Modal(this.app);
       modal.titleEl.setText(t("warmup.install"));
       modal.contentEl.createEl("p", { text: t("warmup.desc") });
       modal.contentEl.createEl("p", { text: configDir });
-      new import_obsidian15.Setting(modal.contentEl).addButton((button) => button.setButtonText(t("warmup.confirm")).setCta().onClick(() => {
+      new import_obsidian16.Setting(modal.contentEl).addButton((button) => button.setButtonText(t("warmup.confirm")).setCta().onClick(() => {
         try {
           installWorkbuddyWarmup(configDir);
-          new import_obsidian15.Notice(t("warmup.installed"), 1e4);
+          new import_obsidian16.Notice(t("warmup.installed"), 1e4);
           modal.close();
         } catch (error) {
-          new import_obsidian15.Notice(getErrorMessage(error));
+          new import_obsidian16.Notice(getErrorMessage(error));
         }
       })).addButton((button) => button.setButtonText(t("approval.cancel")).onClick(() => modal.close()));
       modal.open();
@@ -10918,7 +11218,7 @@ var WorkbuddianPlugin = class extends import_obsidian15.Plugin {
         const leaf = this.app.workspace.getLeavesOfType(VIEW_TYPE_CHAT)[0];
         const view = leaf == null ? void 0 : leaf.view;
         if (!view) {
-          new import_obsidian15.Notice(t("cmd.openChatFirst"));
+          new import_obsidian16.Notice(t("cmd.openChatFirst"));
           return;
         }
         void this.exportCurrentChat(view);
@@ -10949,21 +11249,21 @@ var WorkbuddianPlugin = class extends import_obsidian15.Plugin {
   async exportCurrentChat(view) {
     const conv = view.getActiveConversation();
     if (!conv || conv.messages.length === 0) {
-      new import_obsidian15.Notice(t("tabs.nothingToExport"));
+      new import_obsidian16.Notice(t("tabs.nothingToExport"));
       return;
     }
     const { formatConversationAsMarkdown: formatConversationAsMarkdown2 } = await Promise.resolve().then(() => (init_export(), export_exports));
     const markdown = formatConversationAsMarkdown2(conv);
     if (!markdown) {
-      new import_obsidian15.Notice(t("tabs.nothingToExport"));
+      new import_obsidian16.Notice(t("tabs.nothingToExport"));
       return;
     }
     const fileName = nextAvailableNotePath(conv.title, this.app.vault.getFiles().map((f) => f.path));
     try {
       await this.app.vault.create(fileName, markdown);
-      new import_obsidian15.Notice(t("tabs.exportedAs").replace("{name}", fileName));
+      new import_obsidian16.Notice(t("tabs.exportedAs").replace("{name}", fileName));
     } catch (err) {
-      new import_obsidian15.Notice(t("tabs.exportFailed").replace("{err}", getErrorMessage(err)));
+      new import_obsidian16.Notice(t("tabs.exportFailed").replace("{err}", getErrorMessage(err)));
     }
   }
   /** 批量导出所有会话为一个 Markdown 笔记(带分隔线) */
@@ -10972,16 +11272,16 @@ var WorkbuddianPlugin = class extends import_obsidian15.Plugin {
     const { formatConversationsAsMarkdown: formatConversationsAsMarkdown2 } = await Promise.resolve().then(() => (init_export(), export_exports));
     const markdown = formatConversationsAsMarkdown2(convs);
     if (!markdown) {
-      new import_obsidian15.Notice(t("tabs.nothingToExport"));
+      new import_obsidian16.Notice(t("tabs.nothingToExport"));
       return;
     }
     const date = new Date().toISOString().slice(0, 10);
     const fileName = nextAvailableNotePath(`workbuddian-\u5BFC\u51FA-${date}`, this.app.vault.getFiles().map((f) => f.path));
     try {
       await this.app.vault.create(fileName, markdown);
-      new import_obsidian15.Notice(t("tabs.exportedAs").replace("{name}", fileName));
+      new import_obsidian16.Notice(t("tabs.exportedAs").replace("{name}", fileName));
     } catch (err) {
-      new import_obsidian15.Notice(t("tabs.exportFailed").replace("{err}", getErrorMessage(err)));
+      new import_obsidian16.Notice(t("tabs.exportFailed").replace("{err}", getErrorMessage(err)));
     }
   }
   /** 会话持久化单点：读出旧数据、换掉会话段、整体写回（管理器回调唯一入口） */
@@ -10997,7 +11297,18 @@ var WorkbuddianPlugin = class extends import_obsidian15.Plugin {
     await this.saveSettings();
     this.refreshOpenViews();
     if (backendChanged)
-      new import_obsidian15.Notice(t("hermes.needRestart"));
+      new import_obsidian16.Notice(t("hermes.needRestart"));
+  }
+  /** 登录引导里的「重新检测」：重新查找 CLI 再连接；连上后刷新模型列表 */
+  async recheckConnection() {
+    const vaultPath = this.app.vault.adapter.basePath;
+    if (this.api instanceof HermesProvider)
+      await this.api.recheckConnection(vaultPath);
+    else {
+      this.api.setCodebuddyPath(this.settings.codebuddyPath);
+      await this.api.refreshAvailableModels(vaultPath);
+    }
+    this.refreshOpenViews();
   }
   /** 语言切换后就地刷新所有已打开的聊天面板，无需重开面板或 Cmd+R */
   refreshOpenViews() {
@@ -11056,11 +11367,11 @@ var WorkbuddianPlugin = class extends import_obsidian15.Plugin {
         await workspace.revealLeaf(leaf);
         workspace.setActiveLeaf(leaf, { focus: true });
       } else {
-        new import_obsidian15.Notice(t("cmd.cannotCreatePanel"));
+        new import_obsidian16.Notice(t("cmd.cannotCreatePanel"));
       }
     } catch (e) {
       bbError("[WB] \u6253\u5F00\u804A\u5929\u9762\u677F\u5931\u8D25:", e);
-      new import_obsidian15.Notice(errNotice);
+      new import_obsidian16.Notice(errNotice);
     }
   }
   async activateView() {

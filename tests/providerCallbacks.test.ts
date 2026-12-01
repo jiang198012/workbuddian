@@ -736,3 +736,94 @@ describe('thoughtLevel plumbing', () => {
             expect.objectContaining({ sessionId: 'acp-1', configId: 'thought_level', value: 'high' }));
     });
 });
+
+describe('connection state for the setup hint', () => {
+    const catalog = { sessionId: 'd', models: { availableModels: [{ modelId: 'm' }] } };
+    function start() {
+        const kit = makeFakeClient(MockAcpClient);
+        const api = new CodebuddyProvider();
+        const seen: string[] = [];
+        const off = api.onConnectionChange(() => seen.push(api.connection.status));
+        return { kit, api, seen, off };
+    }
+    const discover = (api: CodebuddyProvider) => api.refreshAvailableModels('/vault').catch(() => {});
+
+    it('is unknown until the first result, then ok', async () => {
+        const { kit, api, seen } = start();
+        kit.fake.request.mockResolvedValue(catalog);
+        expect(api.connection).toEqual({ status: 'unknown' });
+        await discover(api);
+        expect(api.connection).toEqual({ status: 'ok' });
+        expect(seen).toEqual(['ok']);
+    });
+
+    it('counts an empty model list as connected, because the session was created', async () => {
+        const { kit, api } = start();
+        kit.fake.request.mockResolvedValue({ sessionId: 'd' });
+        await discover(api);
+        expect(api.connection).toEqual({ status: 'ok' });
+    });
+
+    it('keeps the reason when startup or the first session fails', async () => {
+        const { kit, api } = start();
+        kit.fake.ensureStarted.mockRejectedValueOnce(new AcpStartError('cli-not-found', 'ENOENT'));
+        await discover(api);
+        expect(api.connection).toEqual({ status: 'failed', tier: 'cli-not-found' });
+        kit.fake.ensureStarted.mockRejectedValueOnce(new Error('WorkBuddy 本地账号代理未就绪'));
+        await discover(api);
+        expect(api.connection).toEqual({ status: 'failed', tier: undefined });
+        kit.fake.request.mockRejectedValueOnce(new AcpStartError('auth-required', 'Authentication required'));
+        await discover(api);
+        expect(api.connection).toEqual({ status: 'failed', tier: 'auth-required' });
+    });
+
+    it('does not guess when the first session fails for another reason', async () => {
+        const { kit, api, seen } = start();
+        kit.fake.request.mockRejectedValue(new Error('acp request timeout: session/new'));
+        await discover(api);
+        expect(api.connection).toEqual({ status: 'unknown' });
+        expect(seen).toEqual([]);
+    });
+
+    it.each([
+        new Error('acp client disposed'),
+        new AcpStartError('handshake-failed', 'acp client disposed'),
+        new Error('WorkBuddy worker creation cancelled'),
+        new Error('WorkBuddy 初始化取消'),
+    ])('ignores a startup we interrupted ourselves: %s', async (error) => {
+        const { kit, api } = start();
+        kit.fake.ensureStarted.mockRejectedValue(error);
+        await discover(api);
+        await expect(consume(api.sendMessage('s1', 'hi', '/vault'))).rejects.toThrow();
+        expect(api.connection).toEqual({ status: 'unknown' });
+    });
+
+    it('follows the result of sending a message too', async () => {
+        const { kit, api, seen } = start();
+        kit.fake.ensureStarted.mockRejectedValueOnce(new AcpStartError('workbuddy-exited', 'exit 0'));
+        await expect(consume(api.sendMessage('s1', 'hi', '/vault'))).rejects.toThrow();
+        expect(api.connection).toEqual({ status: 'failed', tier: 'workbuddy-exited' });
+        await consume(api.sendMessage('s1', 'hi', '/vault'));
+        expect(api.connection).toEqual({ status: 'ok' });
+        expect(seen).toEqual(['failed', 'ok']);
+    });
+
+    it('forgets the old result when the CLI path changes, but not when it stays the same', async () => {
+        const { kit, api } = start();
+        kit.fake.ensureStarted.mockRejectedValue(new AcpStartError('cli-not-found', 'ENOENT'));
+        await discover(api);
+        api.setCodebuddyPath('');
+        expect(api.connection.status).toBe('failed');
+        kit.fake.setCliPath.mockImplementation(() => { kit.fake.getScriptPath.mockReturnValue('/new/codebuddy'); });
+        api.setCodebuddyPath('/new/codebuddy');
+        expect(api.connection).toEqual({ status: 'unknown' });
+    });
+
+    it('stops notifying after unsubscribe', async () => {
+        const { kit, api, seen, off } = start();
+        kit.fake.request.mockResolvedValue(catalog);
+        off();
+        await discover(api);
+        expect(seen).toEqual([]);
+    });
+});

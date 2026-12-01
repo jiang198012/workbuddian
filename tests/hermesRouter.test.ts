@@ -236,6 +236,79 @@ describe('HermesProvider 路由器', () => {
         expect(acp.refreshAvailableModels).toHaveBeenCalledWith('/vault');
     });
 
+    describe('登录引导用的连接状态', () => {
+        const check = (error: Error | null) => execFileMock.mockImplementation(
+            (_c: string, _a: string[], _o: object, cb: Function) => cb(error, '', ''));
+
+        it('远程 gateway 不检测本机 Hermes，状态未知', async () => {
+            const p = new HermesProvider();
+            p.setGateway('http://10.100.0.1:8642', 'key');
+            await p.init();
+            expect(p.connection).toEqual({ status: 'unknown' });
+        });
+
+        it('自检没结束时未知，失败后才算失败', async () => {
+            let finish!: (e: Error | null) => void;
+            execFileMock.mockImplementation((_c: string, _a: string[], _o: object, cb: Function) => { finish = (e) => cb(e, '', ''); });
+            const p = new HermesProvider();
+            p.setGateway('', '');
+            const init = p.init();
+            while (!finish) await new Promise((r) => setTimeout(r, 0));
+            expect(p.connection).toEqual({ status: 'unknown' });
+            finish(new Error('exit 1'));
+            await init;
+            expect(p.connection).toEqual({ status: 'failed' });
+        });
+
+        it('自检通过后，看 ACP 有没有真正连上', async () => {
+            check(null);
+            const p = new HermesProvider();
+            const acp = lastInstance(HermesAcpProvider);
+            acp.connection = { status: 'unknown' };
+            p.setGateway('', '');
+            await p.init();
+            expect(p.connection).toEqual({ status: 'unknown' });
+            acp.connection = { status: 'ok' };
+            expect(p.connection).toEqual({ status: 'ok' });
+        });
+
+        it('自检和 ACP 的变化都会通知，取消后不再通知', async () => {
+            check(null);
+            const p = new HermesProvider();
+            const acp = lastInstance(HermesAcpProvider);
+            let acpChanged!: () => void;
+            const acpOff = jest.fn();
+            acp.onConnectionChange = jest.fn((cb: () => void) => { acpChanged = cb; return acpOff; });
+            const cb = jest.fn();
+            const off = p.onConnectionChange(cb);
+            p.setGateway('', '');
+            await p.init();
+            expect(cb).toHaveBeenCalled();
+            cb.mockClear();
+            acpChanged();
+            expect(cb).toHaveBeenCalledTimes(1);
+            off();
+            expect(acpOff).toHaveBeenCalled();
+            p.acceptLite();
+            expect(cb).toHaveBeenCalledTimes(1);
+        });
+
+        it('重新检测会再跑一次自检，再连接 ACP', async () => {
+            check(new Error('exit 1'));
+            const p = new HermesProvider();
+            const acp = lastInstance(HermesAcpProvider);
+            acp.connection = { status: 'ok' };
+            p.setGateway('', '');
+            await p.init();
+            expect(p.connection).toEqual({ status: 'failed' });
+            check(null);
+            await p.recheckConnection('/vault');
+            expect(execFileMock).toHaveBeenCalledTimes(2);
+            expect(acp.refreshAvailableModels).toHaveBeenCalledWith('/vault');
+            expect(p.connection).toEqual({ status: 'ok' });
+        });
+    });
+
     it('Windows .cmd 自检使用 shell 并放宽超时', async () => {
         resolveHermesMock.mockReturnValue('C:\\hermes\\bin\\hermes.cmd');
         windowsShellMock.mockReturnValue(true);

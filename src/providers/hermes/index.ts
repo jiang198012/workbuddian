@@ -7,7 +7,7 @@ import { isAbsolute } from 'path';
 import { bbLog, bbError } from '../../shared/logBuffer';
 import { needsWindowsShell, resolveHermesPath } from '../../utils/cliPath';
 import { hermesGatewayRunning, localGatewayUrl } from '../../shared/hermesDiscover';
-import { AcpStartFailure } from '../acp/provider';
+import { AcpStartFailure, type ConnectionState } from '../acp/provider';
 import { HermesAcpProvider } from './acpProvider';
 import { HermesHttpProvider } from './httpProvider';
 import type { StreamChunk } from '../acp/events';
@@ -82,6 +82,25 @@ export class HermesProvider {
     /** init 探测是否已落定（设置页探测期间显示「正在检测」） */
     get modeSettled(): boolean { return this.settled; }
     onModeChange(cb: (m: HermesMode) => void): void { this.modeCbs.push(cb); }
+    /** 登录引导用：自检通过只说明程序能启动，还要看 ACP 有没有连上；轻量版和远程 gateway 不判断 */
+    get connection(): ConnectionState {
+        if (!this.settled || this.mode === 'http') return { status: 'unknown' };
+        return this.acpFailure ? { status: 'failed' } : this.acp.connection;
+    }
+    onConnectionChange(cb: () => void): () => void {
+        const onMode = () => cb();
+        this.modeCbs.push(onMode);
+        const off = this.acp.onConnectionChange(cb);
+        return () => {
+            this.modeCbs = this.modeCbs.filter((x) => x !== onMode);
+            off();
+        };
+    }
+    /** 用户点「重新检测」：重跑自检，再连接一次 */
+    recheckConnection(vaultPath = ''): Promise<void> {
+        this.resetInit();
+        return this.refreshAvailableModels(vaultPath);
+    }
 
     /**
      * main.ts onload/设置变更后调用：拉起本机 gateway 并自检一次 CLI。

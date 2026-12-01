@@ -18,6 +18,12 @@ export class AcpStartError extends Error {
     }
 }
 
+/** 启动被我们自己打断（改设置、重启连接、卸载插件），不代表连不上 */
+export function isStartInterrupted(error: unknown): boolean {
+    return error instanceof Error
+        && /acp client disposed|WorkBuddy worker creation cancelled|WorkBuddy 初始化取消/.test(error.message);
+}
+
 export interface AcpClientEvents {
     onSessionUpdate(sessionId: string, update: AcpUpdate): void;
     onPermissionRequest(requestId: number, params: unknown): void;

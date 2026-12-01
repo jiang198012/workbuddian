@@ -1,7 +1,7 @@
 import type { PermissionMode } from '../../shared/cliOptions';
 import { t } from '../../i18n';
 import { bbLog, bbError } from '../../shared/logBuffer';
-import { AcpClient, AcpStartError, type AcpStartTier } from './client';
+import { AcpClient, AcpStartError, isStartInterrupted, type AcpStartTier } from './client';
 import {
     SessionRegistry, type ConversationLookup, type SessionConfig, type SessionConfigOverride, type TurnHandlers,
 } from './session';
@@ -21,6 +21,9 @@ const TIMEOUT = 300_000; // 5 分钟
 export class AcpStartFailure extends Error {
     constructor(message: string, readonly tier?: AcpStartTier) { super(message); }
 }
+
+/** 最近一次连接后端的结果；还没有结果时为 unknown。供登录引导使用 */
+export type ConnectionState = { status: 'unknown' | 'ok' } | { status: 'failed'; tier?: AcpStartTier };
 
 interface SessionCallbacks {
     onPermissionRequest?: (data: PermissionCardData) => void;
@@ -50,6 +53,8 @@ export class AcpProvider {
     protected modelPairs: Array<{ id: string; name?: string }> = [];
     private modelRefreshPromise: Promise<void> | null = null;
     private modelDiscoveryComplete = false;
+    private connectionState: ConnectionState = { status: 'unknown' };
+    private readonly connectionCbs = new Set<() => void>();
     private callbacks = new Map<string, SessionCallbacks>();
     /**
      * 取消回调按会话登记。ACP 的 session/cancel 是通知，旧版/异常 CLI 可能迟迟不回 prompt
@@ -120,18 +125,38 @@ export class AcpProvider {
         this.modelPairs = ids.map((id) => ({ id }));
         this.modelDiscoveryComplete = true;
     }
+    get connection(): ConnectionState { return this.connectionState; }
+    onConnectionChange(cb: () => void): () => void {
+        this.connectionCbs.add(cb);
+        return () => { this.connectionCbs.delete(cb); };
+    }
+    protected setConnection(state: ConnectionState): void {
+        const old = this.connectionState;
+        this.connectionState = state;
+        if (old.status === state.status && (old as { tier?: string }).tier === (state as { tier?: string }).tier) return;
+        for (const cb of [...this.connectionCbs]) cb();
+    }
+    private noteStartFailure(e: unknown): void {
+        if (isStartInterrupted(e)) return;
+        this.setConnection({ status: 'failed', tier: e instanceof AcpStartError ? e.tier : undefined });
+    }
     getAvailableModels(): string[] { return [...this.availableModels]; }
     /** ACP 握手/会话返回的展示名；没有 name 时回落模型 id。 */
     getAvailableModelLabels(): Array<{ id: string; label: string }> {
         return this.modelPairs.map((m) => ({ id: m.id, label: m.name ?? m.id }));
     }
+    private async startClient(cwd?: string): Promise<void> {
+        try { await this.client.ensureStarted(cwd); }
+        catch (e) { this.noteStartFailure(e); throw e; }
+    }
+
     /** 在首条消息前发现当前 worker 的目录；发现会话不能抢走聊天的活动指针。 */
     async refreshAvailableModels(cwd = ''): Promise<void> {
         if (this.modelDiscoveryComplete) return;
         if (this.modelRefreshPromise) return this.modelRefreshPromise;
         this.modelRefreshPromise = (async () => {
             try {
-                await this.client.ensureStarted(cwd);
+                await this.startClient(cwd);
                 const result = await this.client.enqueuePrompt(async () => {
                     const discovered = await this.client.request<{
                         models?: {
@@ -141,7 +166,11 @@ export class AcpProvider {
                     }>('session/new', { cwd, mcpServers: this.config.mcpServers ?? [] });
                     for (const session of this.registry.all()) session.markStale();
                     return discovered;
+                }).catch((e) => {
+                    if (e instanceof AcpStartError) this.noteStartFailure(e); // 其他错误（如超时）说明不了有没有登录
+                    throw e;
                 });
+                this.setConnection({ status: 'ok' }); // 能建会话就说明已登录，模型列表为空也一样
                 const raw = result?.models?.availableModels;
                 const currentModelId = typeof result?.models?.currentModelId === 'string' && result.models.currentModelId
                     ? result.models.currentModelId : undefined;
@@ -309,7 +338,7 @@ export class AcpProvider {
         this.startingTurns.set(sessionId, cancelPreflight);
         try {
             await Promise.race([(async () => {
-                await this.client.ensureStarted(vaultPath);
+                await this.startClient(vaultPath);
                 if (preflightCancelled) return;
                 await session.settleCancelledTurn();
                 // 同一会话还在响应时立即报忙，不能悄悄排到它后面
@@ -319,6 +348,10 @@ export class AcpProvider {
                     if (preflightCancelled) return;
                     const mcpOverride = this.resolveMcpForMessage(mcpNames);
                     await session.ensureLoaded(vaultPath, mcpOverride, configOverride);
+                    this.setConnection({ status: 'ok' });
+                }).catch((e) => {
+                    if (e instanceof AcpStartError) this.noteStartFailure(e);
+                    throw e;
                 });
                 if (!preflightCancelled) await this.waitForSlashCommand(text);
             })(), cancellation]);

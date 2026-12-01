@@ -14,6 +14,8 @@ import type { SlashCommandInfo } from '../../shared/slashCommand';
 import type { SkillInfo } from '../../shared/skills';
 import { isActivationKey } from '../../shared/inputKeys';
 import { stopStreamingTurn } from '../../shared/stopTarget';
+import type { SetupHint } from '../../shared/setupHint';
+import { renderSetupHint } from './setupHint';
 import { t } from '../../i18n';
 import { bbError } from '../../shared/logBuffer';
 
@@ -72,6 +74,9 @@ export class WorkbuddianChatView extends ItemView {
     titleSessionKey: string | null = null;
     /** 是否主编辑区大面板(启用 dual-pane 左侧会话列表);侧栏窄面板为 false */
     isMainPane: boolean = false;
+    /** 输入框上方的登录引导 */
+    setupHintEl!: HTMLElement;
+    setupHintOpen = false;
     private draftPersistTimer: number | null = null;
 
     get vaultPath(): string | undefined {
@@ -79,11 +84,12 @@ export class WorkbuddianChatView extends ItemView {
         return adapter.basePath;
     }
 
-    constructor(leaf: WorkspaceLeaf, api: CodebuddyProvider | HermesProvider, manager: ConversationManager, settings: WorkbuddianSettings, loadDataCallback: () => Promise<Conversation[]>, saveSettingsCallback: () => Promise<void>) {
+    constructor(leaf: WorkspaceLeaf, api: CodebuddyProvider | HermesProvider, manager: ConversationManager, settings: WorkbuddianSettings, loadDataCallback: () => Promise<Conversation[]>, saveSettingsCallback: () => Promise<void>, readonly setupHint: SetupHint) {
         super(leaf);
         this.api = api;
         // 检测结果、用户确认等状态变化时就地刷新顶条
         if (api instanceof HermesProvider) api.onModeChange(() => this.refreshHermesLiteBanner());
+        this.register(setupHint.onChange(() => renderSetupHint(this)));
         this.loadDataCallback = loadDataCallback;
         this.saveSettingsCallback = saveSettingsCallback;
         this.manager = manager;
@@ -333,6 +339,7 @@ export class WorkbuddianChatView extends ItemView {
         const inputArea = mainPane.createDiv({ cls: 'workbuddian-input-area' });
         // 上下文用量预警条:用量 ≥80% 时显示,提示压缩/新建(见 renderContextUsage)
         this.usageBannerEl = inputArea.createDiv({ cls: 'workbuddian-usage-banner workbuddian-hidden' });
+        this.setupHintEl = inputArea.createDiv({ cls: 'workbuddian-hidden' });
         const inputBox = inputArea.createDiv({ cls: 'workbuddian-input-box' });
         this.inputEl = inputBox.createEl('textarea', {
             cls: 'workbuddian-input',
@@ -431,6 +438,7 @@ export class WorkbuddianChatView extends ItemView {
 
         void loadCustomCommands(this); // 预加载 .codebuddy/commands 自定义命令
         this.refreshHermesLiteBanner(); // 重建后顶条是新元素，按当前模式重刷
+        renderSetupHint(this);
     }
 
     /** 语言切换后重建面板 DOM 并保持当前活跃对话与已渲染内容 */

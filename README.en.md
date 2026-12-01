@@ -121,6 +121,8 @@ The Hermes backend on Windows has not been verified on real hardware by the main
 2. Type a message. **Enter** sends it, **Shift + Enter** adds a new line.
 3. Once the model list has loaded, switch models from the input toolbar.
 
+After you install or update the plugin, a line of gray text appears above the input box if the plugin confirms it can't connect to an AI app. Open it to see how to sign in or set things up. It goes away once you're connected. If you close it with ×, it stays hidden for that version. This is saved only on this computer, separately for CodeBuddy and Hermes. To see the steps again, select "View" next to "Sign-in help" under "Backend Connection" in settings.
+
 ## Usage
 
 ### Chat panel
@@ -232,6 +234,7 @@ Pasted images are stored in the plugin folder and sent to the model as image con
 | --- | --- | --- | --- |
 | General | Interface language | Auto (follows Obsidian; follows the system when Obsidian has no explicit language) / 中文 / English | Auto |
 | Backend Connection | Backend | CodeBuddy or Hermes | CodeBuddy |
+| | Sign-in help | How to sign in to or set up CodeBuddy CLI, WorkBuddy and Hermes | — |
 | | Run mode | Hermes only: shows ACP full or HTTP lite, and "Detecting run mode…" while checking | — |
 | | Hermes CLI path | Hermes only; leave empty to auto-discover | Auto |
 | | Gateway URL | Hermes only, in the collapsed "Advanced" group; leave empty to auto-discover it (always treated as local); a URL on another machine goes straight to lite mode | Auto |

@@ -6,11 +6,13 @@ import { ensureTableBlankLines } from '../../shared/tableNormalize';
 import { fileBasename, isAbsolutePath } from '../../shared/attachments';
 import { isImagePath } from '../../shared/imageStore';
 import { formatAssistantReply, nextAvailableNotePath } from '../../shared/noteWriteback';
+import { renderSetupHint } from './setupHint';
 import { t } from '../../i18n';
 
 export async function renderMessages(view: WorkbuddianChatView) {
     const generation = ++view.renderGeneration;
     view.messageContainer.empty();
+    renderSetupHint(view);
     const conv = view.getActiveConversation();
     if (!conv) {
         const empty = view.messageContainer.createDiv({ cls: 'workbuddian-empty-chat' });
