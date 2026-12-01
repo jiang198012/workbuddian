@@ -1,4 +1,4 @@
-import { isCliFileMissing, isOfficialCodebuddyCli, resolveCodebuddyPath, resolveHermesPath } from '../src/utils/cliPath';
+import { isCliFileMissing, isOfficialCodebuddyCli, resolveCodebuddyPath, resolveHermesPath, shellJson } from '../src/utils/cliPath';
 import * as fs from 'fs';
 import * as path from 'path';
 
@@ -233,5 +233,32 @@ describe('resolveHermesPath', () => {
     it('全部未命中 → bare fallback hermes（交 PATH 解析）', () => {
         // statSync 被 jest.mock 打成 undefined：isFile 走 catch → PATH 探测安全落空
         expect(resolveHermesPath('')).toBe('hermes');
+    });
+});
+
+describe('shellJson', () => {
+    const ascii = Array.from({ length: 128 }, (_, i) => String.fromCharCode(i)).join('');
+    const agent = (prompt: string) => JSON.stringify({ reviewer: { description: 'd', prompt } });
+    /** 按 Windows 程序读取命令行的规则还原：去掉外层引号，\" 还原成 " */
+    const restore = (arg: string) => JSON.parse(arg.slice(1, -1).replace(/\\"/g, '"'));
+
+    it.each([
+        ['全部 ASCII 字符', agent(ascii)],
+        ['全部 ASCII 字符倒序', agent([...ascii].reverse().join(''))],
+        ['连续的引号和反斜杠，并以反斜杠结尾', agent(String.raw`\"\\"\\\""" \ `.trim())],
+        ['中文、全角符号和表情', agent('审查代码：“引号”、＆｜＂ 😀')],
+        ['键名里有特殊字符', JSON.stringify({ 'x" & calc': { prompt: 'p' } })],
+        ['多行排版和其他类型', JSON.stringify({ a: { tools: ['Read', 'Bash(git *)'], n: -1.5e+30, t: true, z: null, o: {} } }, null, 2)],
+    ])('内容不变，且不含 cmd.exe 会处理的字符：%s', (_name, json) => {
+        const arg = shellJson(json) ?? '';
+        expect(restore(arg)).toEqual(JSON.parse(json));
+        expect(arg).not.toMatch(/[&|<>^%!()\x00-\x1f\x7f]/);
+        expect(arg.slice(1, -1)).not.toMatch(/(^|[^\\])"|\\\\/); // 引号都写成 \"，前面没有多余的反斜杠
+    });
+
+    it('超过 7500 个字符时返回 null', () => {
+        const overhead = (shellJson(agent('')) ?? '').length;
+        expect(shellJson(agent('x'.repeat(7500 - overhead)))).toHaveLength(7500);
+        expect(shellJson(agent('x'.repeat(7501 - overhead)))).toBeNull();
     });
 });

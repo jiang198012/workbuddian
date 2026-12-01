@@ -263,6 +263,24 @@ export function shellCommand(command: string, shell: boolean): string {
     return shell && /[\\/]/.test(command) ? `"${command}"` : command;
 }
 
+/** cmd.exe 的命令最长 8191 个字符，还要给路径和 .cmd 里的内容留出空间 */
+const MAX_SHELL_JSON = 7_500;
+
+/**
+ * JSON 参数经 cmd.exe 时的安全写法，太长时返回 null。
+ * Node 不转义参数：JSON 的引号会丢，其中的 & | 等还可能被当成命令执行（实测）。
+ * 所以把字符串里的特殊字符写成 \uXXXX，内容不变；剩下的引号都是 JSON 结构用的，写成 \" 由 CLI 还原。
+ * 这样没有 cmd.exe 会处理的符号，.cmd 用 %* 或 call 再解析几次都一样。
+ */
+export function shellJson(json: string): string | null {
+    const unicode = (c: string) => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0');
+    const arg = '"' + JSON.stringify(JSON.parse(json))
+        .replace(/\\["\\]/g, (pair) => unicode(pair[1]))
+        .replace(/[^\w {}[\]:,"\\.+\-\u0080-\uffff]/g, unicode)
+        .replace(/"/g, '\\"') + '"';
+    return arg.length > MAX_SHELL_JSON ? null : arg;
+}
+
 /**
  * 根据脚本路径类型选择正确的 spawn 方式：
  * - Windows 包装器（.cmd/.exe/.bat）或裸命令直接 spawn

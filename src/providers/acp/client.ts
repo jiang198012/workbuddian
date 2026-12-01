@@ -1,7 +1,7 @@
 import { execFile, spawn, spawnSync } from 'child_process';
 import {
     findNodeExecutable, isBareFallback, isCliFileMissing, isWindowsWrapper, isWorkbuddyBundledCli, needsWindowsShell,
-    shellCommand,
+    shellCommand, shellJson,
 } from '../../utils/cliPath';
 import { bbLog, bbError } from '../../shared/logBuffer';
 import type { AcpUpdate } from './events';
@@ -41,6 +41,16 @@ export function buildSpawnCommand(scriptPath: string, nodePathOverride: string, 
     }
     const node = nodePathOverride || findNodeExecutable() || 'node';
     return { command: node, args: [scriptPath, ...args], shell: false };
+}
+
+/** 经 cmd.exe 启动时，把 --agents 的 JSON 换成安全写法；太长放不下就不传，否则聊天会启动不了 */
+function shellExtraArgs(extraArgs: string[]): string[] {
+    const [flag, json] = extraArgs;
+    if (!json) return extraArgs;
+    const safe = shellJson(json);
+    if (safe) return [flag, safe];
+    bbLog('[WB] 自定义代理太长，经 .cmd 启动时放不下，本次没有传给 CLI');
+    return [];
 }
 
 const TASKKILL_TIMEOUT_MS = 3_000;
@@ -531,7 +541,8 @@ export class AcpClient {
                 reject(new AcpStartError('cli-not-found', `CLI not found: ${this.scriptPath}`));
                 return;
             }
-            const acpArgs = [...this.profile.acpArgs, ...this.extraArgs];
+            const extraArgs = needsWindowsShell(this.scriptPath) ? shellExtraArgs(this.extraArgs) : this.extraArgs;
+            const acpArgs = [...this.profile.acpArgs, ...extraArgs];
             const { command, args, shell } = this.profile.spawnViaNode
                 ? buildSpawnCommand(this.scriptPath, this.nodePath, acpArgs)
                 // 非 JS CLI（如 hermes 的 bash shim）：直接 spawn，与 wrapper/bare 分支同策略

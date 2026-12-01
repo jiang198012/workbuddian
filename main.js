@@ -981,6 +981,12 @@ function needsWindowsShell(scriptPath) {
 function shellCommand(command, shell) {
   return shell && /[\\/]/.test(command) ? `"${command}"` : command;
 }
+var MAX_SHELL_JSON = 7500;
+function shellJson(json) {
+  const unicode = (c) => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0");
+  const arg = '"' + JSON.stringify(JSON.parse(json)).replace(/\\["\\]/g, (pair) => unicode(pair[1])).replace(/[^\w {}[\]:,"\\.+\-\u0080-\uffff]/g, unicode).replace(/"/g, '\\"') + '"';
+  return arg.length > MAX_SHELL_JSON ? null : arg;
+}
 
 // src/providers/acp/profile.ts
 var ACP_DEFAULT_PROFILE = {
@@ -2633,6 +2639,16 @@ function buildSpawnCommand(scriptPath, nodePathOverride, args) {
   const node = nodePathOverride || findNodeExecutable() || "node";
   return { command: node, args: [scriptPath, ...args], shell: false };
 }
+function shellExtraArgs(extraArgs) {
+  const [flag, json] = extraArgs;
+  if (!json)
+    return extraArgs;
+  const safe = shellJson(json);
+  if (safe)
+    return [flag, safe];
+  bbLog("[WB] \u81EA\u5B9A\u4E49\u4EE3\u7406\u592A\u957F\uFF0C\u7ECF .cmd \u542F\u52A8\u65F6\u653E\u4E0D\u4E0B\uFF0C\u672C\u6B21\u6CA1\u6709\u4F20\u7ED9 CLI");
+  return [];
+}
 var TASKKILL_TIMEOUT_MS = 3e3;
 function treeKillArgs(proc) {
   if (process.platform !== "win32" || !proc.pid || proc.exitCode !== null || proc.signalCode !== null)
@@ -3129,7 +3145,8 @@ var AcpClient = class {
         reject(new AcpStartError("cli-not-found", `CLI not found: ${this.scriptPath}`));
         return;
       }
-      const acpArgs = [...this.profile.acpArgs, ...this.extraArgs];
+      const extraArgs = needsWindowsShell(this.scriptPath) ? shellExtraArgs(this.extraArgs) : this.extraArgs;
+      const acpArgs = [...this.profile.acpArgs, ...extraArgs];
       const { command, args, shell } = this.profile.spawnViaNode ? buildSpawnCommand(this.scriptPath, this.nodePath, acpArgs) : { command: this.scriptPath, args: acpArgs, shell: needsWindowsShell(this.scriptPath) };
       let proc;
       try {

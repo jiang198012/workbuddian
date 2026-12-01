@@ -534,6 +534,19 @@ describe('profile 驱动的 spawn 策略（spawnViaNode）', () => {
             expect((await launch(new AcpClient(makeEvents(), HERMES_PROFILE), 'hermes.cmd'))[0]).toBe('hermes.cmd');
         });
 
+        it('自定义代理的 JSON 换成安全写法，提示词里的符号不会被当成命令', async () => {
+            const client = new AcpClient(makeEvents());
+            client.setExtraArgs(['--agents', '{"a": {"prompt": "\\" | calc & %PATH%"}}']);
+            expect((await launch(client, 'C:\\npm\\codebuddy.cmd'))[1]).toEqual(['--acp', '--agents',
+                String.raw`"{\"a\":{\"prompt\":\"\u0022 \u007c calc \u0026 \u0025PATH\u0025\"}}"`]);
+        });
+
+        it('自定义代理太长、cmd.exe 放不下时不传，聊天仍能启动', async () => {
+            const client = new AcpClient(makeEvents());
+            client.setExtraArgs(['--agents', JSON.stringify({ a: { prompt: 'x'.repeat(8000) } })]);
+            expect((await launch(client, 'C:\\npm\\codebuddy.cmd'))[1]).toEqual(['--acp']);
+        });
+
         it('buildSpawnCommand 返回原始路径：WorkBuddy 原生连接不经过 shell，加了引号会找不到文件（实测）', () => {
             expect(buildSpawnCommand('C:\\A B\\codebuddy.cmd', '', ['--serve']).command).toBe('C:\\A B\\codebuddy.cmd');
         });
