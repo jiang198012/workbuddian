@@ -18,7 +18,7 @@ project: Workbuddian
 domain: Obsidian 插件 / AI 聊天 / 本地 AI agent / Hermes Agent / CodeBuddy CLI / WorkBuddy
 audience: Obsidian 桌面端用户（Windows / macOS），中文为主
 runtime: Obsidian 1.7.2+；CodeBuddy CLI、WorkBuddy 桌面端或 Hermes Agent
-status: stable (2.7.2)
+status: stable (2.7.3)
 license: MIT
 -->
 
@@ -361,7 +361,7 @@ WorkBuddy 很可能以管理员身份运行，而 Obsidian 不是。完全退出
 
 ## 最新版本
 
-**2.7.2**：首次安装或更新后，如果确认连不上 AI 应用，输入框上方会出现一行灰色小字，点开可以看 CodeBuddy、WorkBuddy 或 Hermes 的登录或设置步骤。连上后它会自动消失；点 × 后，这个版本不再显示。Windows 上能认出用 npm 安装的官方 CodeBuddy CLI；如果同时装了 WorkBuddy，又没有填写 CLI 路径，会改用官方 CLI，可能需要先登录。
+**2.7.3**：修复 Windows 上用 `.cmd` 或 `.bat` 启动 CLI 的问题。路径里有空格、括号等符号时也能启动，自定义代理的内容能完整传给 CLI（太长时除外，见更新记录）。还修复了两处安全问题：插件名或自定义代理里的特殊字符，以前可能被当成命令执行。如果你在 Windows 上这样启动 CLI，请尽快更新。
 
 完整的版本记录见 [CHANGELOG.md](CHANGELOG.md)。
 
