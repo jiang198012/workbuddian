@@ -18,7 +18,7 @@ project: Workbuddian
 domain: Obsidian plugin / AI chat / local AI agent / Hermes Agent / CodeBuddy CLI / WorkBuddy
 audience: Obsidian desktop users (Windows / macOS)
 runtime: Obsidian 1.7.2+; CodeBuddy CLI, the WorkBuddy desktop app, or Hermes Agent
-status: stable (2.7.0)
+status: stable (2.7.1)
 license: MIT
 -->
 
@@ -358,7 +358,7 @@ Not yet; only Windows and macOS desktop are supported.
 
 ## Latest release
 
-**2.7.0**: the agent can ask you questions with [question cards](#question-cards), and [task progress](#task-progress) updates live in the reply. Automatic titles no longer treat your message as a task to carry out, and title requests always use the "Default (ask each step)" mode.
+**2.7.1**: fixes permissions, the stop button, how chats are shown, saving data and more. If the local Hermes CLI is not working, the plugin now asks before switching to lite mode, which has no approval cards. The stop button stops only its own conversation, and you can send again right away. Closing the Obsidian window also stops the official CodeBuddy CLI that the plugin started.
 
 See [CHANGELOG.md](CHANGELOG.md) for the full version history.
 
