@@ -160,7 +160,7 @@ export function resolveCodebuddyPath(customPath: string): string {
     const official = firstHit(candidates.filter(isOfficialCodebuddyCli))
         ?? findOnPath(names, isOfficialCodebuddyCli);
     if (official) {
-        // 直接用 node 运行包里的脚本：经 cmd.exe 启动 .cmd 时路径没加引号，有空格会失败
+        // 直接用 node 运行包里的脚本：经过 .cmd 时，参数里的引号会丢失（实测），自定义代理的 JSON 会失效
         const script = npmPackageScript(official);
         bbLog('[WB] resolved official codebuddy path:', script);
         return script;
@@ -253,6 +253,14 @@ export function isBareFallback(scriptPath: string): boolean {
 export function needsWindowsShell(scriptPath: string): boolean {
     const ext = path.extname(scriptPath).toLowerCase();
     return isWin() && (ext === '.cmd' || ext === '.bat');
+}
+
+/**
+ * 经 cmd.exe 启动时，Node 不给命令加引号，路径有空格、括号等就会断开，所以在真正启动的地方加上。
+ * 两种情况不能加（实测）：不经过 shell 时会找不到文件；不带目录的命令名加了以后，.cmd 里的 %~dp0 会指向当前目录。
+ */
+export function shellCommand(command: string, shell: boolean): string {
+    return shell && /[\\/]/.test(command) ? `"${command}"` : command;
 }
 
 /**

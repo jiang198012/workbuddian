@@ -5,7 +5,7 @@
 import { execFile, spawn } from 'child_process';
 import { isAbsolute } from 'path';
 import { bbLog, bbError } from '../../shared/logBuffer';
-import { needsWindowsShell, resolveHermesPath } from '../../utils/cliPath';
+import { needsWindowsShell, resolveHermesPath, shellCommand } from '../../utils/cliPath';
 import { hermesGatewayRunning, localGatewayUrl } from '../../shared/hermesDiscover';
 import { AcpStartFailure, type ConnectionState } from '../acp/provider';
 import { HermesAcpProvider } from './acpProvider';
@@ -159,12 +159,13 @@ export class HermesProvider {
         // 上由插件拉起 `hermes gateway run`），再自检 CLI。
         await this.ensureLocalGateway();
         const cli = resolveHermesPath(this.cliPath);
+        const shell = needsWindowsShell(cli);
         const ok = await new Promise<boolean>((resolve) => {
-            execFile(cli, ['acp', '--check'], {
+            execFile(shellCommand(cli, shell), ['acp', '--check'], {
                 timeout: ACP_CHECK_TIMEOUT_MS,
                 // Windows 的 hermes.cmd 在 shell:false 下会被 Node ≥18.20.2 以 EINVAL 拒绝；
                 // 与真正启动 ACP / gateway 的 spawn 保持一致，按 .cmd 包装器加 shell。
-                shell: needsWindowsShell(cli),
+                shell,
                 windowsHide: true,
             }, (err) => {
                 // 失败详情必须进日志：设置页只显示"未检测到 CLI"，无详情无法排查（v2.6.0 教训）
@@ -186,12 +187,13 @@ export class HermesProvider {
             // 未安装时 resolveHermesPath 回落裸命令；此时拉起必然 ENOENT，别白等 20s
             if (!isAbsolute(cli)) { bbLog('[WB] 未找到 hermes CLI，跳过 gateway 自启动:', cli); return; }
             bbLog('[WB] hermes gateway 未运行，尝试后台启动:', cli);
+            const shell = needsWindowsShell(cli);
             try {
-                const child = spawn(cli, ['gateway', 'run'], {
+                const child = spawn(shellCommand(cli, shell), ['gateway', 'run'], {
                     detached: true,
                     stdio: 'ignore',
                     env: { ...process.env },
-                    shell: needsWindowsShell(cli),
+                    shell,
                     windowsHide: true,
                 });
                 child.on('error', (e) => bbError('[WB] hermes gateway 启动失败:', e));

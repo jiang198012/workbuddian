@@ -11,9 +11,8 @@ import { LogModal } from './logModal';
 import { SetupGuideModal } from '../chat/setupHint';
 import { McpServerModal } from './mcpModal';
 import { parseMcpServers, serializeMcpServers, parseClipboardServers, type McpServerEntry } from '../../shared/mcpServers';
-import { discoverPlugins, type CodebuddyPluginInfo } from '../../shared/codebuddyPlugins';
+import { discoverPlugins, pluginCommand, type CodebuddyPluginInfo } from '../../shared/codebuddyPlugins';
 import { execFile } from 'child_process';
-import { buildSpawnCommand } from '../../providers/acp/client';
 import { HermesProvider, isLocalHermesGateway } from '../../providers/hermes';
 import { HermesHttpProvider } from '../../providers/hermes/httpProvider';
 
@@ -645,11 +644,14 @@ export class WorkbuddianSettingTab extends PluginSettingTab {
                 new Notice(t('settings.pathNotFound'));
                 return;
             }
+            const cli = pluginCommand(codebuddyPath, this.plugin.settings.nodePath, args, plugin.name);
+            if (!cli) {
+                new Notice(t('plugins.unsafeName').replace('{name}', () => plugin.name));
+                return;
+            }
             const label = t(args[0] === 'enable' ? 'plugins.enable' : args[0] === 'disable' ? 'plugins.disable' : 'plugins.update');
             btn.disabled = true;
             btn.setText(t('plugins.working'));
-            // 从访达 / 程序坞打开时 PATH 里没有 node，Windows 的 .cmd 又必须经 shell：与聊天走同一套启动方式
-            const cli = buildSpawnCommand(codebuddyPath, this.plugin.settings.nodePath, ['plugin', ...args, plugin.name]);
             execFile(cli.command, cli.args, { timeout: 20_000, shell: cli.shell, windowsHide: true }, (err) => {
                 btn.disabled = false;
                 btn.setText(label);

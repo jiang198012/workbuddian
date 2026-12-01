@@ -13,7 +13,7 @@ import { request as httpRequest } from 'http';
 import { statSync } from 'fs';
 import {
     findNodeExecutable, isBareFallback, isCliFileMissing, isOfficialCodebuddyCli, isWindowsWrapper, isWorkbuddyBundledCli,
-    needsWindowsShell,
+    needsWindowsShell, shellCommand,
 } from '../utils/cliPath';
 import { WorkbuddyHostConnection } from '../providers/codebuddy/workbuddyHost';
 
@@ -103,7 +103,7 @@ export async function startCodebuddyLoginServer(opts: StartLoginServerOptions): 
     const { command, args: spawnArgs, shell } = loginCommand(opts.cliPath, opts.nodePath, args);
     let child: ChildProcessWithoutNullStreams;
     try {
-        child = spawn(command, spawnArgs, {
+        child = spawn(shellCommand(command, shell), spawnArgs, {
             cwd: opts.cwd,
             env: { ...process.env },
             shell,

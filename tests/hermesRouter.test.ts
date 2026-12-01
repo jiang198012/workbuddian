@@ -309,14 +309,14 @@ describe('HermesProvider 路由器', () => {
         });
     });
 
-    it('Windows .cmd 自检使用 shell 并放宽超时', async () => {
-        resolveHermesMock.mockReturnValue('C:\\hermes\\bin\\hermes.cmd');
+    it('Windows .cmd 自检使用 shell、给路径加引号并放宽超时', async () => {
+        resolveHermesMock.mockReturnValue('C:\\Users\\A B\\hermes.cmd');
         windowsShellMock.mockReturnValue(true);
         execFileMock.mockImplementation((_c: string, _a: string[], _o: object, cb: Function) => cb(null, 'Hermes ACP check OK', ''));
         const p = new HermesProvider();
         p.setGateway('http://127.0.0.1:8642', 'key');
         await p.init();
-        expect(execFileMock).toHaveBeenCalledWith('C:\\hermes\\bin\\hermes.cmd', ['acp', '--check'],
+        expect(execFileMock).toHaveBeenCalledWith('"C:\\Users\\A B\\hermes.cmd"', ['acp', '--check'],
             expect.objectContaining({ shell: true, timeout: 40_000 }), expect.any(Function));
         expect(p.mode).toBe('acp');
     });
@@ -335,6 +335,20 @@ describe('HermesProvider 路由器', () => {
         expect(spawnMock).toHaveBeenCalledWith(expect.stringContaining('hermes'), ['gateway', 'run'],
             expect.objectContaining({ detached: true }));
         expect(p.mode).toBe('acp');
+    });
+
+    it('经 cmd.exe 拉起 gateway 时给路径加引号', async () => {
+        resolveHermesMock.mockReturnValue('/A B/hermes.cmd');
+        windowsShellMock.mockReturnValue(true);
+        gatewayRunningMock.mockReturnValueOnce(false).mockReturnValue(true);
+        (globalThis as unknown as { fetch: jest.Mock }).fetch = jest.fn(async () => { throw new TypeError('Failed to fetch'); });
+        execFileMock.mockImplementation((_c: string, _a: string[], _o: object, cb: Function) => cb(null, 'ok', ''));
+        const p = new HermesProvider();
+        p.setGateway('', '');
+        await p.init();
+        // 只取这几项比较：选项里有整个环境变量，断言失败时会连同密钥一起打印出来
+        const [command, args, options] = spawnMock.mock.calls[0];
+        expect([command, args, options.shell]).toEqual(['"/A B/hermes.cmd"', ['gateway', 'run'], true]);
     });
 
     it('#15：gateway 进程在运行但 api_server 未开 → 不探测端口、不重复拉起', async () => {

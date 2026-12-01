@@ -1,6 +1,7 @@
 import { execFile, spawn, spawnSync } from 'child_process';
 import {
     findNodeExecutable, isBareFallback, isCliFileMissing, isWindowsWrapper, isWorkbuddyBundledCli, needsWindowsShell,
+    shellCommand,
 } from '../../utils/cliPath';
 import { bbLog, bbError } from '../../shared/logBuffer';
 import type { AcpUpdate } from './events';
@@ -538,7 +539,7 @@ export class AcpClient {
             let proc: ReturnType<typeof spawn>;
             try {
                 // windowsHide：经 cmd.exe 启动 .cmd 包装器时不闪控制台窗口（#15）
-                proc = spawn(command, args, { shell, windowsHide: true, ...(cwd ? { cwd } : {}) });
+                proc = spawn(shellCommand(command, shell), args, { shell, windowsHide: true, ...(cwd ? { cwd } : {}) });
             } catch (e) {
                 reject(new AcpStartError('cli-not-found', String(e)));
                 return;

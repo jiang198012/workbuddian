@@ -131,6 +131,7 @@ var init_i18n = __esm({
       "plugins.working": { zh: "\u5904\u7406\u4E2D\u2026", en: "Working\u2026" },
       "plugins.opFailed": { zh: "\u63D2\u4EF6\u300C{name}\u300D\u64CD\u4F5C\u5931\u8D25: {err}", en: 'Operation on plugin "{name}" failed: {err}' },
       "plugins.opDone": { zh: "\u63D2\u4EF6\u300C{name}\u300D\u5DF2{action}", en: 'Plugin "{name}" {action}' },
+      "plugins.unsafeName": { zh: "\u63D2\u4EF6\u300C{name}\u300D\u7684\u540D\u79F0\u542B\u6709\u4E0D\u5B89\u5168\u7684\u5B57\u7B26\uFF0C\u5DF2\u53D6\u6D88\u64CD\u4F5C\u3002", en: 'Cancelled: the name of plugin "{name}" contains unsafe characters.' },
       "plugins.noDesc": { zh: "(\u65E0\u63CF\u8FF0)", en: "(No description)" },
       "settings.path": { zh: "CodeBuddy \u8DEF\u5F84", en: "CodeBuddy path" },
       "settings.pathDesc": { zh: "CodeBuddy CLI \u8DEF\u5F84\u3002\u7559\u7A7A\u65F6\u4F18\u5148\u81EA\u52A8\u68C0\u6D4B\u5B98\u65B9 CodeBuddy CLI\uFF08npm \u5168\u5C40\u5B89\u88C5\uFF09\uFF0C\u672A\u5B89\u88C5\u65F6\u56DE\u9000 WorkBuddy \u5185\u7F6E CLI\u3002\u5B98\u65B9 CLI \u4F7F\u7528\u5176\u81EA\u8EAB\u7684\u767B\u5F55\u4E0E\u989D\u5EA6\uFF1BWorkBuddy \u5185\u7F6E CLI \u9700\u684C\u9762\u7AEF\u4FDD\u6301\u767B\u5F55\u8FD0\u884C\u3002", en: "Path to a CodeBuddy CLI. When empty, auto-detection prefers the official CodeBuddy CLI (npm global) and falls back to WorkBuddy\u2019s bundled CLI. The official CLI uses its own login and quota; the bundled CLI requires the WorkBuddy desktop app to stay running and logged in." },
@@ -976,6 +977,9 @@ function isBareFallback(scriptPath) {
 function needsWindowsShell(scriptPath) {
   const ext = path2.extname(scriptPath).toLowerCase();
   return isWin() && (ext === ".cmd" || ext === ".bat");
+}
+function shellCommand(command, shell) {
+  return shell && /[\\/]/.test(command) ? `"${command}"` : command;
 }
 
 // src/providers/acp/profile.ts
@@ -3129,7 +3133,7 @@ var AcpClient = class {
       const { command, args, shell } = this.profile.spawnViaNode ? buildSpawnCommand(this.scriptPath, this.nodePath, acpArgs) : { command: this.scriptPath, args: acpArgs, shell: needsWindowsShell(this.scriptPath) };
       let proc;
       try {
-        proc = (0, import_child_process4.spawn)(command, args, { shell, windowsHide: true, ...cwd ? { cwd } : {} });
+        proc = (0, import_child_process4.spawn)(shellCommand(command, shell), args, { shell, windowsHide: true, ...cwd ? { cwd } : {} });
       } catch (e) {
         reject(new AcpStartError("cli-not-found", String(e)));
         return;
@@ -5312,12 +5316,13 @@ var HermesProvider = class {
       return;
     await this.ensureLocalGateway();
     const cli = resolveHermesPath(this.cliPath);
+    const shell = needsWindowsShell(cli);
     const ok = await new Promise((resolve2) => {
-      (0, import_child_process5.execFile)(cli, ["acp", "--check"], {
+      (0, import_child_process5.execFile)(shellCommand(cli, shell), ["acp", "--check"], {
         timeout: ACP_CHECK_TIMEOUT_MS,
         // Windows 的 hermes.cmd 在 shell:false 下会被 Node ≥18.20.2 以 EINVAL 拒绝；
         // 与真正启动 ACP / gateway 的 spawn 保持一致，按 .cmd 包装器加 shell。
-        shell: needsWindowsShell(cli),
+        shell,
         windowsHide: true
       }, (err) => {
         if (err)
@@ -5343,12 +5348,13 @@ var HermesProvider = class {
         return;
       }
       bbLog("[WB] hermes gateway \u672A\u8FD0\u884C\uFF0C\u5C1D\u8BD5\u540E\u53F0\u542F\u52A8:", cli);
+      const shell = needsWindowsShell(cli);
       try {
-        const child = (0, import_child_process5.spawn)(cli, ["gateway", "run"], {
+        const child = (0, import_child_process5.spawn)(shellCommand(cli, shell), ["gateway", "run"], {
           detached: true,
           stdio: "ignore",
           env: { ...process.env },
-          shell: needsWindowsShell(cli),
+          shell,
           windowsHide: true
         });
         child.on("error", (e) => bbError("[WB] hermes gateway \u542F\u52A8\u5931\u8D25:", e));
@@ -9753,6 +9759,12 @@ function discoverPlugins(pluginsRoot = codebuddyPluginsRoot()) {
   }
   return out;
 }
+function pluginCommand(cliPath, nodePath, args, name) {
+  const cli = buildSpawnCommand(cliPath, nodePath, ["plugin", ...args, name]);
+  if (cli.shell && !/^[\w.@-]+$/.test(name))
+    return null;
+  return { ...cli, command: shellCommand(cli.command, cli.shell) };
+}
 function codebuddyPluginsRoot() {
   return (0, import_path5.join)(homeDir(), ".codebuddy", "plugins");
 }
@@ -10191,10 +10203,14 @@ var WorkbuddianSettingTab = class extends import_obsidian12.PluginSettingTab {
         new import_obsidian12.Notice(t("settings.pathNotFound"));
         return;
       }
+      const cli = pluginCommand(codebuddyPath, this.plugin.settings.nodePath, args, plugin.name);
+      if (!cli) {
+        new import_obsidian12.Notice(t("plugins.unsafeName").replace("{name}", () => plugin.name));
+        return;
+      }
       const label = t(args[0] === "enable" ? "plugins.enable" : args[0] === "disable" ? "plugins.disable" : "plugins.update");
       btn.disabled = true;
       btn.setText(t("plugins.working"));
-      const cli = buildSpawnCommand(codebuddyPath, this.plugin.settings.nodePath, ["plugin", ...args, plugin.name]);
       (0, import_child_process6.execFile)(cli.command, cli.args, { timeout: 2e4, shell: cli.shell, windowsHide: true }, (err) => {
         btn.disabled = false;
         btn.setText(label);
@@ -10279,7 +10295,7 @@ async function startCodebuddyLoginServer(opts) {
   const { command, args: spawnArgs, shell } = loginCommand(opts.cliPath, opts.nodePath, args);
   let child;
   try {
-    child = (0, import_child_process7.spawn)(command, spawnArgs, {
+    child = (0, import_child_process7.spawn)(shellCommand(command, shell), spawnArgs, {
       cwd: opts.cwd,
       env: { ...process.env },
       shell,

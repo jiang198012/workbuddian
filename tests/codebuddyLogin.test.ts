@@ -1,6 +1,11 @@
 import { createServer, type Server } from 'http';
 import type { AddressInfo } from 'net';
-import { codebuddyLoginSupport, exchangeLoginToken, parseLoginServerOutput, waitForCodebuddyLogin } from '../src/shared/codebuddyLogin';
+import { spawn } from 'child_process';
+import {
+    codebuddyLoginSupport, exchangeLoginToken, parseLoginServerOutput, startCodebuddyLoginServer, waitForCodebuddyLogin,
+} from '../src/shared/codebuddyLogin';
+
+jest.mock('child_process', () => ({ ...jest.requireActual('child_process'), spawn: jest.fn() }));
 
 describe('CodeBuddy 一键登录', () => {
     it('从 CLI 输出解析 endpoint / Web UI（容忍 ANSI 颜色）', () => {
@@ -140,5 +145,19 @@ describe('codebuddyLoginSupport (#17)', () => {
     it('填写的 CLI 已不存在 → missing，即使路径看起来是 WorkBuddy', () => {
         const removed = join(mkdtempSync(join(tmpdir(), 'cb-login-')), 'WorkBuddy', 'Resources', 'app.asar.unpacked', 'cli', 'bin', 'codebuddy');
         expect(codebuddyLoginSupport(removed)).toBe('missing');
+    });
+});
+
+describe('startCodebuddyLoginServer', () => {
+    const originalPlatform = process.platform;
+    afterEach(() => { Object.defineProperty(process, 'platform', { value: originalPlatform }); });
+
+    it('Windows 上经 cmd.exe 启动 .cmd 时给路径加引号', async () => {
+        Object.defineProperty(process, 'platform', { value: 'win32' });
+        (spawn as unknown as jest.Mock).mockImplementation(() => { throw new Error('stop'); });
+        await expect(startCodebuddyLoginServer({ cliPath: 'C:\\Users\\A B\\npm\\codebuddy.cmd', cwd: __dirname })).rejects.toThrow('stop');
+        // 只取这两项比较：选项里有整个环境变量，断言失败时会连同密钥一起打印出来
+        const [command, , options] = (spawn as unknown as jest.Mock).mock.calls[0];
+        expect([command, options.shell]).toEqual(['"C:\\Users\\A B\\npm\\codebuddy.cmd"', true]);
     });
 });

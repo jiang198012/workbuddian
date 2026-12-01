@@ -101,6 +101,7 @@ export const STRINGS: Record<string, { zh: string; en: string; [lang: string]: s
     'plugins.working': { zh: '处理中…', en: 'Working…' },
     'plugins.opFailed': { zh: '插件「{name}」操作失败: {err}', en: 'Operation on plugin "{name}" failed: {err}' },
     'plugins.opDone': { zh: '插件「{name}」已{action}', en: 'Plugin "{name}" {action}' },
+    'plugins.unsafeName': { zh: '插件「{name}」的名称含有不安全的字符，已取消操作。', en: 'Cancelled: the name of plugin "{name}" contains unsafe characters.' },
     'plugins.noDesc': { zh: '(无描述)', en: '(No description)' },
     'settings.path': { zh: 'CodeBuddy 路径', en: 'CodeBuddy path' },
     'settings.pathDesc': { zh: 'CodeBuddy CLI 路径。留空时优先自动检测官方 CodeBuddy CLI（npm 全局安装），未安装时回退 WorkBuddy 内置 CLI。官方 CLI 使用其自身的登录与额度；WorkBuddy 内置 CLI 需桌面端保持登录运行。', en: 'Path to a CodeBuddy CLI. When empty, auto-detection prefers the official CodeBuddy CLI (npm global) and falls back to WorkBuddy’s bundled CLI. The official CLI uses its own login and quota; the bundled CLI requires the WorkBuddy desktop app to stay running and logged in.' },

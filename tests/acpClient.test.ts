@@ -509,6 +509,35 @@ describe('profile 驱动的 spawn 策略（spawnViaNode）', () => {
         await startClient(client, emitJson);
         expect(mockedSpawn).toHaveBeenCalledWith('/fake/node', ['/usr/local/bin/codebuddy', '--acp'], { shell: false, windowsHide: true });
     });
+
+    describe('Windows 上经 cmd.exe 启动 .cmd', () => {
+        const originalPlatform = process.platform;
+        beforeEach(() => { Object.defineProperty(process, 'platform', { value: 'win32' }); });
+        afterEach(() => { Object.defineProperty(process, 'platform', { value: originalPlatform }); });
+        const launch = async (client: AcpClient, cli: string) => {
+            const { proc, emitJson } = createFakeProc();
+            mockedSpawn.mockReturnValue(proc as any);
+            client.setCliPath(cli);
+            await startClient(client, emitJson);
+            return mockedSpawn.mock.calls[0];
+        };
+
+        it('路径加引号，否则会从空格处断开', async () => {
+            expect(await launch(new AcpClient(makeEvents()), 'C:\\Users\\A B\\npm\\codebuddy.cmd'))
+                .toEqual(['"C:\\Users\\A B\\npm\\codebuddy.cmd"', ['--acp'], { shell: true, windowsHide: true }]);
+            mockedSpawn.mockReset();
+            expect(await launch(new AcpClient(makeEvents(), HERMES_PROFILE), 'C:\\Users\\A B\\hermes.cmd'))
+                .toEqual(['"C:\\Users\\A B\\hermes.cmd"', ['acp'], { shell: true, windowsHide: true }]);
+        });
+
+        it('不带目录的命令名不加引号：加了以后 .cmd 里的 %~dp0 会指向当前目录（实测）', async () => {
+            expect((await launch(new AcpClient(makeEvents(), HERMES_PROFILE), 'hermes.cmd'))[0]).toBe('hermes.cmd');
+        });
+
+        it('buildSpawnCommand 返回原始路径：WorkBuddy 原生连接不经过 shell，加了引号会找不到文件（实测）', () => {
+            expect(buildSpawnCommand('C:\\A B\\codebuddy.cmd', '', ['--serve']).command).toBe('C:\\A B\\codebuddy.cmd');
+        });
+    });
 });
 
 describe('AcpClient lifecycle', () => {
