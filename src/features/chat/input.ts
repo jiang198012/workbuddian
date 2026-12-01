@@ -1085,7 +1085,9 @@ export async function sendText(view: WorkbuddianChatView, text: string, permissi
     const convId = conv.id;
     // 存绝对路径（而非文件名），渲染层据此出缩略图；旧消息存的是文件名，由 isAbsolutePath 区分
     // 斜杠命令原样透传、不带附件：附件留在输入框，消息里也不能显示成已发送
+    const titleBefore = conv.title;
     view.manager.addMessage(convId, 'user', text, slash ? [] : attachments);
+    if (conv.title !== titleBefore) renderTabs(view); // 首条消息会成为会话标题
     await renderMessages(view);
 
     // 创建 AI 消息占位，标记为等待回复中
@@ -1095,6 +1097,7 @@ export async function sendText(view: WorkbuddianChatView, text: string, permissi
     const sessionKey = conv.sessionId;
     view.streamingMsgId = aiMsg.id;
     view.streamingSessionKey = sessionKey;
+    view.stopRequested = false;
     view.streamingRow = null;
     view.isStreaming = true;
     updateSendButton(view);
@@ -1440,6 +1443,7 @@ export async function sendText(view: WorkbuddianChatView, text: string, permissi
         await flushTextRender(); // 流末兜底：确保 bubble 与 textContent 一致再进收尾
         let finalContent = pickFinalContent(textContent, resultText);
         if (!finalContent && turnRejected) finalContent = t('input.rejectedTurn');
+        if (!finalContent && view.stopRequested) finalContent = t('input.stoppedTurn');
         view.manager.updateMessage(convId, aiMsg.id, finalContent);
 
         let displayContent = finalContent;
@@ -1524,7 +1528,7 @@ async function maybeAutoTitle(view: WorkbuddianChatView, convId: string, userTex
     view.titleSessionKey = titleKey;
     try {
         const title = await requestTitle(
-            view.api, titleKey, buildTitlePrompt(t('chat.autoTitlePrompt'), userText), view.vaultPath);
+            view.api, titleKey, buildTitlePrompt(t('chat.autoTitlePrompt'), userText), view.vaultPath, userText);
         const conv = view.manager.getById(convId);
         if (title && conv && shouldApplyAutoTitle(conv.title, userText)) {
             view.manager.renameConversation(convId, title);

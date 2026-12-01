@@ -297,6 +297,7 @@ var init_i18n = __esm({
       "question.skip": { zh: "\u8DF3\u8FC7", en: "Skip" },
       "question.skipped": { zh: "\u5DF2\u8DF3\u8FC7", en: "Skipped" },
       "question.failed": { zh: "\u56DE\u7B54\u6CA1\u6709\u9001\u8FBE\uFF0C\u8BF7\u91CD\u65B0\u53D1\u9001\u6D88\u606F\u3002", en: "Your answer was not delivered. Please send your message again." },
+      "input.stoppedTurn": { zh: "\uFF08\u5DF2\u505C\u6B62\uFF09", en: "(Stopped)" },
       "input.rejectedTurn": { zh: "\u8BE5\u64CD\u4F5C\u5DF2\u88AB\u62D2\u7EDD\u3002", en: "The operation was rejected." },
       "input.thought": { zh: "\u5DF2\u601D\u8003", en: "Thought" },
       "input.send": { zh: "\u53D1\u9001", en: "Send" },
@@ -6839,9 +6840,16 @@ function fallbackTitle(content) {
   return content.substring(0, 30) + (content.length > 30 ? "..." : "");
 }
 var TITLE_LABEL = /^["'「『《<*]*(?:(?:会话|对话|聊天)?标题[\s*]*[：:，]|(?:(?:chat|conversation|session)\s+)?title[\s*]*[：:])(.*)/i;
-function sanitizeTitle(raw) {
+var TITLE_SUFFIX = /[\s:：\-—]*(?:(?<!目)的)?(?:会话|对话|聊天)标题(?=["'」』》>。.!?！？*\s]*$)/;
+var PROMPT_LEAK = /另一个助手|(?:生成|输出)$/;
+function sanitizeTitle(raw, userText) {
   var _a;
-  const firstLine = ((_a = raw.split("\n")[0]) != null ? _a : "").trim().replace(TITLE_LABEL, (_, title) => title.replace(/\*\*/g, "").trim());
+  let firstLine = ((_a = raw.split("\n")[0]) != null ? _a : "").trim().replace(TITLE_LABEL, (_, title) => title.replace(/\*\*/g, "").trim());
+  if (userText !== void 0 && !/标题|title/i.test(userText) && TITLE_SUFFIX.test(firstLine)) {
+    firstLine = firstLine.replace(TITLE_SUFFIX, "").replace(/\*\*/g, "").trim();
+    if (PROMPT_LEAK.test(firstLine))
+      return "";
+  }
   const stripped = firstLine.replace(/^["'「『《<]+|["'」』》>。.!?！？]+$/g, "").trim();
   return stripped.slice(0, 20);
 }
@@ -6852,7 +6860,7 @@ function buildTitlePrompt(instruction, userText) {
 ${userText.replace(/<\s*\/?\s*message\b[^>]*>/gi, "")}
 </message>`;
 }
-async function requestTitle(api, key, prompt, vaultPath) {
+async function requestTitle(api, key, prompt, vaultPath, userText) {
   let out = "";
   const stream = api.sendMessage(key, prompt, vaultPath, [], void 0, void 0, void 0, { mode: "default" });
   for await (const chunk of stream) {
@@ -6863,7 +6871,7 @@ async function requestTitle(api, key, prompt, vaultPath) {
     if (chunk.type === "text")
       out += chunk.content;
   }
-  return sanitizeTitle(out);
+  return sanitizeTitle(out, userText);
 }
 function shouldApplyAutoTitle(currentTitle, userText) {
   return currentTitle === fallbackTitle(userText);
@@ -7835,7 +7843,10 @@ async function sendText(view, text2, permissionModeOverride, resend) {
   }
   const isFirstExchange = conv.messages.length === 0;
   const convId = conv.id;
+  const titleBefore = conv.title;
   view.manager.addMessage(convId, "user", text2, slash ? [] : attachments);
+  if (conv.title !== titleBefore)
+    renderTabs(view);
   await renderMessages(view);
   const aiMsg = view.manager.addMessage(convId, "assistant", "");
   if (!aiMsg)
@@ -7843,6 +7854,7 @@ async function sendText(view, text2, permissionModeOverride, resend) {
   const sessionKey = conv.sessionId;
   view.streamingMsgId = aiMsg.id;
   view.streamingSessionKey = sessionKey;
+  view.stopRequested = false;
   view.streamingRow = null;
   view.isStreaming = true;
   updateSendButton(view);
@@ -8163,6 +8175,8 @@ async function sendText(view, text2, permissionModeOverride, resend) {
     let finalContent = pickFinalContent(textContent, resultText);
     if (!finalContent && turnRejected)
       finalContent = t("input.rejectedTurn");
+    if (!finalContent && view.stopRequested)
+      finalContent = t("input.stoppedTurn");
     view.manager.updateMessage(convId, aiMsg.id, finalContent);
     let displayContent = finalContent;
     if (!finalContent) {
@@ -8228,7 +8242,8 @@ async function maybeAutoTitle(view, convId, userText) {
       view.api,
       titleKey,
       buildTitlePrompt(t("chat.autoTitlePrompt"), userText),
-      view.vaultPath
+      view.vaultPath,
+      userText
     );
     const conv = view.manager.getById(convId);
     if (title && conv && shouldApplyAutoTitle(conv.title, userText)) {
@@ -8640,8 +8655,10 @@ function showTabContextMenu(view, e, convId, tab, titleSpan) {
 
 // src/shared/stopTarget.ts
 function stopStreamingTurn(panel) {
-  if (panel.streamingSessionKey)
-    panel.api.cancel(panel.streamingSessionKey);
+  if (!panel.streamingSessionKey)
+    return;
+  panel.stopRequested = true;
+  panel.api.cancel(panel.streamingSessionKey);
 }
 
 // src/features/chat/view.ts
@@ -8655,6 +8672,8 @@ var WorkbuddianChatView = class extends import_obsidian8.ItemView {
     this.streamingMsgId = null;
     /** 正在生成的会话 key：切到别的会话后，「停止」仍要停它，而不是当前显示的会话 */
     this.streamingSessionKey = null;
+    /** 用户停止了本轮回复：没有正文时显示「已停止」，而不是「无响应」 */
+    this.stopRequested = false;
     /** 正在生成的回复所在行：切走会话或重建界面时保留，切回来原样放回（流式正文、工具行、批准卡都在里面） */
     this.streamingRow = null;
     /** renderMessages 的代次：新一次渲染开始后，旧的那次停止追加，避免两个会话的消息混在一起 */

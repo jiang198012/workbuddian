@@ -269,6 +269,7 @@ export const STRINGS: Record<string, { zh: string; en: string; [lang: string]: s
     'question.skip': { zh: '跳过', en: 'Skip' },
     'question.skipped': { zh: '已跳过', en: 'Skipped' },
     'question.failed': { zh: '回答没有送达，请重新发送消息。', en: 'Your answer was not delivered. Please send your message again.' },
+    'input.stoppedTurn': { zh: '（已停止）', en: '(Stopped)' },
     'input.rejectedTurn': { zh: '该操作已被拒绝。', en: 'The operation was rejected.' },
     'input.thought': { zh: '已思考', en: 'Thought' },
     'input.send': { zh: '发送', en: 'Send' },

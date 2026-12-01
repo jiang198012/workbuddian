@@ -53,6 +53,15 @@ describe('requestTitle', () => {
         expect(t.kit.fake.notify).not.toHaveBeenCalled();
     });
 
+    it('uses the user message to tell a leaked label from a real title', async () => {
+        const api = {
+            sendMessage: async function* () { yield { type: 'text', content: '双问题交互测试会话标题' }; },
+            cancel: jest.fn(),
+        };
+        await expect(requestTitle(api, 'k', 'prompt', '/v', '请问我两个问题')).resolves.toBe('双问题交互测试');
+        await expect(requestTitle(api, 'k', 'prompt', '/v', '测试会话标题怎么写')).resolves.toBe('双问题交互测试会话标题');
+    });
+
     it('asks before every action even when full access is the global setting', async () => {
         const t = await startTitle('bypassPermissions');
         expect(t.modes()).toEqual(['default']);

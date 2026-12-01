@@ -11,10 +11,22 @@ export function fallbackTitle(content: string): string {
  */
 const TITLE_LABEL = /^["'「『《<*]*(?:(?:会话|对话|聊天)?标题[\s*]*[：:，]|(?:(?:chat|conversation|session)\s+)?title[\s*]*[：:])(.*)/i;
 
-/** 清洗模型输出的标题：取首行、去标签（连同加粗标记）、去引号句号、限 20 字；空则返回空串（调用方放弃） */
-export function sanitizeTitle(raw: string): string {
-    const firstLine = (raw.split('\n')[0] ?? '').trim()
+/** 提示词里的「会话标题」有时会接在标题末尾，如「双问题交互测试会话标题」（连同前面的「的」和分隔符一起去掉，「目的」除外） */
+const TITLE_SUFFIX = /[\s:：\-—]*(?:(?<!目)的)?(?:会话|对话|聊天)标题(?=["'」』》>。.!?！？*\s]*$)/;
+/** 去掉后缀后，剩下的是在描述提示词，如「为另一个助手生成提问会话标题」「生成会话标题」 */
+const PROMPT_LEAK = /另一个助手|(?:生成|输出)$/;
+
+/**
+ * 清洗模型输出的标题：取首行、去标签（连同加粗标记）、去引号句号、限 20 字；空则返回空串（调用方放弃）。
+ * 「如何写会话标题」也是正常标题，所以只在用户消息没提到标题时才去后缀；不知道用户消息时不去。
+ */
+export function sanitizeTitle(raw: string, userText?: string): string {
+    let firstLine = (raw.split('\n')[0] ?? '').trim()
         .replace(TITLE_LABEL, (_, title: string) => title.replace(/\*\*/g, '').trim());
+    if (userText !== undefined && !/标题|title/i.test(userText) && TITLE_SUFFIX.test(firstLine)) {
+        firstLine = firstLine.replace(TITLE_SUFFIX, '').replace(/\*\*/g, '').trim();
+        if (PROMPT_LEAK.test(firstLine)) return '';
+    }
     const stripped = firstLine.replace(/^["'「『《<]+|["'」』》>。.!?！？]+$/g, '').trim();
     return stripped.slice(0, 20);
 }
@@ -41,7 +53,9 @@ export function buildTitlePrompt(instruction: string, userText: string): string 
  * 提示词隔离不是安全边界，所以还要：固定每步询问（不跟随全局的完全访问；没有批准卡，需要批准的操作会被拒绝），
  * 并在出现工具调用时立即停止、丢弃已收到的内容。
  */
-export async function requestTitle(api: TitleApi, key: string, prompt: string, vaultPath?: string): Promise<string> {
+export async function requestTitle(
+    api: TitleApi, key: string, prompt: string, vaultPath?: string, userText?: string,
+): Promise<string> {
     let out = '';
     const stream = api.sendMessage(key, prompt, vaultPath, [], undefined, undefined, undefined, { mode: 'default' });
     for await (const chunk of stream) {
@@ -51,7 +65,7 @@ export async function requestTitle(api: TitleApi, key: string, prompt: string, v
         }
         if (chunk.type === 'text') out += chunk.content;
     }
-    return sanitizeTitle(out);
+    return sanitizeTitle(out, userText);
 }
 
 /** 仅当当前标题仍是 fallback（用户未手动改名）时才允许自动标题覆盖 */

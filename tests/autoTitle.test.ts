@@ -45,6 +45,42 @@ describe('sanitizeTitle', () => {
         expect(sanitizeTitle('会话标题：')).toBe('');
         expect(sanitizeTitle('**Title:**')).toBe('');
     });
+    // 提示词里的「会话标题」有时会接在标题末尾（第一条是 2026-12-01 glm-5.3-flash 的原始输出）
+    it.each([
+        ['双问题交互测试会话标题', '双问题交互测试'],
+        ['颜色水果偏好的会话标题', '颜色水果偏好'],
+        ['颜色与水果 - 会话标题', '颜色与水果'],
+        ['颜色与水果：对话标题', '颜色与水果'],
+        ['「颜色与水果」会话标题', '颜色与水果'],
+        ['**颜色与水果会话标题**', '颜色与水果'],
+        ['颜色与水果聊天标题。', '颜色与水果'],
+        ['会话标题：颜色与水果会话标题', '颜色与水果'],
+        ['了解旅行目的会话标题', '了解旅行目的'], // 「目的」的「的」不能去掉
+    ])('drops the trailing label in %j when the user did not mention titles', (raw, title) => {
+        expect(sanitizeTitle(raw, '请问我两个问题')).toBe(title);
+    });
+    it('applies the 20-character cap after dropping the trailing label', () => {
+        expect(sanitizeTitle('字'.repeat(18) + '会话标题', '随便聊聊')).toBe('字'.repeat(18));
+    });
+    it('returns empty when only the trailing label is left', () => {
+        expect(sanitizeTitle('会话标题', '请问我两个问题')).toBe('');
+    });
+    // 第一条是 2026-11-30 Windows 上的原始输出：概括的是提示词，不是用户消息，去掉后缀也不对
+    it.each(['为另一个助手生成提问会话标题', '生成会话标题', '输出会话标题'])('gives up on %j, which describes the prompt', (raw) => {
+        expect(sanitizeTitle(raw, '请问我两个问题')).toBe('');
+    });
+    it.each([
+        ['如何写会话标题', '如何写好一个会话标题？'],
+        ['优化会话标题', '帮我看看自动生成的标题怎么优化'],
+        ['优化聊天标题', 'How can I improve the chat Title?'],
+        ['论文标题', '请问我两个问题'], // 只处理提示词里的那几种说法
+        ['会话标题生成优化', '请问我两个问题'], // 不在末尾
+    ])('keeps %j when the user asked %j', (title, userText) => {
+        expect(sanitizeTitle(title, userText)).toBe(title);
+    });
+    it('keeps the trailing words when the user message is unknown', () => {
+        expect(sanitizeTitle('如何写会话标题')).toBe('如何写会话标题');
+    });
     it.each([
         '标题样式调整',
         '会话标题生成优化',

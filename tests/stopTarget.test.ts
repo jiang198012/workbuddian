@@ -1,6 +1,6 @@
 import { AcpProvider } from '../src/providers/acp/provider';
 import { AcpClient } from '../src/providers/acp/client';
-import { stopStreamingTurn } from '../src/shared/stopTarget';
+import { stopStreamingTurn, type StopPanel } from '../src/shared/stopTarget';
 import { makeFakeClient, deferred, flush } from './helpers/fakeAcpClient';
 
 jest.mock('../src/providers/acp/client', () => {
@@ -37,7 +37,7 @@ describe('stopStreamingTurn', () => {
             await flush();
         }
 
-        const sidebar = { api, streamingSessionKey: 'sidebar', getActiveConversation: () => displayed };
+        const sidebar = { api, streamingSessionKey: 'sidebar', stopRequested: false, getActiveConversation: () => displayed };
         stopStreamingTurn(sidebar);
         await flush();
         const endedAfterStop = [...ended];
@@ -50,7 +50,16 @@ describe('stopStreamingTurn', () => {
 
     it('does nothing without a streaming turn, because an empty key would cancel every session', () => {
         const cancel = jest.fn();
-        stopStreamingTurn({ api: { cancel }, streamingSessionKey: null });
+        const panel: StopPanel = { api: { cancel }, streamingSessionKey: null, stopRequested: false };
+        stopStreamingTurn(panel);
         expect(cancel).not.toHaveBeenCalled();
+        expect(panel.stopRequested).toBe(false);
+    });
+
+    it('records the stop before cancelling, because the turn may end right away', () => {
+        const seen: boolean[] = [];
+        const panel: StopPanel = { api: { cancel: () => { seen.push(panel.stopRequested); } }, streamingSessionKey: 'k', stopRequested: false };
+        stopStreamingTurn(panel);
+        expect(seen).toEqual([true]);
     });
 });

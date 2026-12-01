@@ -43,6 +43,8 @@ export class WorkbuddianChatView extends ItemView {
     streamingMsgId: string | null = null;
     /** 正在生成的会话 key：切到别的会话后，「停止」仍要停它，而不是当前显示的会话 */
     streamingSessionKey: string | null = null;
+    /** 用户停止了本轮回复：没有正文时显示「已停止」，而不是「无响应」 */
+    stopRequested = false;
     /** 正在生成的回复所在行：切走会话或重建界面时保留，切回来原样放回（流式正文、工具行、批准卡都在里面） */
     streamingRow: HTMLElement | null = null;
     /** renderMessages 的代次：新一次渲染开始后，旧的那次停止追加，避免两个会话的消息混在一起 */
