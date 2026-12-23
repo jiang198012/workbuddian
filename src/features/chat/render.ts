@@ -243,6 +243,11 @@ export function renderErrorCard(view: WorkbuddianChatView, bubble: HTMLElement, 
     }
     card.createDiv({ cls: 'workbuddian-error-body', text: msg.content });
     const actions = card.createDiv({ cls: 'workbuddian-error-actions' });
+    // 未登录时直接打开登录窗口，不用去设置里找（#21）
+    if (view.settings.backend === 'codebuddy' && msg.content === t('provider.notLoggedIn')) {
+        const loginBtn = actions.createEl('button', { cls: 'workbuddian-error-btn mod-cta', text: t('settings.loginButton') });
+        loginBtn.onclick = () => document.dispatchEvent(new CustomEvent('workbuddian:codebuddy-login'));
+    }
     const retryBtn = actions.createEl('button', { cls: 'workbuddian-error-btn', text: t('render.retry') });
     retryBtn.onclick = () => retryLastMessage(view);
     const settingsBtn = actions.createEl('button', { cls: 'workbuddian-error-btn', text: t('render.openSettings') });

@@ -204,6 +204,15 @@ export function isOfficialCodebuddyCli(scriptPath: string): boolean {
     } catch { return false; }
 }
 
+/** CLI 包的版本；读不到（如 Hermes）时返回空 */
+export function cliPackageVersion(scriptPath: string): string {
+    let realPath = npmPackageScript(scriptPath);
+    try { realPath = fs.realpathSync(realPath); } catch { /* 尚未安装或 PATH 裸命令 */ }
+    try {
+        return String(JSON.parse(fs.readFileSync(path.join(path.dirname(realPath), '..', 'package.json'), 'utf8')).version ?? '');
+    } catch { return ''; }
+}
+
 /** 识别 WorkBuddy 内置 CLI，兼容符号链接和带产品标识的自定义安装目录。 */
 export function isWorkbuddyBundledCli(scriptPath: string): boolean {
     let realPath = scriptPath;
@@ -279,6 +288,12 @@ export function shellJson(json: string): string | null {
         .replace(/[^\w {}[\]:,"\\.+\-\u0080-\uffff]/g, unicode)
         .replace(/"/g, '\\"') + '"';
     return arg.length > MAX_SHELL_JSON ? null : arg;
+}
+
+/** 自定义代理经 .cmd 启动时是否放不下（放不下就不会传给 CLI） */
+export function agentsTooLong(json: string, scriptPath: string): boolean {
+    if (!json || !needsWindowsShell(scriptPath)) return false;
+    try { return shellJson(json) === null; } catch { return false; } // JSON 无效时另有提示
 }
 
 /**

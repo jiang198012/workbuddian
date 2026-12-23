@@ -359,6 +359,7 @@ export class AcpProvider {
             })(), cancellation]);
         } catch (e) {
             if (preflightCancelled) return;
+            bbLog('[WB] 会话启动失败:', String(e)); // 界面只显示翻译后的提示，原始错误留在日志里
             throw new AcpStartFailure(this.startErrorMessage(e), e instanceof AcpStartError ? e.tier : undefined);
         } finally {
             if (this.startingTurns.get(sessionId) === cancelPreflight) this.startingTurns.delete(sessionId);
@@ -434,6 +435,7 @@ export class AcpProvider {
                 if (chunkCount === 0 && Date.now() - startedAt > 15_000) this.restartAfterDeadTurn(sessionId);
                 push({ end: true }); // 现有停止路径：静默结束（对齐 v1）
             } else {
+                bbLog('[WB] 本轮失败:', stopReason, detail ?? '');
                 // refusal 带服务端原因时一并显示，便于定位（#14）
                 push({ error: detail
                     ? t('provider.turnFailedDetail').replace('{reason}', stopReason).replace('{detail}', detail)
@@ -441,6 +443,7 @@ export class AcpProvider {
             }
         }, (e: Error) => {
             clearTimeout(timer);
+            bbLog('[WB] 本轮失败:', String(e));
             if (e instanceof AcpStartError && e.credentialRejected) this.credentialRejected = true;
             // session busy 走本地化文案（async 函数的"同步"throw 实际都落到这个拒绝分支）
             push({ error: e.message === 'session busy' ? t('provider.busy') : this.startErrorMessage(e) });

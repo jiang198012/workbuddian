@@ -255,7 +255,7 @@ Pasted images are stored in the plugin folder and sent to the model as image con
 | | Context window size (tokens) | The denominator of the context usage percentage; match it to the model's window | 200000 |
 | Reset | Reset to defaults | Clears custom settings | — |
 | Import / Export settings | Export settings / Import settings | Back up or move settings as a JSON file; the exported file contains the Hermes API key in plain text, so keep it safe | — |
-| Logs | View logs | Opens the `[WB]` runtime log for troubleshooting | — |
+| Logs | View logs | Opens the `[WB]` runtime log for troubleshooting. "Copy diagnostics" also copies version details and the CLI status, and hides recognized user names, email addresses and keys | — |
 | CodeBuddy Plugins | | Browse and manage CodeBuddy plugins | — |
 
 The model and permission mode are not on the settings page; they are in the chat input toolbar.
@@ -354,7 +354,7 @@ This only happens with the official CLI and other setups that need Node. Install
 The text in parentheses is the reason the service returned (for example quota or an unavailable model). Act on that reason; if you think the plugin is at fault, open an issue with the `[WB]` log.
 
 **No reply after sending?**
-Select "Retry" first. If the CLI process exited, the next message restarts it and restores the conversation context. If it still fails, check the `[WB]` log under "View logs".
+Select "Retry" first. If the CLI process exited, the next message restarts it and restores the conversation context. If it still fails, open "View logs", select "Copy diagnostics" and paste the result into an issue.
 
 **Does it work on Linux?**
 Not yet; only Windows and macOS desktop are supported.
