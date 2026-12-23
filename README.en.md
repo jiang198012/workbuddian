@@ -18,7 +18,7 @@ project: Workbuddian
 domain: Obsidian plugin / AI chat / local AI agent / Hermes Agent / CodeBuddy CLI / WorkBuddy
 audience: Obsidian desktop users (Windows / macOS)
 runtime: Obsidian 1.7.2+; CodeBuddy CLI, the WorkBuddy desktop app, or Hermes Agent
-status: stable (2.7.3)
+status: stable (2.8.0)
 license: MIT
 -->
 
@@ -363,7 +363,7 @@ Not yet; only Windows and macOS desktop are supported.
 
 ## Latest release
 
-**2.7.3**: fixes launching the CLI through a `.cmd` or `.bat` file on Windows. Paths with spaces, parentheses and similar characters now work, and custom agents reach the CLI intact (unless they are too long; see the changelog). It also fixes two security issues: special characters in a plugin name or in custom agents could be run as commands. If you launch the CLI this way on Windows, update as soon as you can.
+**2.8.0**: you can sign in again from the plugin after your CodeBuddy login stops working. The plugin finds newer versions of WorkBuddy and the international edition, WorkBuddy AI (chat doesn't work with WorkBuddy AI at the moment, and the plugin explains why). The log window can copy diagnostics, and the "not signed in" error card has a sign-in button.
 
 See [CHANGELOG.md](CHANGELOG.md) for the full version history.
 
