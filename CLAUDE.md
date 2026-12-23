@@ -71,7 +71,7 @@ Empty `.gitkeep`-only dirs (`core/providers`, `core/runtime`, `core/security`, `
 
 ### GitHub Release
 
-1. 普通 `push` 默认仅推 `origin`（Harness）；只有用户明确要求发布到 GitHub 或双推时，才执行 GitHub 发布流程。双推时依次推 `origin`、`github`，明确要求只推 GitHub 时仅推 `github`。
+1. 普通推送仅限用户授权的 GitHub 分支。先检查 `git remote get-url --push --all origin` 只有本项目的 GitHub 目标。发布版本、推送标签和更新市场需另行授权。
 2. 推送前核对实际远程地址、发布分支、版本及分支和标签推送的授权；本项目 GitHub 仓库为 `jiang198012/workbuddian`，执行时仍以实际远程配置核实，不套用其他项目仓库或历史分支名。
 3. 创建 annotated tag；标签必须与 `manifest.json` 的 `version` 完全一致，不加 `v` 前缀。推送前检查同名标签，推送后逐个核对实际目标远程的引用及其指向的提交。
 4. 发布前读取 `.github/workflows/release.yml` 的实际触发条件、构建、测试和发布步骤；由工作流自动发布时，等待本次运行完成，并核验实际 Release，不能仅凭标签已推送就认定发布成功。
