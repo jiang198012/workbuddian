@@ -98,6 +98,23 @@ export function findNodeExecutable(): string | null {
 
 const WB_CLI_REL = ['Resources', 'app.asar.unpacked', 'cli', 'bin'] as const;
 
+/**
+ * Windows 上 parent 目录里 WorkBuddy 的 CLI 候选。国际版的目录叫 WorkBuddyAI；
+ * 5.12 起程序在 versions\\<版本>\\ 里（5.12.4 实测），更新后可能有多个，从新到旧排。
+ */
+function workbuddyWindowsCandidates(parent: string): string[] {
+    return ['WorkBuddy', 'WorkBuddyAI'].flatMap((name) => {
+        const root = path.join(parent, name);
+        let versions: string[] = [];
+        try {
+            versions = fs.readdirSync(path.join(root, 'versions')).sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
+        } catch { /* 旧版没有 versions 目录 */ }
+        // 优先可直接执行的 .exe / .cmd，避免选中无扩展名的 npm shell shim
+        return [...versions.map((version) => path.join(root, 'versions', version)), root].flatMap((dir) =>
+            ['codebuddy.exe', 'codebuddy.cmd', 'codebuddy'].map((file) => path.join(dir, ...WB_CLI_REL, file)));
+    });
+}
+
 function codebuddyCandidates(): string[] {
     if (!isWin()) {
         return [
@@ -120,8 +137,6 @@ function codebuddyCandidates(): string[] {
     const pf86 = env('ProgramFiles(x86)') || 'C:\\Program Files (x86)';
     const list: string[] = [];
 
-    // Windows 上优先可直接执行的 .exe / .cmd，避免选中无扩展名的 npm shell shim
-    const wbExe = (root: string, names: string[]) => names.map((n) => path.join(root, ...WB_CLI_REL, n));
     // 官方 CodeBuddy CLI（npm / node 全局）优先
     if (appData) list.push(path.join(appData, 'npm', 'codebuddy.cmd'), path.join(appData, 'npm', 'codebuddy'));
     list.push(
@@ -130,14 +145,11 @@ function codebuddyCandidates(): string[] {
         path.join(pf86, 'nodejs', 'node_modules', '.bin', 'codebuddy.cmd'),
     );
     // WorkBuddy 桌面版内置 CLI 作为兼容回退
-    if (lad) list.push(...wbExe(path.join(lad, 'Programs', 'WorkBuddy'), ['codebuddy.exe', 'codebuddy.cmd', 'codebuddy']));
-    list.push(
-        ...wbExe(path.join(pf, 'WorkBuddy'), ['codebuddy.exe', 'codebuddy.cmd', 'codebuddy']),
-        ...wbExe(path.join(pf86, 'WorkBuddy'), ['codebuddy.exe', 'codebuddy.cmd', 'codebuddy']),
-    );
+    if (lad) list.push(...workbuddyWindowsCandidates(path.join(lad, 'Programs')));
+    list.push(...workbuddyWindowsCandidates(pf), ...workbuddyWindowsCandidates(pf86));
     for (const drive of ['C:', 'D:', 'E:']) {
         for (const dir of ['Program Files', 'Program Files (x86)']) {
-            list.push(...wbExe(path.join(`${drive}\\${dir}`, 'WorkBuddy'), ['codebuddy.exe', 'codebuddy.cmd', 'codebuddy']));
+            list.push(...workbuddyWindowsCandidates(`${drive}\\${dir}`));
         }
     }
     return list;

@@ -36,9 +36,18 @@ export function installedRuntime(scriptPath: string): { command: string; app: st
         const command = path.join(contents, 'MacOS', 'Electron');
         try { if (fs.statSync(command).isFile()) return { command, app: path.dirname(contents), script }; } catch { /* 显式非桌面路径不启动其他程序。 */ }
     } else if (process.platform === 'win32') {
-        for (const exe of ['WorkBuddy.exe', 'WorkBuddyAI.exe']) {
-            const command = path.resolve(cli, '../../..', exe);
-            try { if (fs.statSync(command).isFile()) return { command, app: command, script }; } catch { /* 显式非桌面路径不启动其他程序。 */ }
+        const dir = path.resolve(cli, '../../..');
+        for (const name of ['WorkBuddy', 'WorkBuddyAI']) {
+            const exe = path.join(dir, `${name}.exe`);
+            for (const [command, app] of [
+                [exe, exe],
+                // 5.12 起主程序在 versions\\<版本>\\ 里，外层的 exe 只负责打开应用（5.12.4 实测）
+                [path.join(dir, `${name}-app.exe`), path.resolve(dir, '../..', `${name}.exe`)],
+            ]) {
+                try {
+                    if (fs.statSync(command).isFile() && fs.statSync(app).isFile()) return { command, app, script };
+                } catch { /* 显式非桌面路径不启动其他程序。 */ }
+            }
         }
     }
     return null;

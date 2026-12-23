@@ -841,6 +841,17 @@ function findNodeExecutable() {
   return "node";
 }
 var WB_CLI_REL = ["Resources", "app.asar.unpacked", "cli", "bin"];
+function workbuddyWindowsCandidates(parent) {
+  return ["WorkBuddy", "WorkBuddyAI"].flatMap((name) => {
+    const root = path2.join(parent, name);
+    let versions = [];
+    try {
+      versions = fs2.readdirSync(path2.join(root, "versions")).sort((a, b) => b.localeCompare(a, void 0, { numeric: true }));
+    } catch (e) {
+    }
+    return [...versions.map((version) => path2.join(root, "versions", version)), root].flatMap((dir) => ["codebuddy.exe", "codebuddy.cmd", "codebuddy"].map((file) => path2.join(dir, ...WB_CLI_REL, file)));
+  });
+}
 function codebuddyCandidates() {
   if (!isWin()) {
     return [
@@ -861,7 +872,6 @@ function codebuddyCandidates() {
   const pf = env("ProgramFiles") || "C:\\Program Files";
   const pf86 = env("ProgramFiles(x86)") || "C:\\Program Files (x86)";
   const list = [];
-  const wbExe = (root, names) => names.map((n) => path2.join(root, ...WB_CLI_REL, n));
   if (appData)
     list.push(path2.join(appData, "npm", "codebuddy.cmd"), path2.join(appData, "npm", "codebuddy"));
   list.push(
@@ -870,14 +880,11 @@ function codebuddyCandidates() {
     path2.join(pf86, "nodejs", "node_modules", ".bin", "codebuddy.cmd")
   );
   if (lad)
-    list.push(...wbExe(path2.join(lad, "Programs", "WorkBuddy"), ["codebuddy.exe", "codebuddy.cmd", "codebuddy"]));
-  list.push(
-    ...wbExe(path2.join(pf, "WorkBuddy"), ["codebuddy.exe", "codebuddy.cmd", "codebuddy"]),
-    ...wbExe(path2.join(pf86, "WorkBuddy"), ["codebuddy.exe", "codebuddy.cmd", "codebuddy"])
-  );
+    list.push(...workbuddyWindowsCandidates(path2.join(lad, "Programs")));
+  list.push(...workbuddyWindowsCandidates(pf), ...workbuddyWindowsCandidates(pf86));
   for (const drive of ["C:", "D:", "E:"]) {
     for (const dir of ["Program Files", "Program Files (x86)"]) {
-      list.push(...wbExe(path2.join(`${drive}\\${dir}`, "WorkBuddy"), ["codebuddy.exe", "codebuddy.cmd", "codebuddy"]));
+      list.push(...workbuddyWindowsCandidates(`${drive}\\${dir}`));
     }
   }
   return list;
@@ -1909,12 +1916,19 @@ function installedRuntime(scriptPath) {
     } catch (e) {
     }
   } else if (process.platform === "win32") {
-    for (const exe of ["WorkBuddy.exe", "WorkBuddyAI.exe"]) {
-      const command = path5.resolve(cli, "../../..", exe);
-      try {
-        if (fs5.statSync(command).isFile())
-          return { command, app: command, script };
-      } catch (e) {
+    const dir = path5.resolve(cli, "../../..");
+    for (const name of ["WorkBuddy", "WorkBuddyAI"]) {
+      const exe = path5.join(dir, `${name}.exe`);
+      for (const [command, app] of [
+        [exe, exe],
+        // 5.12 起主程序在 versions\\<版本>\\ 里，外层的 exe 只负责打开应用（5.12.4 实测）
+        [path5.join(dir, `${name}-app.exe`), path5.resolve(dir, "../..", `${name}.exe`)]
+      ]) {
+        try {
+          if (fs5.statSync(command).isFile() && fs5.statSync(app).isFile())
+            return { command, app, script };
+        } catch (e) {
+        }
       }
     }
   }
