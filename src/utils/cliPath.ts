@@ -126,8 +126,8 @@ function codebuddyCandidates(): string[] {
             '/usr/local/bin/codebuddy',
             '/opt/homebrew/bin/codebuddy',
             // WorkBuddy 桌面版内置 CLI 作为兼容回退
-            '/Applications/WorkBuddy.app/Contents/Resources/app.asar.unpacked/cli/bin/codebuddy',
-            path.join(home(), 'Applications', 'WorkBuddy.app', 'Contents', ...WB_CLI_REL, 'codebuddy'),
+            ...['WorkBuddy.app', 'WorkBuddy AI.app'].flatMap((app) => ['/Applications', path.join(home(), 'Applications')]
+                .map((dir) => path.join(dir, app, 'Contents', ...WB_CLI_REL, 'codebuddy'))),
         ];
     }
 

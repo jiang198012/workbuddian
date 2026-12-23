@@ -863,8 +863,7 @@ function codebuddyCandidates() {
       "/usr/local/bin/codebuddy",
       "/opt/homebrew/bin/codebuddy",
       // WorkBuddy 桌面版内置 CLI 作为兼容回退
-      "/Applications/WorkBuddy.app/Contents/Resources/app.asar.unpacked/cli/bin/codebuddy",
-      path2.join(home(), "Applications", "WorkBuddy.app", "Contents", ...WB_CLI_REL, "codebuddy")
+      ...["WorkBuddy.app", "WorkBuddy AI.app"].flatMap((app) => ["/Applications", path2.join(home(), "Applications")].map((dir) => path2.join(dir, app, "Contents", ...WB_CLI_REL, "codebuddy")))
     ];
   }
   const lad = env("LOCALAPPDATA");

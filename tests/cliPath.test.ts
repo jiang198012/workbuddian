@@ -121,6 +121,16 @@ describe('CodeBuddy CLI discovery', () => {
         expect(resolveCodebuddyPath('')).toBe('');
     });
 
+    it.each(['/Applications', '/fake/Applications'])('finds the international edition in %s on macOS', (folder) => {
+        Object.defineProperty(process, 'platform', { value: 'darwin' });
+        process.env = { HOME: '/fake', PATH: '' };
+        const script = path.join(folder, 'WorkBuddy AI.app', 'Contents', 'Resources', 'app.asar.unpacked', 'cli', 'bin', 'codebuddy');
+        existsSync.mockImplementation((p) => p === script);
+        (fs.realpathSync as unknown as jest.Mock).mockImplementation((p) => p);
+        (fs.readFileSync as unknown as jest.Mock).mockImplementation(productReader([[script, 'WorkBuddy AI']]));
+        expect(resolveCodebuddyPath('')).toBe(script);
+    });
+
     // 国际版的目录叫 WorkBuddyAI；5.12 起 CLI 在 versions\\<版本>\\ 里（5.12.4 实测）
     it.each([
         ['WorkBuddy', 'WorkBuddy'],
