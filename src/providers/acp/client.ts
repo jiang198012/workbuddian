@@ -13,7 +13,8 @@ export type AcpStartTier = 'cli-not-found' | 'acp-unsupported' | 'auth-required'
     | 'workbuddy-exited' | 'handshake-failed';
 
 export class AcpStartError extends Error {
-    constructor(readonly tier: AcpStartTier, message: string) {
+    /** credentialRejected：服务器返回 401，本机存的登录已失效（CLI 不会自己清掉，#21） */
+    constructor(readonly tier: AcpStartTier, message: string, readonly credentialRejected = false) {
         super(message);
         this.name = 'AcpStartError';
     }
@@ -433,7 +434,7 @@ export class AcpClient {
     private handleLine(line: string): void {
         let msg: {
             id?: unknown; method?: unknown; params?: unknown; result?: unknown;
-            error?: { message?: string; data?: { details?: unknown } };
+            error?: { message?: string; data?: { details?: unknown; statusCode?: unknown } };
         };
         try {
             msg = JSON.parse(line);
@@ -466,7 +467,7 @@ export class AcpClient {
                 const details = msg.error.data?.details;
                 const message = (typeof details === 'string' && details.trim() ? details : msg.error.message) || 'acp rpc error';
                 p.reject(this.profile.id === 'codebuddy' && isAuthError(message)
-                    ? new AcpStartError(this.credentialUnavailable ? 'credential-unavailable' : 'auth-required', message)
+                    ? this.authError(message, msg.error.data?.statusCode)
                     : new Error(message));
                 return;
             }
@@ -476,16 +477,17 @@ export class AcpClient {
                 // WorkBuddy 5.6.2 将认证错误放在结果元数据中；stderr 可能更晚到或仅写入 CLI 日志。
                 const detail = result?._meta?.['codebuddy.ai/errorMessage'];
                 let authRequired = false;
+                let statusCode: unknown;
                 if (typeof detail === 'string') {
                     try {
                         const error = JSON.parse(detail);
                         authRequired = error?.data?.category === 'auth'
                             || (typeof error?.message === 'string' && isAuthError(error.message));
+                        statusCode = error?.data?.statusCode;
                     } catch { /* 非结构化错误保留原拒绝原因 */ }
                 }
                 if (this.credentialUnavailable || authRequired) {
-                    p.reject(new AcpStartError(this.credentialUnavailable ? 'credential-unavailable' : 'auth-required',
-                        'CodeBuddy authentication required'));
+                    p.reject(this.authError('CodeBuddy authentication required', statusCode));
                     return;
                 }
             }
@@ -496,6 +498,13 @@ export class AcpClient {
             this.reportModels(msg.result);
             p.resolve(msg.result);
         }
+    }
+
+    /** 只有 401 能说明登录已失效：403 是没有权限；凭据读不出来时，登录本身也可能还有效 */
+    private authError(message: string, statusCode: unknown): AcpStartError {
+        return this.credentialUnavailable
+            ? new AcpStartError('credential-unavailable', message)
+            : new AcpStartError('auth-required', message, statusCode === 401);
     }
 
     private handleNotification(method: string, params: unknown): void {

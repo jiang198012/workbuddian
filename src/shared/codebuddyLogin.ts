@@ -240,8 +240,35 @@ export async function exchangeLoginToken(
 }
 
 /**
+ * 清掉 CLI 里已失效的登录，网页才会显示登录选项（#21）。
+ * CLI 只看本机有没有存过登录：失效后 session/new 仍成功，网页也直接进主界面（2.189.0 实测）。
+ */
+export async function signOutCodebuddy(
+    server: Pick<CodebuddyLoginServer, 'endpoint' | 'authToken'>, timeoutMs = 10_000,
+): Promise<void> {
+    await new Promise<void>((resolve, reject) => {
+        const fail = (reason: string) => reject(new Error(
+            `无法清除已失效的登录（${reason}）。请在终端运行 codebuddy，输入 /login 重新登录`));
+        const req = httpRequest(new URL('/api/v1/auth/account/logout', server.endpoint), {
+            method: 'POST',
+            headers: {
+                Authorization: `Bearer ${server.authToken}`,
+                'x-codebuddy-request': '1',
+                'x-codebuddy-web-ui': '1',
+            },
+        }, (res) => {
+            res.resume();
+            if (res.statusCode === 200) resolve(); else fail(`HTTP ${res.statusCode}`);
+        });
+        req.on('error', (e) => fail(e.message));
+        req.setTimeout(timeoutMs, () => req.destroy(new Error('超时')));
+        req.end();
+    });
+}
+
+/**
  * 用 ACP `session/new` 判断登录状态。CLI 未登录时返回 Authentication required；
- * 已登录时返回 sessionId。连接失败/服务未就绪返回 unknown。
+ * 本机存有登录时返回 sessionId，即使它已失效（见 signOutCodebuddy）。连接失败/服务未就绪返回 unknown。
  */
 export async function probeCodebuddyLogin(
     endpoint: string, cwd: string, authToken = '', timeoutMs = 15_000,

@@ -28,7 +28,9 @@ export class CodebuddyProvider extends AcpProvider {
     setCodebuddyPath(p: string): void {
         const before = this.client.getScriptPath();
         this.client.setCliPath(p);
-        if (this.client.getScriptPath() !== before) this.setConnection({ status: 'unknown' }); // 换了 CLI，旧结果作废
+        if (this.client.getScriptPath() === before) return;
+        this.setConnection({ status: 'unknown' }); // 换了 CLI，旧结果作废
+        this.credentialRejected = false;
     }
     setNodePath(nodePath: string): void { this.client.setNodePath(nodePath); }
 
