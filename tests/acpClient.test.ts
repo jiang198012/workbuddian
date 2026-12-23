@@ -247,6 +247,42 @@ describe('AcpClient codec & dispatch', () => {
         client.dispose();
     });
 
+    // 401 = 本机存的登录已失效，要先退出才能重新登录；403 是没有权限，登录可能仍有效（#21）
+    it.each([
+        [401, true],
+        [403, false],
+        [undefined, false],
+    ])('marks the stored sign-in as rejected only for HTTP 401 (#21): %s', async (statusCode, credentialRejected) => {
+        const { proc, emitJson } = createFakeProc();
+        mockedSpawn.mockReturnValue(proc as any);
+        const { client } = makeClient();
+        await startClient(client, emitJson);
+        const error = { code: -32000, message: 'Authentication required', data: { category: 'auth', statusCode } };
+        const direct = client.rawRequest('session/prompt', { sessionId: 's1', prompt: [] });
+        emitJson({ jsonrpc: '2.0', id: 2, error });
+        await expect(direct).rejects.toMatchObject({ tier: 'auth-required', credentialRejected });
+        const refused = client.rawRequest('session/prompt', { sessionId: 's1', prompt: [] });
+        emitJson({ jsonrpc: '2.0', id: 3, result: {
+            stopReason: 'refusal', _meta: { 'codebuddy.ai/errorMessage': JSON.stringify(error) },
+        } });
+        await expect(refused).rejects.toMatchObject({ tier: 'auth-required', credentialRejected });
+        client.dispose();
+    });
+
+    it('does not mark the sign-in as rejected when the credential could not be read', async () => {
+        const { proc, emit, emitJson } = createFakeProc();
+        mockedSpawn.mockReturnValue(proc as any);
+        const { client } = makeClient();
+        await startClient(client, emitJson);
+        emit('stderr', 'data', Buffer.from('[AtRestEncryption] unavailable category=missing-key\n'));
+        const req = client.rawRequest('session/prompt', { sessionId: 's1', prompt: [] });
+        emitJson({ jsonrpc: '2.0', id: 2, error: {
+            code: -32000, message: 'Authentication required', data: { category: 'auth', statusCode: 401 },
+        } });
+        await expect(req).rejects.toMatchObject({ tier: 'credential-unavailable', credentialRejected: false });
+        client.dispose();
+    });
+
     it.each(['{invalid', 'null', JSON.stringify({ code: -32003, message: 'Quota exceeded', data: { category: 'quota' } })])(
         'does not mistake non-auth or malformed refusal metadata for authentication: %s', async (detail) => {
             const { proc, emitJson } = createFakeProc();

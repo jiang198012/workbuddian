@@ -54,6 +54,8 @@ export class AcpProvider {
     private modelRefreshPromise: Promise<void> | null = null;
     private modelDiscoveryComplete = false;
     private connectionState: ConnectionState = { status: 'unknown' };
+    /** 服务器拒绝了本机存的登录（401）。CLI 仍会当成已登录，所以重新登录前要先退出（#21） */
+    credentialRejected = false;
     private readonly connectionCbs = new Set<() => void>();
     private callbacks = new Map<string, SessionCallbacks>();
     /**
@@ -418,6 +420,7 @@ export class AcpProvider {
             clearTimeout(timer);
             if (cancelledByCaller) return;
             if (stopReason === 'end_turn') {
+                this.credentialRejected = false;
                 if (chunkCount === 0) this.restartAfterDeadTurn(sessionId);
                 push({
                     chunk: {
@@ -438,6 +441,7 @@ export class AcpProvider {
             }
         }, (e: Error) => {
             clearTimeout(timer);
+            if (e instanceof AcpStartError && e.credentialRejected) this.credentialRejected = true;
             // session busy 走本地化文案（async 函数的"同步"throw 实际都落到这个拒绝分支）
             push({ error: e.message === 'session busy' ? t('provider.busy') : this.startErrorMessage(e) });
         });

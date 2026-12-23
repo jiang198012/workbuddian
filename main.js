@@ -2623,9 +2623,11 @@ async function startWorkbuddySidecar(scriptPath, cwd, command, args, signal) {
 
 // src/providers/acp/client.ts
 var AcpStartError = class extends Error {
-  constructor(tier, message) {
+  /** credentialRejected：服务器返回 401，本机存的登录已失效（CLI 不会自己清掉，#21） */
+  constructor(tier, message, credentialRejected = false) {
     super(message);
     this.tier = tier;
+    this.credentialRejected = credentialRejected;
     this.name = "AcpStartError";
   }
 };
@@ -3054,7 +3056,7 @@ var AcpClient = class {
     this.pending.clear();
   }
   handleLine(line) {
-    var _a, _b, _c;
+    var _a, _b, _c, _d, _e;
     let msg;
     try {
       msg = JSON.parse(line);
@@ -3081,26 +3083,25 @@ var AcpClient = class {
       if (msg.error) {
         const details = (_a = msg.error.data) == null ? void 0 : _a.details;
         const message = (typeof details === "string" && details.trim() ? details : msg.error.message) || "acp rpc error";
-        p.reject(this.profile.id === "codebuddy" && isAuthError(message) ? new AcpStartError(this.credentialUnavailable ? "credential-unavailable" : "auth-required", message) : new Error(message));
+        p.reject(this.profile.id === "codebuddy" && isAuthError(message) ? this.authError(message, (_b = msg.error.data) == null ? void 0 : _b.statusCode) : new Error(message));
         return;
       }
       const result = msg.result;
       const stopReason = result == null ? void 0 : result.stopReason;
       if (this.profile.id === "codebuddy" && stopReason === "refusal") {
-        const detail = (_b = result == null ? void 0 : result._meta) == null ? void 0 : _b["codebuddy.ai/errorMessage"];
+        const detail = (_c = result == null ? void 0 : result._meta) == null ? void 0 : _c["codebuddy.ai/errorMessage"];
         let authRequired = false;
+        let statusCode;
         if (typeof detail === "string") {
           try {
             const error = JSON.parse(detail);
-            authRequired = ((_c = error == null ? void 0 : error.data) == null ? void 0 : _c.category) === "auth" || typeof (error == null ? void 0 : error.message) === "string" && isAuthError(error.message);
+            authRequired = ((_d = error == null ? void 0 : error.data) == null ? void 0 : _d.category) === "auth" || typeof (error == null ? void 0 : error.message) === "string" && isAuthError(error.message);
+            statusCode = (_e = error == null ? void 0 : error.data) == null ? void 0 : _e.statusCode;
           } catch (e) {
           }
         }
         if (this.credentialUnavailable || authRequired) {
-          p.reject(new AcpStartError(
-            this.credentialUnavailable ? "credential-unavailable" : "auth-required",
-            "CodeBuddy authentication required"
-          ));
+          p.reject(this.authError("CodeBuddy authentication required", statusCode));
           return;
         }
       }
@@ -3111,6 +3112,10 @@ var AcpClient = class {
       this.reportModels(msg.result);
       p.resolve(msg.result);
     }
+  }
+  /** 只有 401 能说明登录已失效：403 是没有权限；凭据读不出来时，登录本身也可能还有效 */
+  authError(message, statusCode) {
+    return this.credentialUnavailable ? new AcpStartError("credential-unavailable", message) : new AcpStartError("auth-required", message, statusCode === 401);
   }
   handleNotification(method, params) {
     if (method === "session/update") {
@@ -4185,6 +4190,8 @@ var AcpProvider = class {
     this.modelRefreshPromise = null;
     this.modelDiscoveryComplete = false;
     this.connectionState = { status: "unknown" };
+    /** 服务器拒绝了本机存的登录（401）。CLI 仍会当成已登录，所以重新登录前要先退出（#21） */
+    this.credentialRejected = false;
     this.connectionCbs = /* @__PURE__ */ new Set();
     this.callbacks = /* @__PURE__ */ new Map();
     /**
@@ -4555,6 +4562,7 @@ var AcpProvider = class {
       if (cancelledByCaller)
         return;
       if (stopReason === "end_turn") {
+        this.credentialRejected = false;
         if (chunkCount === 0)
           this.restartAfterDeadTurn(sessionId);
         push2({
@@ -4574,6 +4582,8 @@ var AcpProvider = class {
       }
     }, (e) => {
       clearTimeout(timer);
+      if (e instanceof AcpStartError && e.credentialRejected)
+        this.credentialRejected = true;
       push2({ error: e.message === "session busy" ? t("provider.busy") : this.startErrorMessage(e) });
     });
     try {
@@ -4740,8 +4750,10 @@ var CodebuddyProvider = class extends AcpProvider {
   setCodebuddyPath(p) {
     const before = this.client.getScriptPath();
     this.client.setCliPath(p);
-    if (this.client.getScriptPath() !== before)
-      this.setConnection({ status: "unknown" });
+    if (this.client.getScriptPath() === before)
+      return;
+    this.setConnection({ status: "unknown" });
+    this.credentialRejected = false;
   }
   setNodePath(nodePath) {
     this.client.setNodePath(nodePath);
@@ -10479,6 +10491,30 @@ async function exchangeLoginToken(endpoint, webUiUrl, timeoutMs = 5e3) {
     req.end(body);
   });
 }
+async function signOutCodebuddy(server, timeoutMs = 1e4) {
+  await new Promise((resolve2, reject) => {
+    const fail = (reason) => reject(new Error(
+      `\u65E0\u6CD5\u6E05\u9664\u5DF2\u5931\u6548\u7684\u767B\u5F55\uFF08${reason}\uFF09\u3002\u8BF7\u5728\u7EC8\u7AEF\u8FD0\u884C codebuddy\uFF0C\u8F93\u5165 /login \u91CD\u65B0\u767B\u5F55`
+    ));
+    const req = (0, import_http3.request)(new URL("/api/v1/auth/account/logout", server.endpoint), {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${server.authToken}`,
+        "x-codebuddy-request": "1",
+        "x-codebuddy-web-ui": "1"
+      }
+    }, (res) => {
+      res.resume();
+      if (res.statusCode === 200)
+        resolve2();
+      else
+        fail(`HTTP ${res.statusCode}`);
+    });
+    req.on("error", (e) => fail(e.message));
+    req.setTimeout(timeoutMs, () => req.destroy(new Error("\u8D85\u65F6")));
+    req.end();
+  });
+}
 async function probeCodebuddyLogin(endpoint, cwd, authToken = "", timeoutMs = 15e3) {
   let connection;
   const pending = /* @__PURE__ */ new Map();
@@ -10655,6 +10691,13 @@ var CodebuddyLoginModal = class extends import_obsidian13.Modal {
         this.server = null;
         return;
       }
+      const api = this.plugin.api;
+      if (api instanceof CodebuddyProvider && api.credentialRejected) {
+        await signOutCodebuddy(this.server);
+        api.credentialRejected = false;
+        if (this.closed)
+          return;
+      }
       this.openButton = actions.createEl("button", { text: t("login.open"), cls: "mod-cta", prepend: true });
       this.openButton.onclick = () => {
         if (this.server)
@@ -10671,7 +10714,6 @@ var CodebuddyLoginModal = class extends import_obsidian13.Modal {
         return;
       this.setStatus(t("login.success"));
       new import_obsidian13.Notice(t("login.success"), 8e3);
-      const api = this.plugin.api;
       if (api instanceof CodebuddyProvider) {
         api.restartProcess();
         void api.refreshAvailableModels(vaultPath).then(() => this.plugin.refreshOpenViews()).catch(() => {

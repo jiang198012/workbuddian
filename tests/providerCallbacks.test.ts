@@ -364,6 +364,48 @@ describe('provider turnFailed stopReason', () => {
         await expect(consume(api.sendMessage('s1', 'x', '/v'))).rejects.toThrow(t(messageKey));
     });
 
+    describe('credentialRejected (#21)', () => {
+        /** 每次 prompt 依次抛出错误；null = 正常结束 */
+        function start(...results: Array<Error | null>) {
+            const kit = makeFakeClient(MockAcpClient);
+            const request = kit.fake.request.getMockImplementation()!;
+            kit.fake.request.mockImplementation(async (method, params) => {
+                const error = method === 'session/prompt' ? results.shift() : null;
+                if (error) throw error;
+                if (method === 'session/load') return {};
+                return request(method, params);
+            });
+            return { kit, api: new CodebuddyProvider() };
+        }
+        const rejected = () => new AcpStartError('auth-required', '401 Authentication required', true);
+        const send = (api: CodebuddyProvider) => consume(api.sendMessage('s1', 'x', '/v'));
+
+        it('remembers that the server rejected the stored sign-in until a turn succeeds', async () => {
+            const { api } = start(rejected(), null);
+            expect(api.credentialRejected).toBe(false);
+            await expect(send(api)).rejects.toThrow(t('provider.notLoggedIn'));
+            expect(api.credentialRejected).toBe(true);
+            await send(api);
+            expect(api.credentialRejected).toBe(false);
+        });
+
+        it('ignores auth errors that do not prove the sign-in is invalid', async () => {
+            const { api } = start(new AcpStartError('auth-required', '403 Forbidden'));
+            await expect(send(api)).rejects.toThrow(t('provider.notLoggedIn'));
+            expect(api.credentialRejected).toBe(false);
+        });
+
+        it('forgets the rejection when another CLI is selected', async () => {
+            const { kit, api } = start(rejected());
+            await expect(send(api)).rejects.toThrow();
+            api.setCodebuddyPath('/fake/codebuddy');
+            expect(api.credentialRejected).toBe(true); // 路径没变
+            kit.fake.getScriptPath.mockReturnValueOnce('/fake/codebuddy').mockReturnValueOnce('/other/codebuddy');
+            api.setCodebuddyPath('/other/codebuddy');
+            expect(api.credentialRejected).toBe(false);
+        });
+    });
+
     it('throws localized error for non-standard stopReason (refusal 等)', async () => {
         const kit = makeFakeClient(MockAcpClient);
         kit.fake.request.mockImplementation(async (method: string, params: Record<string, unknown>) => {

@@ -3,7 +3,7 @@ import type WorkbuddianPlugin from '../../main';
 import { CodebuddyProvider } from '../../providers/codebuddy';
 import { resolveCodebuddyPath } from '../../utils/cliPath';
 import {
-    codebuddyLoginSupport, startCodebuddyLoginServer, waitForCodebuddyLogin, type CodebuddyLoginServer,
+    codebuddyLoginSupport, signOutCodebuddy, startCodebuddyLoginServer, waitForCodebuddyLogin, type CodebuddyLoginServer,
 } from '../../shared/codebuddyLogin';
 import { getErrorMessage } from '../../types';
 import { t } from '../../i18n';
@@ -84,6 +84,14 @@ export class CodebuddyLoginModal extends Modal {
             });
             if (this.closed) { await this.server.dispose(); this.server = null; return; }
 
+            // 旧登录已被服务器拒绝：先退出，否则会被当成“登录成功”，网页也没有登录入口（#21）
+            const api = this.plugin.api;
+            if (api instanceof CodebuddyProvider && api.credentialRejected) {
+                await signOutCodebuddy(this.server);
+                api.credentialRejected = false;
+                if (this.closed) return;
+            }
+
             // 登录服务就绪后才出现“重新打开登录页”，此前没有可打开的页面
             this.openButton = actions.createEl('button', { text: t('login.open'), cls: 'mod-cta', prepend: true });
             this.openButton.onclick = () => { if (this.server) openExternal(this.server.url); };
@@ -99,7 +107,6 @@ export class CodebuddyLoginModal extends Modal {
 
             this.setStatus(t('login.success'));
             new Notice(t('login.success'), 8_000);
-            const api = this.plugin.api;
             if (api instanceof CodebuddyProvider) {
                 api.restartProcess(); // 旧进程可能仍缓存“未登录”
                 void api.refreshAvailableModels(vaultPath)

@@ -2,7 +2,8 @@ import { createServer, type Server } from 'http';
 import type { AddressInfo } from 'net';
 import { spawn } from 'child_process';
 import {
-    codebuddyLoginSupport, exchangeLoginToken, parseLoginServerOutput, startCodebuddyLoginServer, waitForCodebuddyLogin,
+    codebuddyLoginSupport, exchangeLoginToken, parseLoginServerOutput, signOutCodebuddy, startCodebuddyLoginServer,
+    waitForCodebuddyLogin,
 } from '../src/shared/codebuddyLogin';
 
 jest.mock('child_process', () => ({ ...jest.requireActual('child_process'), spawn: jest.fn() }));
@@ -114,6 +115,47 @@ describe('exchangeLoginToken', () => {
         response = { success: false };
         await expect(exchangeLoginToken(endpoint, `${endpoint}/?password=bad`))
             .rejects.toThrow(/鉴权失败/);
+    });
+});
+
+describe('signOutCodebuddy (#21)', () => {
+    let server: Server;
+    let endpoint = '';
+    let received: { method?: string; path?: string; auth?: string; client?: unknown } = {};
+    let status = 200;
+
+    beforeEach(async () => {
+        status = 200;
+        server = createServer((req, res) => {
+            received = {
+                method: req.method, path: req.url, auth: req.headers.authorization, client: req.headers['x-codebuddy-request'],
+            };
+            res.writeHead(status, { 'content-type': 'application/json' });
+            res.end('{"data":{"success":true}}');
+        });
+        await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+        endpoint = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    });
+
+    afterEach(async () => {
+        await new Promise<void>((resolve) => server.close(() => resolve()));
+    });
+
+    it('用网关 token 调用 CLI 的账号退出接口', async () => {
+        await signOutCodebuddy({ endpoint, authToken: 'tok' });
+        expect(received).toEqual({
+            method: 'POST', path: '/api/v1/auth/account/logout', auth: 'Bearer tok', client: '1',
+        });
+    });
+
+    it('退出失败时报错，并给出终端里的办法', async () => {
+        status = 404; // 旧版 CLI 没有这个接口
+        await expect(signOutCodebuddy({ endpoint, authToken: 'tok' })).rejects.toThrow(/HTTP 404.*\/login/);
+    });
+
+    it('登录服务没有响应时报错，不会一直等', async () => {
+        server.removeAllListeners('request');
+        await expect(signOutCodebuddy({ endpoint, authToken: 'tok' }, 50)).rejects.toThrow(/\/login/);
     });
 });
 
