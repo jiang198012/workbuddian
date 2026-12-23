@@ -78,7 +78,7 @@ license: MIT
 | 后端 | 适合 | 账号与额度 | 需要 |
 | --- | --- | --- | --- |
 | 官方 CodeBuddy CLI（推荐） | 想用 CodeBuddy 的完整能力 | 你自己的 CodeBuddy 账号 | Node.js |
-| WorkBuddy 桌面端 | 已经在用 WorkBuddy，不想另装 CLI | 沿用桌面端登录的账号与额度 | 桌面端保持登录并运行 |
+| WorkBuddy 桌面端（部分新版不可用，[见说明](#workbuddy-桌面端)） | 已经在用 WorkBuddy，不想另装 CLI | 沿用桌面端登录的账号与额度 | 桌面端保持登录并运行 |
 | Hermes Agent | 已在本机部署 Hermes Agent | Hermes 里配置的模型服务 | 本机 hermes CLI，或可访问的 Hermes gateway |
 
 在 **设置 → Workbuddian → 后端连接 → 后端** 里选择 CodeBuddy 或 Hermes。前两种都属于 CodeBuddy 后端，区别只在用哪个 CLI。切换后端后需要重载插件才生效：按 Cmd/Ctrl + R 重新加载 Obsidian，或在第三方插件里关闭再启用 Workbuddian。
@@ -90,6 +90,8 @@ license: MIT
 3. 在设置里点「CodeBuddy 登录」下的「登录 CodeBuddy」按钮，或在命令面板运行「登录 CodeBuddy」。浏览器会打开登录页（Chinese Site / iOA / 企业域名 / International Site），登录成功后插件自动重连并刷新模型列表，不需要在终端里登录。
 
 ### WorkBuddy 桌面端
+
+> ⚠️ **国际版 WorkBuddy AI 5.12.4（Windows）和 5.12.5（macOS）目前不能聊天**：它不再允许插件使用它的账号发送聊天请求。插件能连上、能显示模型，但发消息时会提示改用其他后端。请改用[官方 CodeBuddy CLI](#官方-codebuddy-cli) 或 [Hermes Agent](#hermes-agent)。国内版 WorkBuddy 的新版本还没有测过。
 
 1. 安装并登录 WorkBuddy 桌面端，保持它在运行。
 2. 「CodeBuddy 路径」留空。没有装官方 CLI 时，插件自动使用 WorkBuddy 内置的 CLI，例如：
@@ -287,8 +289,8 @@ agent 需要你做选择时，会在回复里弹出提问卡。一次可以有�
    - macOS：`~/.local/bin`、`~/.npm-global/bin`、`~/.volta/bin`、`~/bin`、`/usr/local/bin`、`/opt/homebrew/bin`、nvm / npm 前缀目录；
    - 以上都没有时查 `PATH`；
 3. WorkBuddy 内置 CLI：
-   - Windows：`%LocalAppData%\Programs\WorkBuddy`、`%ProgramFiles%\WorkBuddy`、`%ProgramFiles(x86)%\WorkBuddy`，以及 C / D / E 盘 `Program Files` 和 `Program Files (x86)` 下的 WorkBuddy；
-   - macOS：`/Applications/WorkBuddy.app`、`~/Applications/WorkBuddy.app`；
+   - Windows：`%LocalAppData%\Programs\WorkBuddy`、`%ProgramFiles%\WorkBuddy`、`%ProgramFiles(x86)%\WorkBuddy`，以及 C / D / E 盘 `Program Files` 和 `Program Files (x86)` 下的 WorkBuddy；国际版的目录是 `WorkBuddyAI`，新版会再进入其中的 `versions\<版本>`；
+   - macOS：`/Applications` 和 `~/Applications` 下的 `WorkBuddy.app`、`WorkBuddy AI.app`；
    - 都没有时查 `PATH`。
 
 手动填写的路径和 `CODEBUDDY_PATH` 原样使用，失效时不会自动换成别的 CLI。
