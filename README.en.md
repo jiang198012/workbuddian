@@ -78,7 +78,7 @@ You can also view it on the web: [community.obsidian.md/plugins/workbuddian](htt
 | Backend | Good for | Account and quota | Requires |
 | --- | --- | --- | --- |
 | Official CodeBuddy CLI (recommended) | The full CodeBuddy feature set | Your own CodeBuddy account | Node.js |
-| WorkBuddy desktop app | You already use WorkBuddy and don't want another CLI | The account and quota signed in to the desktop app | The desktop app signed in and running |
+| WorkBuddy desktop app (Chinese edition; the international edition doesn't work at the moment, [see below](#workbuddy-desktop-app)) | You already use WorkBuddy and don't want another CLI | The account and quota signed in to the desktop app | The desktop app signed in and running |
 | Hermes Agent | You run Hermes Agent on this computer | The model provider configured in Hermes | A local hermes CLI, or a reachable Hermes gateway |
 
 Pick CodeBuddy or Hermes under **Settings → Workbuddian → Backend Connection → Backend**. The first two options are both the CodeBuddy backend; they only differ in which CLI is used. After switching the backend, reload the plugin for it to take effect: press Cmd/Ctrl + R to reload Obsidian, or disable and re-enable Workbuddian under Community plugins.
@@ -90,6 +90,8 @@ Pick CodeBuddy or Hermes under **Settings → Workbuddian → Backend Connection
 3. Under "CodeBuddy sign-in" in settings, select "Sign in to CodeBuddy", or run "Sign in to CodeBuddy" from the command palette. Your browser opens the sign-in page (Chinese Site / iOA / Enterprise Domain / International Site). After you sign in, the plugin reconnects and refreshes the model list. No terminal sign-in is needed.
 
 ### WorkBuddy desktop app
+
+> ⚠️ **You can't chat through WorkBuddy AI (the international edition) 5.12.4 on Windows or 5.12.5 on macOS.** It no longer lets plugins send chat requests with its account. The plugin still connects and lists the models, but sending a message shows a notice to use another backend. Use the official CodeBuddy CLI or Hermes Agent instead. The Chinese edition of WorkBuddy is not affected: chat works on 5.13.2 for macOS.
 
 1. Install the WorkBuddy desktop app, sign in, and keep it running.
 2. Leave "CodeBuddy path" empty. Without the official CLI, the plugin uses the CLI bundled with WorkBuddy, for example:
@@ -287,8 +289,8 @@ The model and permission mode are not on the settings page; they are in the chat
    - macOS: `~/.local/bin`, `~/.npm-global/bin`, `~/.volta/bin`, `~/bin`, `/usr/local/bin`, `/opt/homebrew/bin`, and the nvm / npm prefix folders;
    - then `PATH`;
 3. The CLI bundled with WorkBuddy:
-   - Windows: `%LocalAppData%\Programs\WorkBuddy`, `%ProgramFiles%\WorkBuddy`, `%ProgramFiles(x86)%\WorkBuddy`, and WorkBuddy under `Program Files` and `Program Files (x86)` on drives C / D / E;
-   - macOS: `/Applications/WorkBuddy.app`, `~/Applications/WorkBuddy.app`;
+   - Windows: `%LocalAppData%\Programs\WorkBuddy`, `%ProgramFiles%\WorkBuddy`, `%ProgramFiles(x86)%\WorkBuddy`, and WorkBuddy under `Program Files` and `Program Files (x86)` on drives C / D / E. The international edition uses a `WorkBuddyAI` folder, and newer versions add `versions\<version>` inside it;
+   - macOS: `WorkBuddy.app` and `WorkBuddy AI.app` in `/Applications` and `~/Applications`;
    - then `PATH`.
 
 A path you enter yourself, or `CODEBUDDY_PATH`, is used as is and is never silently replaced by another CLI.

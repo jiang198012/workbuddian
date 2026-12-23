@@ -211,6 +211,21 @@ describe('WorkBuddy first use without a connection extension', () => {
         ]);
     });
 
+    // WorkBuddy AI 5.12.5 实测：服务器对插件的聊天请求一律回 400、错误码 11128，要换成看得懂的提示
+    it.each([
+        [11128, 422],
+        [11101, 400],
+    ])('explains a chat request that WorkBuddy does not allow, and passes other errors through: %s', async (code, upstreamStatus) => {
+        broker = await accountFixture(() => ({ status: 400, headers: { 'content-type': 'application/json' },
+            body_b64: Buffer.from(JSON.stringify({ code, msg: 'request illegal' })).toString('base64') }));
+        process.env.WORKBUDDY_CONFIG_DIR = broker.configDir;
+        const { scriptPath, cwd } = cliFixture();
+        worker = await startWorkbuddySidecar(scriptPath, cwd, process.execPath, [scriptPath, '--serve']);
+        const rpc = await rpcConnection();
+        expect(await rpc('session/prompt', { sessionId: 'fixture-owned', prompt: [] }))
+            .toEqual({ stopReason: 'refusal', upstreamStatus });
+    });
+
     it('waits for the logged-in account pipe to become visible before sending the first prompt', async () => {
         broker = await accountFixture(() => ({ status: 200,
             headers: { 'content-type': 'application/json' }, body_b64: Buffer.from('{"text":"ACCOUNT_RESTORED"}').toString('base64') }));

@@ -841,6 +841,17 @@ function findNodeExecutable() {
   return "node";
 }
 var WB_CLI_REL = ["Resources", "app.asar.unpacked", "cli", "bin"];
+function workbuddyWindowsCandidates(parent) {
+  return ["WorkBuddy", "WorkBuddyAI"].flatMap((name) => {
+    const root = path2.join(parent, name);
+    let versions = [];
+    try {
+      versions = fs2.readdirSync(path2.join(root, "versions")).sort((a, b) => b.localeCompare(a, void 0, { numeric: true }));
+    } catch (e) {
+    }
+    return [...versions.map((version) => path2.join(root, "versions", version)), root].flatMap((dir) => ["codebuddy.exe", "codebuddy.cmd", "codebuddy"].map((file) => path2.join(dir, ...WB_CLI_REL, file)));
+  });
+}
 function codebuddyCandidates() {
   if (!isWin()) {
     return [
@@ -852,8 +863,7 @@ function codebuddyCandidates() {
       "/usr/local/bin/codebuddy",
       "/opt/homebrew/bin/codebuddy",
       // WorkBuddy 桌面版内置 CLI 作为兼容回退
-      "/Applications/WorkBuddy.app/Contents/Resources/app.asar.unpacked/cli/bin/codebuddy",
-      path2.join(home(), "Applications", "WorkBuddy.app", "Contents", ...WB_CLI_REL, "codebuddy")
+      ...["WorkBuddy.app", "WorkBuddy AI.app"].flatMap((app) => ["/Applications", path2.join(home(), "Applications")].map((dir) => path2.join(dir, app, "Contents", ...WB_CLI_REL, "codebuddy")))
     ];
   }
   const lad = env("LOCALAPPDATA");
@@ -861,7 +871,6 @@ function codebuddyCandidates() {
   const pf = env("ProgramFiles") || "C:\\Program Files";
   const pf86 = env("ProgramFiles(x86)") || "C:\\Program Files (x86)";
   const list = [];
-  const wbExe = (root, names) => names.map((n) => path2.join(root, ...WB_CLI_REL, n));
   if (appData)
     list.push(path2.join(appData, "npm", "codebuddy.cmd"), path2.join(appData, "npm", "codebuddy"));
   list.push(
@@ -870,14 +879,11 @@ function codebuddyCandidates() {
     path2.join(pf86, "nodejs", "node_modules", ".bin", "codebuddy.cmd")
   );
   if (lad)
-    list.push(...wbExe(path2.join(lad, "Programs", "WorkBuddy"), ["codebuddy.exe", "codebuddy.cmd", "codebuddy"]));
-  list.push(
-    ...wbExe(path2.join(pf, "WorkBuddy"), ["codebuddy.exe", "codebuddy.cmd", "codebuddy"]),
-    ...wbExe(path2.join(pf86, "WorkBuddy"), ["codebuddy.exe", "codebuddy.cmd", "codebuddy"])
-  );
+    list.push(...workbuddyWindowsCandidates(path2.join(lad, "Programs")));
+  list.push(...workbuddyWindowsCandidates(pf), ...workbuddyWindowsCandidates(pf86));
   for (const drive of ["C:", "D:", "E:"]) {
     for (const dir of ["Program Files", "Program Files (x86)"]) {
-      list.push(...wbExe(path2.join(`${drive}\\${dir}`, "WorkBuddy"), ["codebuddy.exe", "codebuddy.cmd", "codebuddy"]));
+      list.push(...workbuddyWindowsCandidates(`${drive}\\${dir}`));
     }
   }
   return list;
@@ -1909,12 +1915,19 @@ function installedRuntime(scriptPath) {
     } catch (e) {
     }
   } else if (process.platform === "win32") {
-    for (const exe of ["WorkBuddy.exe", "WorkBuddyAI.exe"]) {
-      const command = path5.resolve(cli, "../../..", exe);
-      try {
-        if (fs5.statSync(command).isFile())
-          return { command, app: command, script };
-      } catch (e) {
+    const dir = path5.resolve(cli, "../../..");
+    for (const name of ["WorkBuddy", "WorkBuddyAI"]) {
+      const exe = path5.join(dir, `${name}.exe`);
+      for (const [command, app] of [
+        [exe, exe],
+        // 5.12 起主程序在 versions\\<版本>\\ 里，外层的 exe 只负责打开应用（5.12.4 实测）
+        [path5.join(dir, `${name}-app.exe`), path5.resolve(dir, "../..", `${name}.exe`)]
+      ]) {
+        try {
+          if (fs5.statSync(command).isFile() && fs5.statSync(app).isFile())
+            return { command, app, script };
+        } catch (e) {
+        }
       }
     }
   }
@@ -2001,6 +2014,11 @@ async function startWorkbuddyNative(configDir, scriptPath, cwd, command, args, s
   const nonce = (0, import_crypto3.randomBytes)(32).toString("hex");
   const nonceBytes = Buffer.from(`Bearer ${nonce}`);
   const gatewayPassword = (0, import_crypto3.randomBytes)(32).toString("hex");
+  const refuse = (res, code, message) => {
+    if (!res.headersSent)
+      res.writeHead(422, { "content-type": "application/json" });
+    res.end(JSON.stringify({ error: { type: "workbuddy_local_transport", code, message } }));
+  };
   const server = (0, import_http2.createServer)(async (req, res) => {
     var _a, _b, _c;
     const controller = new AbortController();
@@ -2059,6 +2077,10 @@ async function startWorkbuddyNative(configDir, scriptPath, cwd, command, args, s
       const body = Buffer.from(result.body_b64, "base64");
       if (body.length > 655360 || result.status >= 300 && result.status < 400)
         throw new Error("Invalid broker response");
+      if (result.status === 400 && url.pathname === "/v2/chat/completions" && /"code"\s*:\s*"?11128\b/.test(body.toString("utf8"))) {
+        refuse(res, "WORKBUDDY_CHAT_NOT_ALLOWED", "\u8FD9\u4E2A\u7248\u672C\u7684 WorkBuddy \u4E0D\u5141\u8BB8\u63D2\u4EF6\u4F7F\u7528\u5B83\u7684\u8D26\u53F7\u804A\u5929\uFF0C\u91CD\u8BD5\u6216\u6362\u6A21\u578B\u90FD\u6CA1\u6709\u7528\u3002\u8BF7\u5B89\u88C5\u5B98\u65B9 CodeBuddy CLI\uFF08npm i -g @tencent-ai/codebuddy-code\uFF09\uFF0C\u628A\u300CCodeBuddy \u8DEF\u5F84\u300D\u7559\u7A7A\uFF0C\u518D\u5728\u8BBE\u7F6E\u91CC\u70B9\u300C\u767B\u5F55 CodeBuddy\u300D\uFF1B\u4E5F\u53EF\u4EE5\u6539\u7528 Hermes");
+        return;
+      }
       const responseHeaders = {};
       for (const key of ["content-type", "etag", "last-modified", "retry-after", "x-request-id"]) {
         const value = (_c = result.headers) == null ? void 0 : _c[key];
@@ -2068,13 +2090,7 @@ async function startWorkbuddyNative(configDir, scriptPath, cwd, command, args, s
       res.writeHead(result.status, responseHeaders);
       res.end(body);
     } catch (e) {
-      if (!res.headersSent)
-        res.writeHead(422, { "content-type": "application/json" });
-      res.end(JSON.stringify({ error: {
-        type: "workbuddy_local_transport",
-        code: "WORKBUDDY_LOCAL_REQUEST_FAILED",
-        message: "WorkBuddy \u672C\u5730\u8D26\u53F7\u4EE3\u7406\u8BF7\u6C42\u5931\u8D25\u6216\u8D85\u8FC7\u5BBF\u4E3B\u9650\u5236\uFF0C\u8BF7\u68C0\u67E5\u5BBF\u4E3B\u540E\u624B\u52A8\u91CD\u8BD5"
-      } }));
+      refuse(res, "WORKBUDDY_LOCAL_REQUEST_FAILED", "WorkBuddy \u672C\u5730\u8D26\u53F7\u4EE3\u7406\u8BF7\u6C42\u5931\u8D25\u6216\u8D85\u8FC7\u5BBF\u4E3B\u9650\u5236\uFF0C\u8BF7\u68C0\u67E5\u5BBF\u4E3B\u540E\u624B\u52A8\u91CD\u8BD5");
     } finally {
       active.delete(controller);
       res.removeListener("close", abort2);

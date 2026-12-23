@@ -1,6 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { createServer } from 'http';
+import { createServer, type ServerResponse } from 'http';
 import type { Socket } from 'net';
 import { spawn } from 'child_process';
 import { createHash, randomBytes, timingSafeEqual } from 'crypto';
@@ -36,9 +36,18 @@ export function installedRuntime(scriptPath: string): { command: string; app: st
         const command = path.join(contents, 'MacOS', 'Electron');
         try { if (fs.statSync(command).isFile()) return { command, app: path.dirname(contents), script }; } catch { /* 显式非桌面路径不启动其他程序。 */ }
     } else if (process.platform === 'win32') {
-        for (const exe of ['WorkBuddy.exe', 'WorkBuddyAI.exe']) {
-            const command = path.resolve(cli, '../../..', exe);
-            try { if (fs.statSync(command).isFile()) return { command, app: command, script }; } catch { /* 显式非桌面路径不启动其他程序。 */ }
+        const dir = path.resolve(cli, '../../..');
+        for (const name of ['WorkBuddy', 'WorkBuddyAI']) {
+            const exe = path.join(dir, `${name}.exe`);
+            for (const [command, app] of [
+                [exe, exe],
+                // 5.12 起主程序在 versions\\<版本>\\ 里，外层的 exe 只负责打开应用（5.12.4 实测）
+                [path.join(dir, `${name}-app.exe`), path.resolve(dir, '../..', `${name}.exe`)],
+            ]) {
+                try {
+                    if (fs.statSync(command).isFile() && fs.statSync(app).isFile()) return { command, app, script };
+                } catch { /* 显式非桌面路径不启动其他程序。 */ }
+            }
         }
     }
     return null;
@@ -119,6 +128,11 @@ export async function startWorkbuddyNative(configDir: string, scriptPath: string
     const nonceBytes = Buffer.from(`Bearer ${nonce}`);
     // 内置 CLI 网关密码：CLI 对 /api/v1/acp* 校验 Bearer，必须交还调用方（#19）。
     const gatewayPassword = randomBytes(32).toString('hex');
+    // 用非重试状态返回，避免 CLI 自动重试；message 会显示在错误卡上
+    const refuse = (res: ServerResponse, code: string, message: string) => {
+        if (!res.headersSent) res.writeHead(422, { 'content-type': 'application/json' });
+        res.end(JSON.stringify({ error: { type: 'workbuddy_local_transport', code, message } }));
+    };
     const server = createServer(async (req, res) => {
         const controller = new AbortController();
         active.add(controller);
@@ -152,6 +166,12 @@ export async function startWorkbuddyNative(configDir: string, scriptPath: string
                 || typeof result.body_b64 !== 'string' || !/^[A-Za-z0-9+/]*={0,2}$/.test(result.body_b64)) throw new Error('Invalid broker response');
             const body = Buffer.from(result.body_b64, 'base64');
             if (body.length > 655_360 || (result.status >= 300 && result.status < 400)) throw new Error('Invalid broker response');
+            // 11128：宿主代理不带客户端标识，服务器一律拒绝聊天（WorkBuddy AI 5.12.5 实测），重试或换模型都没用
+            if (result.status === 400 && url.pathname === '/v2/chat/completions' && /"code"\s*:\s*"?11128\b/.test(body.toString('utf8'))) {
+                refuse(res, 'WORKBUDDY_CHAT_NOT_ALLOWED', '这个版本的 WorkBuddy 不允许插件使用它的账号聊天，重试或换模型都没有用。'
+                    + '请安装官方 CodeBuddy CLI（npm i -g @tencent-ai/codebuddy-code），把「CodeBuddy 路径」留空，再在设置里点「登录 CodeBuddy」；也可以改用 Hermes');
+                return;
+            }
             const responseHeaders: Record<string, string> = {};
             for (const key of ['content-type', 'etag', 'last-modified', 'retry-after', 'x-request-id']) {
                 const value = result.headers?.[key];
@@ -159,10 +179,7 @@ export async function startWorkbuddyNative(configDir: string, scriptPath: string
             }
             res.writeHead(result.status, responseHeaders); res.end(body);
         } catch {
-            // 本地委托明确失败用非重试状态，避免这条错误路径触发 CLI 自动重试。
-            if (!res.headersSent) res.writeHead(422, { 'content-type': 'application/json' });
-            res.end(JSON.stringify({ error: { type: 'workbuddy_local_transport', code: 'WORKBUDDY_LOCAL_REQUEST_FAILED',
-                message: 'WorkBuddy 本地账号代理请求失败或超过宿主限制，请检查宿主后手动重试' } }));
+            refuse(res, 'WORKBUDDY_LOCAL_REQUEST_FAILED', 'WorkBuddy 本地账号代理请求失败或超过宿主限制，请检查宿主后手动重试');
         } finally {
             active.delete(controller); res.removeListener('close', abort);
         }

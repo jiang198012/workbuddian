@@ -121,6 +121,36 @@ describe('CodeBuddy CLI discovery', () => {
         expect(resolveCodebuddyPath('')).toBe('');
     });
 
+    it.each(['/Applications', '/fake/Applications'])('finds the international edition in %s on macOS', (folder) => {
+        Object.defineProperty(process, 'platform', { value: 'darwin' });
+        process.env = { HOME: '/fake', PATH: '' };
+        const script = path.join(folder, 'WorkBuddy AI.app', 'Contents', 'Resources', 'app.asar.unpacked', 'cli', 'bin', 'codebuddy');
+        existsSync.mockImplementation((p) => p === script);
+        (fs.realpathSync as unknown as jest.Mock).mockImplementation((p) => p);
+        (fs.readFileSync as unknown as jest.Mock).mockImplementation(productReader([[script, 'WorkBuddy AI']]));
+        expect(resolveCodebuddyPath('')).toBe(script);
+    });
+
+    // 国际版的目录叫 WorkBuddyAI；5.12 起 CLI 在 versions\\<版本>\\ 里（5.12.4 实测）
+    it.each([
+        ['WorkBuddy', 'WorkBuddy'],
+        ['WorkBuddyAI', 'WorkBuddy AI'],
+    ])('finds the newest version inside the %s folder on Windows', (folder, productName) => {
+        Object.defineProperty(process, 'platform', { value: 'win32' });
+        process.env = { HOME: '/fake', ProgramFiles: '/Program Files', PATH: '' };
+        const versions = path.join('/Program Files', folder, 'versions');
+        const cli = (v: string) => path.join(versions, v, 'Resources', 'app.asar.unpacked', 'cli', 'bin', 'codebuddy');
+        const installed = ['5.9.3', '5.12.4', '5.12.10'].map(cli);
+        (fs.readdirSync as unknown as jest.Mock).mockImplementation((p) => {
+            if (p === versions) return ['5.9.3', '5.12.10', '5.12.4'];
+            throw new Error('ENOENT');
+        });
+        existsSync.mockImplementation((p) => installed.includes(String(p)));
+        (fs.realpathSync as unknown as jest.Mock).mockImplementation((p) => p);
+        (fs.readFileSync as unknown as jest.Mock).mockImplementation(productReader(installed.map((script) => [script, productName])));
+        expect(resolveCodebuddyPath('')).toBe(cli('5.12.10'));
+    });
+
     describe('official CLI installed with npm on Windows', () => {
         /** 只有给出的文件存在；product.json 只在 npm 的包目录里 */
         function install(files: string[], script: string): void {
