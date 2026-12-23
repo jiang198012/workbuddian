@@ -1,4 +1,6 @@
-import { isCliFileMissing, isOfficialCodebuddyCli, resolveCodebuddyPath, resolveHermesPath, shellJson } from '../src/utils/cliPath';
+import {
+    agentsTooLong, cliPackageVersion, isCliFileMissing, isOfficialCodebuddyCli, resolveCodebuddyPath, resolveHermesPath, shellJson,
+} from '../src/utils/cliPath';
 import * as fs from 'fs';
 import * as path from 'path';
 
@@ -290,5 +292,53 @@ describe('shellJson', () => {
         const overhead = (shellJson(agent('')) ?? '').length;
         expect(shellJson(agent('x'.repeat(7500 - overhead)))).toHaveLength(7500);
         expect(shellJson(agent('x'.repeat(7501 - overhead)))).toBeNull();
+    });
+});
+
+describe('agentsTooLong', () => {
+    const originalPlatform = process.platform;
+    const long = JSON.stringify({ reviewer: { prompt: 'x'.repeat(8000) } });
+    beforeEach(() => Object.defineProperty(process, 'platform', { value: 'win32' }));
+    afterEach(() => Object.defineProperty(process, 'platform', { value: originalPlatform }));
+
+    it('只有经 cmd.exe 启动、又放不下时才算太长', () => {
+        expect(agentsTooLong(long, 'C:\\npm\\codebuddy.cmd')).toBe(true);
+        expect(agentsTooLong('{"a":{"prompt":"短"}}', 'C:\\npm\\codebuddy.cmd')).toBe(false);
+        expect(agentsTooLong(long, 'C:\\npm\\codebuddy')).toBe(false); // 用 node 启动，没有这个限制
+        Object.defineProperty(process, 'platform', { value: 'darwin' });
+        expect(agentsTooLong(long, '/npm/codebuddy.cmd')).toBe(false);
+    });
+
+    it('没有填写或 JSON 无效时不提示', () => {
+        expect(agentsTooLong('', 'C:\\npm\\codebuddy.cmd')).toBe(false);
+        expect(agentsTooLong('{invalid', 'C:\\npm\\codebuddy.cmd')).toBe(false);
+    });
+});
+
+describe('cliPackageVersion', () => {
+    const originalPlatform = process.platform;
+    beforeEach(() => {
+        jest.resetAllMocks();
+        (fs.realpathSync as unknown as jest.Mock).mockImplementation((p) => p);
+    });
+    afterEach(() => Object.defineProperty(process, 'platform', { value: originalPlatform }));
+    const packageAt = (script: string) => (fs.readFileSync as unknown as jest.Mock).mockImplementation((p) => {
+        if (p === path.join(path.dirname(script), '..', 'package.json')) return '{"version":"2.189.0"}';
+        throw new Error('ENOENT');
+    });
+
+    it('读取 CLI 包的版本，npm 的 .cmd 会找到旁边的包', () => {
+        packageAt('/opt/cli/bin/codebuddy');
+        expect(cliPackageVersion('/opt/cli/bin/codebuddy')).toBe('2.189.0');
+        Object.defineProperty(process, 'platform', { value: 'win32' });
+        existsSync.mockReturnValue(true);
+        packageAt(npmScript('/npm/codebuddy.cmd'));
+        expect(cliPackageVersion('/npm/codebuddy.cmd')).toBe('2.189.0');
+    });
+
+    it('读不到时返回空', () => {
+        packageAt('/opt/cli/bin/codebuddy');
+        expect(cliPackageVersion('/usr/local/bin/hermes')).toBe('');
+        expect(cliPackageVersion('')).toBe('');
     });
 });

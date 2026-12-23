@@ -4,7 +4,7 @@ import { migrateSettings, exportSettings, parseImportedSettings, MAX_PASTED_IMAG
 import { normalizeTextareaHeightBounds } from '../../shared/inputHeight';
 import { applyLang, t } from '../../i18n';
 import { onConfigChanged } from '../../shared/configEvents';
-import { isOfficialCodebuddyCli, resolveCodebuddyPath } from '../../utils/cliPath';
+import { agentsTooLong, isOfficialCodebuddyCli, resolveCodebuddyPath } from '../../utils/cliPath';
 import { sanitizeModelForBackend } from '../../shared/cliOptions';
 import { discoverHermes, gatewaySetting, localGatewayUrl } from '../../shared/hermesDiscover';
 import { LogModal } from './logModal';
@@ -341,7 +341,7 @@ export class WorkbuddianSettingTab extends PluginSettingTab {
 
         // codebuddy 专属:自定义 agents 经 --agents 传给 CLI(hermes 不消费)
         if (this.plugin.settings.backend === 'codebuddy') {
-            new Setting(containerEl)
+            const agents = new Setting(containerEl)
                 .setName(t('settings.customAgents'))
                 .setDesc(t('settings.customAgentsDesc'))
                 .addTextArea(text => text
@@ -360,8 +360,13 @@ export class WorkbuddianSettingTab extends PluginSettingTab {
                         }
                         this.plugin.settings.customAgentsJson = trimmed;
                         this.plugin.api.setCustomAgentsJson(trimmed);
+                        updateWarning();
                         await this.plugin.saveSettings();
                     }));
+            const warning = agents.descEl.createDiv({ cls: 'mod-warning', text: t('settings.agentsTooLong') });
+            const cli = resolveCodebuddyPath(this.plugin.settings.codebuddyPath);
+            const updateWarning = () => warning.toggle(agentsTooLong(this.plugin.settings.customAgentsJson, cli));
+            updateWarning();
         }
 
         // ===== 上下文注入 =====
@@ -570,7 +575,7 @@ export class WorkbuddianSettingTab extends PluginSettingTab {
             .setName(t('settings.viewLogs'))
             .setDesc(t('settings.logsDesc'))
             .addButton(btn => btn.setButtonText(t('settings.viewLogs')).onClick(() => {
-                new LogModal(this.app).open();
+                new LogModal(this.app, this.plugin).open();
             }));
 
         // ===== CodeBuddy 插件管理(沉底:清单类内容不再拦腰截断设置页) =====

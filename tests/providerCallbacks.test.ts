@@ -364,6 +364,20 @@ describe('provider turnFailed stopReason', () => {
         await expect(consume(api.sendMessage('s1', 'x', '/v'))).rejects.toThrow(t(messageKey));
     });
 
+    // 界面只显示翻译后的提示；日志里要有 CLI 的原始错误，才能排查问题（#21）
+    it.each([
+        ['a turn is rejected', 'session/prompt', () => { throw new AcpStartError('auth-required', '401 raw reason'); }],
+        ['a turn is refused', 'session/prompt', () => ({ stopReason: 'refusal', _meta: { 'codebuddy.ai/errorMessage': '401 raw reason' } })],
+        ['the session cannot start', 'session/new', () => { throw new AcpStartError('auth-required', '401 raw reason'); }],
+    ])('logs the original error when %s', async (_name, failing, respond) => {
+        clearLogs();
+        const kit = makeFakeClient(MockAcpClient);
+        const request = kit.fake.request.getMockImplementation()!;
+        kit.fake.request.mockImplementation(async (method, params) => (method === failing ? respond() : request(method, params)));
+        await expect(consume(new CodebuddyProvider().sendMessage('s1', 'x', '/v'))).rejects.toThrow();
+        expect(getLogs().filter((line) => line.includes('401 raw reason'))).toHaveLength(1);
+    });
+
     describe('credentialRejected (#21)', () => {
         /** 每次 prompt 依次抛出错误；null = 正常结束 */
         function start(...results: Array<Error | null>) {

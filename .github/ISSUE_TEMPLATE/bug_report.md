@@ -19,7 +19,7 @@ labels: bug
 - Workbuddian version:
 - WorkBuddy / CodeBuddy CLI version:
 
-**`[WB]` console logs**
+**Diagnostics** (Settings → Workbuddian → View logs → Copy diagnostics; older versions: Copy all)
 (Open DevTools → Console, filter `[WB]`, paste relevant lines.)
 
 ```
