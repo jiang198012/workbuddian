@@ -78,7 +78,7 @@ license: MIT
 | 后端 | 适合 | 账号与额度 | 需要 |
 | --- | --- | --- | --- |
 | 官方 CodeBuddy CLI（推荐） | 想用 CodeBuddy 的完整能力 | 你自己的 CodeBuddy 账号 | Node.js |
-| WorkBuddy 桌面端（部分新版不可用，[见说明](#workbuddy-桌面端)） | 已经在用 WorkBuddy，不想另装 CLI | 沿用桌面端登录的账号与额度 | 桌面端保持登录并运行 |
+| WorkBuddy 桌面端（国内版；国际版目前不可用，[见说明](#workbuddy-桌面端)） | 已经在用 WorkBuddy，不想另装 CLI | 沿用桌面端登录的账号与额度 | 桌面端保持登录并运行 |
 | Hermes Agent | 已在本机部署 Hermes Agent | Hermes 里配置的模型服务 | 本机 hermes CLI，或可访问的 Hermes gateway |
 
 在 **设置 → Workbuddian → 后端连接 → 后端** 里选择 CodeBuddy 或 Hermes。前两种都属于 CodeBuddy 后端，区别只在用哪个 CLI。切换后端后需要重载插件才生效：按 Cmd/Ctrl + R 重新加载 Obsidian，或在第三方插件里关闭再启用 Workbuddian。
@@ -91,7 +91,7 @@ license: MIT
 
 ### WorkBuddy 桌面端
 
-> ⚠️ **国际版 WorkBuddy AI 5.12.4（Windows）和 5.12.5（macOS）目前不能聊天**：它不再允许插件使用它的账号发送聊天请求。插件能连上、能显示模型，但发消息时会提示改用其他后端。请改用[官方 CodeBuddy CLI](#官方-codebuddy-cli) 或 [Hermes Agent](#hermes-agent)。国内版 WorkBuddy 的新版本还没有测过。
+> ⚠️ **国际版 WorkBuddy AI 5.12.4（Windows）和 5.12.5（macOS）目前不能聊天**：它不再允许插件使用它的账号发送聊天请求。插件能连上、能显示模型，但发消息时会提示改用其他后端。请改用[官方 CodeBuddy CLI](#官方-codebuddy-cli) 或 [Hermes Agent](#hermes-agent)。国内版 WorkBuddy 不受影响，5.13.2（macOS）实测可以正常聊天。
 
 1. 安装并登录 WorkBuddy 桌面端，保持它在运行。
 2. 「CodeBuddy 路径」留空。没有装官方 CLI 时，插件自动使用 WorkBuddy 内置的 CLI，例如：
