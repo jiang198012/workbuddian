@@ -2,6 +2,12 @@
 
 const HIDDEN = '<hidden>';
 
+/** 密钥的值：带引号的取到配对的引号（日志可能截断，没有配对就到行尾），不带引号的取到空白 */
+const VALUE = String.raw`(?:\\"(?:(?!\\").)*(?:\\"|$)|"(?:\\.|[^"\\\n])*(?:"|$)|'[^'\n]*(?:'|$)|[^\s"']+)`;
+const SECRET_FIELD = new RegExp(
+    String.raw`((?:password|passwd|secret|token|credential|(?:api|access|private|client|auth)[_-]?key)\\?["']?\s*[:=]\s*)` + VALUE, 'gim');
+const SECRET_FLAG = new RegExp(String.raw`(--[\w-]*(?:password|secret|token|key)\s+)` + VALUE, 'gim');
+
 /** 用户目录 → 正则：正反斜杠、JSON 里的双反斜杠都认；后面还有字符的是别的目录（/Users/ice 不匹配 /Users/icecream） */
 function homePattern(home: string): RegExp | null {
     const parts = home.split(/[\\/]+/).map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
@@ -15,9 +21,11 @@ export function redact(text: string, home: string): string {
     return (pattern ? text.replace(pattern, '~') : text)
         // MCP 配置里的环境变量和请求头常有密钥；日志会截断，JSON 可能不完整，所以整段去掉
         .replace(/"mcpServers":\[(?!\]).*/g, `"mcpServers":${HIDDEN}`)
+        // 整个请求头的值都去掉：Basic、Token 等写法的凭据在空格后面
+        .replace(/((?:authorization|cookie)\\?["']?\s*[:=]\s*\\?["']?)[^"'\r\n]+/gi, `$1${HIDDEN}`)
         .replace(/\bBearer\s+[^\s"',]+/gi, `Bearer ${HIDDEN}`)
-        .replace(/((?:password|passwd|secret|token|api[_-]?key|authorization)\\?["']?\s*[:=]\s*\\?["']?)[^\s"'\\&,}]+/gi, `$1${HIDDEN}`)
-        .replace(/(--[\w-]*(?:password|secret|token|key)\s+)\S+/gi, `$1${HIDDEN}`)
+        .replace(SECRET_FIELD, `$1${HIDDEN}`)
+        .replace(SECRET_FLAG, `$1${HIDDEN}`)
         .replace(/\/\/[^\s/@]+@/g, `//${HIDDEN}@`)
         .replace(/\bsk-[\w-]{8,}/g, HIDDEN)
         .replace(/\beyJ[\w-]+\.[\w-]+\.[\w-]*/g, HIDDEN)

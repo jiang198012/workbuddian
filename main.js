@@ -10032,6 +10032,12 @@ async function waitForCodebuddyLogin(endpoint, cwd, options = {}) {
 
 // src/shared/diagnostics.ts
 var HIDDEN = "<hidden>";
+var VALUE = String.raw`(?:\\"(?:(?!\\").)*(?:\\"|$)|"(?:\\.|[^"\\\n])*(?:"|$)|'[^'\n]*(?:'|$)|[^\s"']+)`;
+var SECRET_FIELD = new RegExp(
+  String.raw`((?:password|passwd|secret|token|credential|(?:api|access|private|client|auth)[_-]?key)\\?["']?\s*[:=]\s*)` + VALUE,
+  "gim"
+);
+var SECRET_FLAG = new RegExp(String.raw`(--[\w-]*(?:password|secret|token|key)\s+)` + VALUE, "gim");
 function homePattern(home2) {
   const parts = home2.split(/[\\/]+/).map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
   if (!parts.some(Boolean))
@@ -10040,7 +10046,7 @@ function homePattern(home2) {
 }
 function redact(text2, home2) {
   const pattern = homePattern(home2);
-  return (pattern ? text2.replace(pattern, "~") : text2).replace(/"mcpServers":\[(?!\]).*/g, `"mcpServers":${HIDDEN}`).replace(/\bBearer\s+[^\s"',]+/gi, `Bearer ${HIDDEN}`).replace(/((?:password|passwd|secret|token|api[_-]?key|authorization)\\?["']?\s*[:=]\s*\\?["']?)[^\s"'\\&,}]+/gi, `$1${HIDDEN}`).replace(/(--[\w-]*(?:password|secret|token|key)\s+)\S+/gi, `$1${HIDDEN}`).replace(/\/\/[^\s/@]+@/g, `//${HIDDEN}@`).replace(/\bsk-[\w-]{8,}/g, HIDDEN).replace(/\beyJ[\w-]+\.[\w-]+\.[\w-]*/g, HIDDEN).replace(/[\w.+-]+@(?:[\w-]+\.)+[a-z]{2,}\b/gi, "<email>");
+  return (pattern ? text2.replace(pattern, "~") : text2).replace(/"mcpServers":\[(?!\]).*/g, `"mcpServers":${HIDDEN}`).replace(/((?:authorization|cookie)\\?["']?\s*[:=]\s*\\?["']?)[^"'\r\n]+/gi, `$1${HIDDEN}`).replace(/\bBearer\s+[^\s"',]+/gi, `Bearer ${HIDDEN}`).replace(SECRET_FIELD, `$1${HIDDEN}`).replace(SECRET_FLAG, `$1${HIDDEN}`).replace(/\/\/[^\s/@]+@/g, `//${HIDDEN}@`).replace(/\bsk-[\w-]{8,}/g, HIDDEN).replace(/\beyJ[\w-]+\.[\w-]+\.[\w-]*/g, HIDDEN).replace(/[\w.+-]+@(?:[\w-]+\.)+[a-z]{2,}\b/gi, "<email>");
 }
 function formatDiagnostics(environment, logs, home2) {
   const lines = Object.entries(environment).map(([name, value]) => `${name}: ${value}`);

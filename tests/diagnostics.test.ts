@@ -25,6 +25,19 @@ describe('redact', () => {
         'using sk-SECRETVALUE1234567890',
         'eyJhbGciOi.SECRETVALUE.c2lnbmF0dXJl',
         'mail SECRETVALUE@example.com',
+        'Authorization: Basic SECRETVALUE==',
+        'authorization: Token SECRETVALUE',
+        '{"Proxy-Authorization":"Digest user=x, response=SECRETVALUE"}',
+        String.raw`{\"Authorization\":\"Basic SECRETVALUE\"}`,
+        'Cookie: a=1; session=SECRETVALUE',
+        '{"password":"two words, SECRETVALUE}&"}',
+        String.raw`{"password":"quote \" SECRETVALUE"}`,
+        String.raw`{\"password\":\"two words SECRETVALUE\"}`,
+        '{"password":"cut off SECRETVALUE',
+        "secret='two words SECRETVALUE'",
+        'PASSWORD=a,b}c&SECRETVALUE',
+        'AWS_SECRET_ACCESS_KEY=SECRETVALUE',
+        '--api-key "two words SECRETVALUE"',
     ])('hides secrets and addresses: %s', (text) => {
         expect(redact(text, '/Users/ice')).not.toContain('SECRETVALUE');
     });
@@ -34,6 +47,10 @@ describe('redact', () => {
         const line = '[WB] acp 请求: session/new {"cwd":"/v","mcpServers":[{"name":"x","env":[{"name":"K","value":"SECRETVA...';
         expect(redact(line, '/Users/ice')).toBe('[WB] acp 请求: session/new {"cwd":"/v","mcpServers":<hidden>');
         expect(redact('{"cwd":"/v","mcpServers":[]}', '/Users/ice')).toBe('{"cwd":"/v","mcpServers":[]}');
+    });
+
+    it('only hides the value, not the fields around it', () => {
+        expect(redact('{"password":"a b","model":"auto"}', '/Users/ice')).toBe('{"password":<hidden>,"model":"auto"}');
     });
 
     it('keeps ordinary log text readable', () => {
