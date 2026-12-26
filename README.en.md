@@ -134,7 +134,7 @@ Choose **Other agents (ACP)** as the backend and reload the plugin. Then pick a 
 "Tested" means the real program was used on macOS for chatting, approvals, stopping and resuming, with a simulated model service on the same computer and no real account. Windows has not been tested yet.
 
 - Note content goes to the model service the agent uses and is billed to its account. Whether you may use a subscription account depends on each vendor's terms.
-- Permission modes map only to modes the agent itself offers. If there is no match, a stricter one is used. If you choose Plan and the agent has no plan mode, the plugin tells you and sends nothing.
+- Permission modes map only to modes the agent itself offers, or to a stricter one. If the agent has no plan mode, or no mode that asks before each step, the plugin tells you and sends nothing. OpenCode, for example, does not ask by default, so it only works with Full access; approval cards still appear whenever it asks.
 - Reasoning effort, custom subagents and questions to the user are not supported yet.
 
 ### Send your first message

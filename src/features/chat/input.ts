@@ -466,6 +466,11 @@ function renderQuestionCard(
 }
 
 function renderApprovalDetail(body: HTMLElement, detail: PermissionDetail): void {
+    renderApprovalMain(body, detail);
+    if ('extra' in detail && detail.extra) body.createDiv({ cls: 'workbuddian-approval-card-text', text: detail.extra });
+}
+
+function renderApprovalMain(body: HTMLElement, detail: PermissionDetail): void {
     switch (detail.kind) {
         case 'write':
             body.setText(t('approval.writeLines').replace('{path}', detail.path).replace('{count}', String(detail.lines)));

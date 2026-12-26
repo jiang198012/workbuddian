@@ -26,9 +26,8 @@ const normalizeToolCall: AcpBackendProfile['normalizeToolCall'] = (update) => {
     }
     const input = inputOf(update);
     const { command } = input;
-    const text = Array.isArray(command) ? command.join(' ') : command;
-    // 后续更新可能只补命令、不再带 kind
-    return (update.kind ?? 'execute') === 'execute' && typeof text === 'string' && text ? { toolName: 'Bash', rawInput: { command: text } }
+    const text = Array.isArray(command) ? command.map((a) => (/\s/.test(String(a)) ? JSON.stringify(a) : a)).join(' ') : command;
+    return update.kind === 'execute' && typeof text === 'string' && text ? { toolName: 'Bash', rawInput: { ...input, command: text } }
         : update.rawInput === undefined && Object.keys(input).length ? { rawInput: input } : {};
 };
 

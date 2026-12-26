@@ -79,6 +79,7 @@ var init_i18n = __esm({
       "provider.agentNotFound": { zh: "\u627E\u4E0D\u5230 {cli}\u3002\u8BF7\u5148\u5B89\u88C5\uFF0C\u6216\u5728\u63D2\u4EF6\u8BBE\u7F6E\u91CC\u68C0\u67E5\u542F\u52A8\u547D\u4EE4\uFF08\u53EF\u4EE5\u586B\u5B8C\u6574\u8DEF\u5F84\uFF09\u3002", en: "{cli} not found. Install it, or check the start command in the plugin settings (a full path works too)." },
       "provider.agentNoAcp": { zh: "{cli} \u542F\u52A8\u5931\u8D25\uFF1A\u7248\u672C\u4E0D\u652F\u6301 ACP\uFF0C\u6216\u542F\u52A8\u547D\u4EE4\u7684\u53C2\u6570\u4E0D\u5BF9\u3002{detail}", en: "{cli} failed to start: this version may not support ACP, or the start command has a wrong option. {detail}" },
       "provider.agentNotLoggedIn": { zh: "{cli} \u8FD8\u6CA1\u6709\u767B\u5F55\u3002\u8BF7\u5148\u5728\u7EC8\u7AEF\u91CC\u6253\u5F00\u5B83\u5B8C\u6210\u767B\u5F55\uFF0C\u518D\u91CD\u65B0\u53D1\u9001\u3002\uFF08{detail}\uFF09", en: "{cli} is not signed in. Open it in a terminal, sign in, then resend. ({detail})" },
+      "provider.agentNoAsk": { zh: "{cli} \u6CA1\u6709\u63D0\u4F9B\u201C\u6BCF\u6B65\u8BE2\u95EE\u201D\u8FD9\u7C7B\u6743\u9650\u6A21\u5F0F\uFF0C\u63D2\u4EF6\u4E0D\u80FD\u4FDD\u8BC1\u5B83\u4F1A\u5148\u95EE\u4F60\uFF0C\u6240\u4EE5\u6CA1\u6709\u53D1\u9001\u3002\u53EF\u4EE5\u628A\u6743\u9650\u6539\u6210\u201C\u5B8C\u5168\u8BBF\u95EE\u201D\uFF0C\u7531\u5B83\u6309\u81EA\u5DF1\u7684\u8BBE\u7F6E\u51B3\u5B9A\uFF1B\u5B83\u6765\u8BE2\u95EE\u65F6\u4ECD\u4F1A\u5F39\u6279\u51C6\u5361\u3002", en: "{cli} does not offer a mode that asks before each step, so the plugin cannot guarantee it will ask you first and nothing was sent. You can switch the permission to Full access and let its own settings decide; approval cards still appear whenever it asks." },
       "provider.agentNoPlan": { zh: "{cli} \u6CA1\u6709\u63D0\u4F9B\u8BA1\u5212\u6A21\u5F0F\uFF0C\u4E0D\u80FD\u4FDD\u8BC1\u53EA\u8BFB\uFF0C\u6240\u4EE5\u6CA1\u6709\u53D1\u9001\u3002\u8BF7\u6362\u4E00\u79CD\u6743\u9650\u6A21\u5F0F\u3002", en: "{cli} does not offer a plan mode, so read-only cannot be guaranteed and nothing was sent. Choose another permission mode." },
       "provider.agentConfigFailed": { zh: "{cli} \u6CA1\u6709\u63A5\u53D7\u8BBE\u7F6E\u201C{value}\u201D\uFF0C\u6240\u4EE5\u6CA1\u6709\u53D1\u9001\uFF1A{detail}", en: '{cli} did not accept the setting "{value}", so nothing was sent: {detail}' },
       "provider.acpUnsupported": { zh: "\u5F53\u524D codebuddy CLI \u7248\u672C\u8FC7\u65E7\uFF0C\u4E0D\u652F\u6301 ACP \u6301\u4E45\u4F1A\u8BDD\u3002\u8BF7\u5347\u7EA7 WorkBuddy \u684C\u9762\u7248\u3002", en: "Your codebuddy CLI is too old for ACP persistent sessions. Please upgrade WorkBuddy." },
@@ -315,6 +316,7 @@ var init_i18n = __esm({
       "tool.output": { zh: "\u8F93\u51FA", en: "Output" },
       "tool.agentOutput": { zh: "\u5B50\u4EE3\u7406\u8F93\u51FA", en: "Subagent output" },
       "tool.outputToggle": { zh: "\u5C55\u5F00\u6216\u6298\u53E0\u547D\u4EE4\u8F93\u51FA", en: "Expand or collapse command output" },
+      "approval.clipped": { zh: "\u2026\uFF08\u8FD8\u6709 {count} \u4E2A\u5B57\u7B26\u6CA1\u6709\u663E\u793A\uFF09", en: "\u2026 ({count} more characters not shown)" },
       "approval.title": { zh: "\u5DE5\u5177\u6279\u51C6", en: "Tool approval" },
       "approval.allow": { zh: "\u5141\u8BB8", en: "Allow" },
       "approval.alwaysAllow": { zh: "\u603B\u662F\u5141\u8BB8", en: "Always allow" },
@@ -3512,6 +3514,7 @@ function buildAskAnswers(questions, drafts) {
 }
 
 // src/providers/acp/permission.ts
+init_i18n();
 function asRecord2(v) {
   return v && typeof v === "object" && !Array.isArray(v) ? v : {};
 }
@@ -3543,14 +3546,24 @@ function buildDetail(toolName, rawInput, isPlan) {
   }
   return { kind: "generic", summary: summarize(rawInput) };
 }
+function clip(text2, max) {
+  return text2.length <= max ? text2 : text2.slice(0, max) + t("approval.clipped").replace("{count}", String(text2.length - max));
+}
 function describeToolCall(toolCall, rawInput) {
   const items = (v) => Array.isArray(v) ? v.map(asRecord2) : [];
-  const lines = [
-    ...items(toolCall.content).map((c) => asRecord2(c.content).text),
-    ...items(toolCall.locations).map((l) => l.path),
-    Object.keys(rawInput).length ? JSON.stringify(rawInput) : ""
-  ].filter((s) => typeof s === "string" && !!s);
-  return [...new Set(lines)].join("\n").slice(0, 4e3);
+  const join11 = (values) => values.filter((s) => typeof s === "string" && !!s).join("\n");
+  return [
+    clip(Object.keys(rawInput).length ? JSON.stringify(rawInput) : "", 8e3),
+    clip(join11(items(toolCall.locations).map((l) => l.path)), 2e3),
+    clip(join11(items(toolCall.content).map((c) => asRecord2(c.content).text)), 1e3)
+  ].filter(Boolean).join("\n");
+}
+function completeDetail(detail, toolCall, rawInput) {
+  if (detail.kind === "generic")
+    return { kind: "generic", summary: describeToolCall(toolCall, rawInput) };
+  const shown = detail.kind === "bash" ? [detail.command] : detail.kind === "edit" ? [detail.path, detail.oldText, detail.newText] : detail.kind === "write" ? [detail.path, rawInput.content] : [];
+  const rest = Object.entries(asRecord2(toolCall.rawInput)).filter(([, v]) => !shown.includes(v));
+  return rest.length ? { ...detail, extra: clip(JSON.stringify(Object.fromEntries(rest)), 4e3) } : detail;
 }
 function mapPermissionRequest(requestId, params, profile = ACP_DEFAULT_PROFILE) {
   var _a, _b;
@@ -3561,10 +3574,11 @@ function mapPermissionRequest(requestId, params, profile = ACP_DEFAULT_PROFILE) 
   const rawInput = (_a = norm.rawInput) != null ? _a : asRecord2(toolCall.rawInput);
   const metaName = meta["codebuddy.ai/toolName"];
   const rawToolName = typeof rawInput.toolName === "string" ? rawInput.toolName : "";
-  const toolName = (_b = norm.toolName) != null ? _b : typeof metaName === "string" && metaName ? metaName === "DeferExecuteTool" && rawToolName ? rawToolName : metaName : rawToolName || (typeof toolCall.title === "string" ? toolCall.title : "tool");
-  const isPlan = rawToolName === "ExitPlanMode" || toolName === "ExitPlanMode";
+  const title = typeof toolCall.title === "string" && toolCall.title ? toolCall.title : "tool";
+  const toolName = (_b = norm.toolName) != null ? _b : profile.standard ? title : typeof metaName === "string" && metaName ? metaName === "DeferExecuteTool" && rawToolName ? rawToolName : metaName : rawToolName || (typeof toolCall.title === "string" ? toolCall.title : "tool");
+  const isPlan = !profile.standard && (rawToolName === "ExitPlanMode" || toolName === "ExitPlanMode");
   const isQuestion = profile.supportsQuestions && toolName === "AskUserQuestion";
-  const withDescription = (detail) => profile.standard && detail.kind === "generic" ? { kind: "generic", summary: describeToolCall(toolCall, rawInput) } : detail;
+  const detail = buildDetail(toolName, rawInput, isPlan);
   const options = (Array.isArray(p.options) ? p.options : []).map((o) => {
     const rec3 = asRecord2(o);
     return {
@@ -3581,7 +3595,7 @@ function mapPermissionRequest(requestId, params, profile = ACP_DEFAULT_PROFILE) 
       kind: "question",
       toolCallId: typeof toolCall.toolCallId === "string" ? toolCall.toolCallId : "",
       questions: parseAskQuestions(rawInput)
-    } : withDescription(buildDetail(toolName, rawInput, isPlan)),
+    } : profile.standard ? completeDetail(detail, toolCall, rawInput) : detail,
     options,
     isPlanApproval: isPlan
   };
@@ -3650,6 +3664,8 @@ var AcpSession = class {
     // toolCallId → 最新 rawInput 快照（替换式，traffic 实证快照语义）
     this.toolNames = /* @__PURE__ */ new Map();
     // toolCallId → toolName（update 缺 _meta 时兜底）
+    this.toolKinds = /* @__PURE__ */ new Map();
+    // toolCallId → kind（标准 ACP 的后续事件可以不再带类型）
     this.lastForkedSessionId = null;
     // ensureLoaded 记录，prompt 前再激活重放用
     /** 在飞 Agent 调用的 toolCallId → 累积的中继文本（窗口内文本=子代理中继，WB-RT-007），结束时挂为该行输出块 */
@@ -3812,6 +3828,7 @@ var AcpSession = class {
         this.handlers = handlers;
         this.toolInputs.clear();
         this.toolNames.clear();
+        this.toolKinds.clear();
         this.agentRelays.clear();
         if (!this.profile.standard && this.activation.current !== acpId) {
           bbLog("[WB] prompt \u524D\u91CD\u65B0\u6FC0\u6D3B\u4F1A\u8BDD:", acpId);
@@ -3891,6 +3908,12 @@ var AcpSession = class {
       return;
     if (["agent_message_chunk", "agent_thought_chunk", "tool_call"].includes(String(update.sessionUpdate)))
       this.turnHadContent = true;
+    if (this.profile.standard && typeof update.toolCallId === "string") {
+      if (update.kind)
+        this.toolKinds.set(update.toolCallId, update.kind);
+      else
+        update = { ...update, kind: this.toolKinds.get(update.toolCallId) };
+    }
     if (update.sessionUpdate === "tool_call_update") {
       const id = typeof update.toolCallId === "string" ? update.toolCallId : "";
       if (!id)
@@ -3961,15 +3984,21 @@ var AcpSession = class {
       this.completedMessageIds.delete(this.completedMessageIds.values().next().value);
     }
   }
-  /** 标准 ACP 的批准请求可以只带变化的字段：没带参数时，用同一次工具调用之前的参数补上 */
+  /** 标准 ACP 的批准请求可以只带变化的字段：没带类型或参数时，用同一次工具调用之前的补上 */
   withKnownInput(params) {
-    var _a;
+    var _a, _b;
     const p = params;
-    const known = this.toolInputs.get(String((_a = p == null ? void 0 : p.toolCall) == null ? void 0 : _a.toolCallId));
-    return this.profile.standard && (p == null ? void 0 : p.toolCall) && p.toolCall.rawInput === void 0 && known ? { ...p, toolCall: { ...p.toolCall, rawInput: known } } : params;
+    if (!this.profile.standard || !(p == null ? void 0 : p.toolCall))
+      return params;
+    const id = String(p.toolCall.toolCallId);
+    return { ...p, toolCall: {
+      ...p.toolCall,
+      kind: (_a = p.toolCall.kind) != null ? _a : this.toolKinds.get(id),
+      rawInput: (_b = p.toolCall.rawInput) != null ? _b : this.toolInputs.get(id)
+    } };
   }
   handlePermissionRequest(requestId, params) {
-    var _a, _b, _c;
+    var _a, _b, _c, _d, _e, _f;
     const data = mapPermissionRequest(requestId, this.withKnownInput(params), this.profile);
     const toolCall = params == null ? void 0 : params.toolCall;
     const tc = toolCall && typeof toolCall === "object" && !Array.isArray(toolCall) ? toolCall : {};
@@ -3996,7 +4025,7 @@ var AcpSession = class {
       this.stopAfterReject();
       return;
     }
-    if (((_c = this.configOverride.mode) != null ? _c : this.config.mode) === "bypassPermissions") {
+    if (((_c = this.configOverride.mode) != null ? _c : this.config.mode) === "bypassPermissions" && ((_f = (_e = this.profile.standard) == null ? void 0 : _e.canBypass((_d = this.acpSessionId) != null ? _d : "")) != null ? _f : true)) {
       const allowAlways = this.profile.standard && pickOptionId(data.options, "allow_once") ? void 0 : pickOptionId(data.options, "allow_always");
       if (allowAlways) {
         this.client.respond(requestId, buildPermissionResult(allowAlways));
@@ -5798,12 +5827,15 @@ var MODE_IDS = {
   plan: ["plan"],
   bypassPermissions: ["bypassPermissions", "yolo", "agent-full-access"]
 };
-var NOT_DEFAULT = [...MODE_IDS.acceptEdits, ...MODE_IDS.plan, ...MODE_IDS.bypassPermissions];
 function pickMode(mode, selector, initial) {
   var _a, _b;
   const ids = selector.choices.map((c) => c.id);
   const first = (wanted) => wanted.find((id) => ids.includes(id));
-  return (_b = first(MODE_IDS[mode])) != null ? _b : mode === "plan" ? void 0 : (_a = first(MODE_IDS.default)) != null ? _a : [initial, ...ids].find((id) => id && !NOT_DEFAULT.includes(id));
+  if (mode === "plan")
+    return first(MODE_IDS.plan);
+  if (mode === "bypassPermissions")
+    return (_a = first(MODE_IDS.bypassPermissions)) != null ? _a : [initial, ...ids].find((id) => id && !MODE_IDS.plan.includes(id));
+  return (_b = first(MODE_IDS[mode])) != null ? _b : first(MODE_IDS.default);
 }
 var StandardAcp = class {
   constructor() {
@@ -5822,7 +5854,10 @@ var StandardAcp = class {
     this.sessions.clear();
     this.last = null;
   }
-  /** 新建或恢复会话后调用；恢复时可以不返回选项，这时沿用同一个智能体之前报的 */
+  /**
+   * 新建或恢复会话后调用；恢复时可以不返回选项，这时沿用同一个智能体之前报的。
+   * shortcut: 进程刚重启、恢复又不返回选项时，会当成没有询问模式而拦下；真遇到这种智能体，再先建临时会话读取选项
+   */
   onSession(sessionId, result) {
     var _a, _b, _c, _d, _e, _f, _g, _h;
     const mode = (_c = (_b = readSelector(result, "mode")) != null ? _b : (_a = this.last) == null ? void 0 : _a.mode) != null ? _c : null;
@@ -5840,15 +5875,28 @@ var StandardAcp = class {
       ...selector.current ? { currentModelId: selector.current } : {}
     };
   }
+  /** 恢复时没报模式的会话，用同一个智能体在别的会话里报的 */
+  modeOf(sessionId) {
+    var _a, _b, _c, _d;
+    return (_d = (_c = (_a = this.sessions.get(sessionId)) == null ? void 0 : _a.mode) != null ? _c : (_b = this.last) == null ? void 0 : _b.mode) != null ? _d : null;
+  }
+  /** 智能体有真正的完全访问模式，才能替用户自动允许；否则它来询问说明它的配置要求确认 */
+  canBypass(sessionId) {
+    var _a;
+    return !!((_a = this.modeOf(sessionId)) == null ? void 0 : _a.choices.some((c) => MODE_IDS.bypassPermissions.includes(c.id)));
+  }
   /** 返回 true 表示智能体没有这个模型，已改用它的默认模型 */
   async applyConfig(client, sessionId, config) {
+    var _a;
     const state = this.sessions.get(sessionId);
     if (config.mode) {
-      const target2 = (state == null ? void 0 : state.mode) ? pickMode(config.mode, state.mode, state.initialMode) : void 0;
-      if (target2)
-        await this.set(client, sessionId, state.mode, target2);
-      else if (config.mode === "plan")
-        throw new Error(t("provider.agentNoPlan").replace("{cli}", this.label));
+      const selector = this.modeOf(sessionId);
+      const target2 = selector ? pickMode(config.mode, selector, (_a = state == null ? void 0 : state.initialMode) != null ? _a : "") : void 0;
+      if (selector && target2)
+        await this.set(client, sessionId, selector, target2);
+      else if (config.mode !== "bypassPermissions") {
+        throw new Error(t(config.mode === "plan" ? "provider.agentNoPlan" : "provider.agentNoAsk").replace("{cli}", this.label));
+      }
     }
     const wanted = config.model && config.model !== "auto" ? config.model : "";
     const model = state == null ? void 0 : state.model;
@@ -5884,7 +5932,6 @@ function inputOf(update) {
   }
 }
 var normalizeToolCall = (update) => {
-  var _a;
   const diffs = (Array.isArray(update.content) ? update.content.map(rec2) : []).filter((c) => c.type === "diff" && typeof c.path === "string" && typeof c.newText === "string");
   if (diffs.length > 1)
     return { rawInput: { files: diffs.map((d) => d.path) } };
@@ -5894,8 +5941,8 @@ var normalizeToolCall = (update) => {
   }
   const input = inputOf(update);
   const { command } = input;
-  const text2 = Array.isArray(command) ? command.join(" ") : command;
-  return ((_a = update.kind) != null ? _a : "execute") === "execute" && typeof text2 === "string" && text2 ? { toolName: "Bash", rawInput: { command: text2 } } : update.rawInput === void 0 && Object.keys(input).length ? { rawInput: input } : {};
+  const text2 = Array.isArray(command) ? command.map((a) => /\s/.test(String(a)) ? JSON.stringify(a) : a).join(" ") : command;
+  return update.kind === "execute" && typeof text2 === "string" && text2 ? { toolName: "Bash", rawInput: { ...input, command: text2 } } : update.rawInput === void 0 && Object.keys(input).length ? { rawInput: input } : {};
 };
 function createGenericProfile() {
   return {
@@ -7970,6 +8017,11 @@ function renderQuestionCard(view, container, data, questions) {
   card.scrollIntoView({ block: "nearest" });
 }
 function renderApprovalDetail(body, detail) {
+  renderApprovalMain(body, detail);
+  if ("extra" in detail && detail.extra)
+    body.createDiv({ cls: "workbuddian-approval-card-text", text: detail.extra });
+}
+function renderApprovalMain(body, detail) {
   switch (detail.kind) {
     case "write":
       body.setText(t("approval.writeLines").replace("{path}", detail.path).replace("{count}", String(detail.lines)));
@@ -8134,10 +8186,10 @@ async function savePastedImage(view, file, mime) {
 function pasteNativeClipboardImage(view) {
   try {
     const electron = require("electron");
-    const clip = electron.clipboard;
-    if (!clip)
+    const clip2 = electron.clipboard;
+    if (!clip2)
       return false;
-    const img = clip.readImage();
+    const img = clip2.readImage();
     if (!img.isEmpty()) {
       const seq = `${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
       const p = writeImageFile(pastedDir(view), new Uint8Array(img.toPNG()), pastedImageName(seq, ".png"));
@@ -8147,7 +8199,7 @@ function pasteNativeClipboardImage(view) {
       renderAttachmentChips(view);
       return true;
     }
-    const fileUrl = clip.read("public.file-url");
+    const fileUrl = clip2.read("public.file-url");
     if (fileUrl) {
       const p = decodeURIComponent(fileUrl.replace(/^file:\/\//, ""));
       if (isImagePath(p)) {

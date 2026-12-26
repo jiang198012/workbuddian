@@ -1,5 +1,6 @@
 import { ACP_DEFAULT_PROFILE, type AcpBackendProfile } from './profile';
 import { parseAskQuestions, type AskQuestion } from '../../shared/askQuestion';
+import { t } from '../../i18n';
 
 export interface PermissionOptionData {
     optionId: string;
@@ -8,9 +9,10 @@ export interface PermissionOptionData {
 }
 
 export type PermissionDetail =
-    | { kind: 'write'; path: string; lines: number }
-    | { kind: 'edit'; path: string; oldText: string; newText: string }
-    | { kind: 'bash'; command: string }
+    /** extra：卡片主体没有显示出来的其他参数（只用于标准 ACP） */
+    | { kind: 'write'; path: string; lines: number; extra?: string }
+    | { kind: 'edit'; path: string; oldText: string; newText: string; extra?: string }
+    | { kind: 'bash'; command: string; extra?: string }
     | { kind: 'plan' }
     | { kind: 'question'; toolCallId: string; questions: AskQuestion[] }
     | { kind: 'generic'; summary: string };
@@ -58,15 +60,34 @@ function buildDetail(toolName: string, rawInput: Record<string, unknown>, isPlan
     return { kind: 'generic', summary: summarize(rawInput) };
 }
 
-/** 标准 ACP 没有可识别的参数时：说明文字、涉及的文件和参数都列出来，让人看清在批准什么 */
+/** 太长时写明还有多少没显示，不能悄悄截掉 */
+function clip(text: string, max: number): string {
+    return text.length <= max ? text : text.slice(0, max) + t('approval.clipped').replace('{count}', String(text.length - max));
+}
+
+/**
+ * 标准 ACP 没有可识别的参数时，把参数、涉及的文件和说明都列出来。
+ * 参数和路径在前并单独限长：说明文字可以很长，不能把它们挤掉。
+ */
 function describeToolCall(toolCall: Record<string, unknown>, rawInput: Record<string, unknown>): string {
     const items = (v: unknown) => (Array.isArray(v) ? v.map(asRecord) : []);
-    const lines = [
-        ...items(toolCall.content).map((c) => asRecord(c.content).text),
-        ...items(toolCall.locations).map((l) => l.path),
-        Object.keys(rawInput).length ? JSON.stringify(rawInput) : '',
-    ].filter((s): s is string => typeof s === 'string' && !!s);
-    return [...new Set(lines)].join('\n').slice(0, 4000);
+    const join = (values: unknown[]) => values.filter((s): s is string => typeof s === 'string' && !!s).join('\n');
+    return [
+        clip(Object.keys(rawInput).length ? JSON.stringify(rawInput) : '', 8000),
+        clip(join(items(toolCall.locations).map((l) => l.path)), 2000),
+        clip(join(items(toolCall.content).map((c) => asRecord(c.content).text)), 1000),
+    ].filter(Boolean).join('\n');
+}
+
+/** 标准 ACP 的批准卡：主体之外的参数也要列出来，例如关闭沙盒、在哪台机器上执行 */
+function completeDetail(detail: PermissionDetail, toolCall: Record<string, unknown>, rawInput: Record<string, unknown>): PermissionDetail {
+    if (detail.kind === 'generic') return { kind: 'generic', summary: describeToolCall(toolCall, rawInput) };
+    const shown = detail.kind === 'bash' ? [detail.command]
+        : detail.kind === 'edit' ? [detail.path, detail.oldText, detail.newText]
+            : detail.kind === 'write' ? [detail.path, rawInput.content] : [];
+    // 用原始参数比对：整理过的参数可能已经用改动里的路径盖掉了原来的
+    const rest = Object.entries(asRecord(toolCall.rawInput)).filter(([, v]) => !shown.includes(v));
+    return rest.length ? { ...detail, extra: clip(JSON.stringify(Object.fromEntries(rest)), 4000) } as PermissionDetail : detail;
 }
 
 /** session/request_permission 的 params → 批准卡数据；DeferExecuteTool（rawInput.toolName==='ExitPlanMode'）特化为计划批准 */
@@ -84,16 +105,17 @@ export function mapPermissionRequest(
     const metaName = meta['codebuddy.ai/toolName'];
     const rawToolName = typeof rawInput.toolName === 'string' ? rawInput.toolName : '';
     // DeferExecuteTool 是委托包装器：展示名取内层工具（rawInput.toolName），如 mcp__fake__echo
-    const toolName = norm.toolName ?? (typeof metaName === 'string' && metaName
+    const title = typeof toolCall.title === 'string' && toolCall.title ? toolCall.title : 'tool';
+    // 标准 ACP 的参数由模型填写，不能用来决定卡片的名字和类型
+    const toolName = norm.toolName ?? (profile.standard ? title : typeof metaName === 'string' && metaName
         ? (metaName === 'DeferExecuteTool' && rawToolName ? rawToolName : metaName)
         : rawToolName || (typeof toolCall.title === 'string' ? toolCall.title : 'tool'));
     // 计划批准特化只看内层工具：rawInput.toolName === 'ExitPlanMode'
     // （DeferExecuteTool 也会包装普通 MCP/委托调用——2026-08-03 实测 mcp__fake__echo 走同一包装器）
     // 2.177 起 CLI 也会直接调用 ExitPlanMode，此时入参为空，只有工具名
-    const isPlan = rawToolName === 'ExitPlanMode' || toolName === 'ExitPlanMode';
+    const isPlan = !profile.standard && (rawToolName === 'ExitPlanMode' || toolName === 'ExitPlanMode');
     const isQuestion = profile.supportsQuestions && toolName === 'AskUserQuestion';
-    const withDescription = (detail: PermissionDetail): PermissionDetail => (profile.standard && detail.kind === 'generic'
-        ? { kind: 'generic', summary: describeToolCall(toolCall, rawInput) } : detail);
+    const detail = buildDetail(toolName, rawInput, isPlan);
     const options: PermissionOptionData[] = (Array.isArray(p.options) ? p.options : [])
         .map((o) => {
             const rec = asRecord(o);
@@ -114,7 +136,7 @@ export function mapPermissionRequest(
                 toolCallId: typeof toolCall.toolCallId === 'string' ? toolCall.toolCallId : '',
                 questions: parseAskQuestions(rawInput),
             }
-            : withDescription(buildDetail(toolName, rawInput, isPlan)),
+            : profile.standard ? completeDetail(detail, toolCall, rawInput) : detail,
         options,
         isPlanApproval: isPlan,
     };

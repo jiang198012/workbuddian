@@ -48,14 +48,17 @@ const MODE_IDS: Record<PermissionMode, readonly string[]> = {
     plan: ['plan'],
     bypassPermissions: ['bypassPermissions', 'yolo', 'agent-full-access'],
 };
-const NOT_DEFAULT = [...MODE_IDS.acceptEdits, ...MODE_IDS.plan, ...MODE_IDS.bypassPermissions];
 
-/** 找不到对应模式时只会更严格：先退回默认，再退回智能体自己的初始模式 */
+/**
+ * 找不到对应模式时只会更严格；返回 undefined 表示保证不了，调用方不能继续。
+ * 只有完全访问可以用不认识的模式：例如 OpenCode 的模式其实是智能体（build、plan），是否询问看它自己的配置。
+ */
 function pickMode(mode: PermissionMode, selector: Selector, initial: string): string | undefined {
     const ids = selector.choices.map((c) => c.id);
     const first = (wanted: readonly string[]) => wanted.find((id) => ids.includes(id));
-    return first(MODE_IDS[mode]) ?? (mode === 'plan' ? undefined
-        : first(MODE_IDS.default) ?? [initial, ...ids].find((id) => id && !NOT_DEFAULT.includes(id)));
+    if (mode === 'plan') return first(MODE_IDS.plan);
+    if (mode === 'bypassPermissions') return first(MODE_IDS.bypassPermissions) ?? [initial, ...ids].find((id) => id && !MODE_IDS.plan.includes(id));
+    return first(MODE_IDS[mode]) ?? first(MODE_IDS.default);
 }
 
 interface SessionState { mode: Selector | null; model: Selector | null; initialMode: string; initialModel: string }
@@ -78,7 +81,10 @@ export class StandardAcp {
         this.last = null;
     }
 
-    /** 新建或恢复会话后调用；恢复时可以不返回选项，这时沿用同一个智能体之前报的 */
+    /**
+     * 新建或恢复会话后调用；恢复时可以不返回选项，这时沿用同一个智能体之前报的。
+     * shortcut: 进程刚重启、恢复又不返回选项时，会当成没有询问模式而拦下；真遇到这种智能体，再先建临时会话读取选项
+     */
     onSession(sessionId: string, result: unknown): void {
         const mode = readSelector(result, 'mode') ?? this.last?.mode ?? null;
         const model = readSelector(result, 'model') ?? this.last?.model ?? null;
@@ -96,13 +102,24 @@ export class StandardAcp {
         };
     }
 
+    /** 恢复时没报模式的会话，用同一个智能体在别的会话里报的 */
+    private modeOf(sessionId: string): Selector | null { return this.sessions.get(sessionId)?.mode ?? this.last?.mode ?? null; }
+
+    /** 智能体有真正的完全访问模式，才能替用户自动允许；否则它来询问说明它的配置要求确认 */
+    canBypass(sessionId: string): boolean {
+        return !!this.modeOf(sessionId)?.choices.some((c) => MODE_IDS.bypassPermissions.includes(c.id));
+    }
+
     /** 返回 true 表示智能体没有这个模型，已改用它的默认模型 */
     async applyConfig(client: ModelConfigClient, sessionId: string, config: { model?: string; mode?: string }): Promise<boolean> {
         const state = this.sessions.get(sessionId);
         if (config.mode) {
-            const target = state?.mode ? pickMode(config.mode as PermissionMode, state.mode, state.initialMode) : undefined;
-            if (target) await this.set(client, sessionId, state!.mode!, target);
-            else if (config.mode === 'plan') throw new Error(t('provider.agentNoPlan').replace('{cli}', this.label));
+            const selector = this.modeOf(sessionId);
+            const target = selector ? pickMode(config.mode as PermissionMode, selector, state?.initialMode ?? '') : undefined;
+            if (selector && target) await this.set(client, sessionId, selector, target);
+            else if (config.mode !== 'bypassPermissions') {
+                throw new Error(t(config.mode === 'plan' ? 'provider.agentNoPlan' : 'provider.agentNoAsk').replace('{cli}', this.label));
+            }
         }
         const wanted = config.model && config.model !== 'auto' ? config.model : '';
         const model = state?.model;

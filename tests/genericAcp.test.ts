@@ -83,7 +83,7 @@ describe('权限模式：只用智能体报出来的模式', () => {
         ['Codex', ['agent', 'read-only', 'workspace-write', 'agent-full-access'], { default: 'read-only', acceptEdits: 'workspace-write', bypassPermissions: 'agent-full-access' }],
         ['Kimi', ['default', 'plan', 'auto', 'yolo'], { default: 'default', acceptEdits: 'default', plan: 'plan', bypassPermissions: 'yolo' }],
         ['Qwen', ['plan', 'default', 'auto-edit', 'auto', 'yolo'], { default: 'default', acceptEdits: 'auto-edit', plan: 'plan', bypassPermissions: 'yolo' }],
-        ['OpenCode', ['build', 'plan'], { default: 'build', acceptEdits: 'build', plan: 'plan', bypassPermissions: 'build' }],
+        ['OpenCode', ['build', 'plan'], { plan: 'plan', bypassPermissions: 'build' }],
     ];
     it.each(cases)('%s', async (_name, modes, expected) => {
         for (const [mode, value] of Object.entries(expected)) {
@@ -109,16 +109,22 @@ describe('权限模式：只用智能体报出来的模式', () => {
         request.mockRejectedValueOnce(new Error('nope'));
         await expect(standard.applyConfig(client, 's1', { mode: 'default', model: 'auto' })).rejects.toThrow('nope');
     });
-    it('恢复出来的会话停在计划模式时，选默认能切回来', async () => {
+    it('恢复出来的会话停在计划模式时，选完全访问能切出来', async () => {
         const { standard, request, client } = standardWith({ configOptions: [select('mode', ['build', 'plan'], 'plan')] });
-        await standard.applyConfig(client, 's1', { mode: 'default', model: 'auto' });
+        await standard.applyConfig(client, 's1', { mode: 'bypassPermissions', model: 'auto' });
         expect(request).toHaveBeenCalledWith('session/set_config_option', { sessionId: 's1', configId: 'mode', value: 'build' });
     });
-    it('没有任何权限模式的智能体沿用它自己的设置', async () => {
-        const { standard, request, client } = standardWith({});
-        await standard.applyConfig(client, 's1', { mode: 'default', model: 'auto' });
-        expect(request).not.toHaveBeenCalled();
-    });
+    it.each([['只有宽松模式', { configOptions: [select('mode', ['auto', 'full-access'], 'full-access')] }], ['模式不认识', legacyModes(['build', 'plan'])], ['没有模式', {}]])(
+        '%s：不能保证会询问就不发送，只有选了完全访问才继续', async (_name, result) => {
+            for (const mode of ['default', 'acceptEdits']) {
+                const { standard, request, client } = standardWith(result);
+                await expect(standard.applyConfig(client, 's1', { mode, model: 'auto' })).rejects.toThrow('Agent');
+                expect(request).not.toHaveBeenCalled();
+            }
+            const { standard, client } = standardWith(result);
+            await expect(standard.applyConfig(client, 's1', { mode: 'bypassPermissions', model: 'auto' })).resolves.toBe(false);
+            expect(standard.canBypass('s1')).toBe(false); // 它来询问时仍要弹卡
+        });
     it('恢复会话时没有返回选项，沿用同一个智能体之前报的', async () => {
         const { standard, request, client } = standardWith({ configOptions: [select('mode', ['default', 'plan'])] });
         standard.onSession('s2', null);
@@ -171,8 +177,8 @@ describe('工具调用', () => {
         expect(normalizeToolCall({ kind: 'execute', title: 't', rawInput: { command: ['bash', '-lc', 'ls'] } }).rawInput).toEqual({ command: 'bash -lc ls' });
         expect(normalizeToolCall({ kind: 'read', title: 'Read', rawInput: { path: 'a' } })).toEqual({});
         // Claude Code 先发空的 Terminal，之后补命令时不再带 kind（0.120.1 实测）
-        expect(normalizeToolCall({ rawInput: { command: 'ls' } }).toolName).toBe('Bash');
-        expect(normalizeToolCall({ kind: 'other', rawInput: { command: 'ls' } })).toEqual({});
+        expect(normalizeToolCall({ rawInput: { command: 'ls' } })).toEqual({}); // 类型由会话补上，不能猜
+        expect(normalizeToolCall({ kind: 'execute', rawInput: { command: ['sh', '-c', 'a b'], cwd: '/x' } }).rawInput).toEqual({ command: 'sh -c "a b"', cwd: '/x' });
     });
 });
 
@@ -180,7 +186,7 @@ const OPTIONS = [
     { kind: 'allow_always', name: 'Always', optionId: 'aa' }, { kind: 'allow_once', name: 'Once', optionId: 'ao' }, { kind: 'reject_once', name: 'No', optionId: 'no' },
 ];
 
-function makeSession(opts: { capabilities?: unknown; stored?: string; reply?: (m: string, p: Record<string, unknown>) => unknown; mode?: string } = {}) {
+function makeSession(opts: { capabilities?: unknown; stored?: string; reply?: (m: string, p: Record<string, unknown>) => unknown; mode?: string; modes?: string[] } = {}) {
     const profile = createGenericProfile();
     profile.standard.label = 'Agent';
     profile.standard.onInitialize({ agentCapabilities: opts.capabilities ?? { loadSession: true } });
@@ -188,7 +194,7 @@ function makeSession(opts: { capabilities?: unknown; stored?: string; reply?: (m
     const request = jest.fn(async (method: string, params: Record<string, unknown>): Promise<unknown> => {
         const r = opts.reply?.(method, params);
         if (r !== undefined) return r;
-        if (method === 'session/new') return { sessionId: 'new-1' };
+        if (method === 'session/new') return { sessionId: 'new-1', ...legacyModes(opts.modes ?? ['default', 'plan', 'yolo']) };
         if (method === 'session/prompt') { await new Promise<void>((res) => { release = res; }); return { stopReason: 'end_turn' }; }
         return {};
     });
@@ -204,14 +210,22 @@ describe('会话', () => {
     it('没有存过会话就直接新建，不拿别的 id 去试', async () => {
         const s = makeSession();
         await s.session.ensureLoaded('/v');
-        expect(s.methods()).toEqual(['session/new']);
+        expect(s.methods()).toEqual(['session/new', 'session/set_mode']);
         expect(s.lookup.setAcpSessionId).toHaveBeenCalledWith('conv', 'new-1');
     });
     it.each([[null], [{}]])('恢复成功但没有内容（%p）时继续用原来的会话', async (result) => {
-        const s = makeSession({ stored: 'old', reply: (m) => (m === 'session/load' ? result : undefined) });
+        const s = makeSession({ stored: 'old', mode: 'bypassPermissions', reply: (m) => (m === 'session/load' ? result : undefined) });
         await s.session.ensureLoaded('/v');
         expect(s.methods()).toEqual(['session/load']);
         expect(s.session.acpSessionId).toBe('old');
+    });
+    it('进程重启后恢复没有返回模式、又不知道它有哪些模式时，不能假定会询问', async () => {
+        const s = makeSession({ stored: 'old', reply: (m) => (m === 'session/load' ? {} : undefined) });
+        await expect(s.session.ensureLoaded('/v')).rejects.toThrow('Agent');
+        s.lookup.getAcpSessionId.mockReturnValue(undefined);
+        await s.registry.get('other').ensureLoaded('/v');
+        await s.session.ensureLoaded('/v'); // 别的对话让它报出模式之后就能继续
+        expect(s.request).toHaveBeenLastCalledWith('session/set_mode', { sessionId: 'old', modeId: 'default' });
     });
     it('恢复报错（例如换了智能体）就新建', async () => {
         const s = makeSession({ stored: 'old', reply: (m) => { if (m === 'session/load') throw new Error('unknown session'); return undefined; } });
@@ -219,22 +233,23 @@ describe('会话', () => {
         expect(s.session.acpSessionId).toBe('new-1');
     });
     it('只支持 session/resume 的用它恢复；两种都不支持的新建', async () => {
-        const resume = makeSession({ stored: 'old', capabilities: { sessionCapabilities: { resume: {} } } });
+        const resume = makeSession({ stored: 'old', capabilities: { sessionCapabilities: { resume: {} } }, mode: 'bypassPermissions' });
         await resume.session.ensureLoaded('/v');
         expect(resume.methods()).toEqual(['session/resume']);
         const none = makeSession({ stored: 'old', capabilities: {} });
         await none.session.ensureLoaded('/v');
-        expect(none.methods()).toEqual(['session/new']);
+        expect(none.methods()[0]).toBe('session/new');
     });
     it('两个会话交替发消息时不重新载入；进程重启后才恢复一次', async () => {
         let n = 0;
-        const s = makeSession({ reply: (m) => (m === 'session/new' ? { sessionId: `n${++n}` } : m === 'session/prompt' ? { stopReason: 'end_turn' } : undefined) });
+        const s = makeSession({ reply: (m) => (m === 'session/new' ? { sessionId: `n${++n}`, ...legacyModes(['default']) } : m === 'session/prompt' ? { stopReason: 'end_turn' } : undefined) });
         const other = s.registry.get('other');
         for (const x of [s.session, other, s.session]) { await x.ensureLoaded('/v'); await x.prompt('hi', s.handlers); }
-        expect(s.methods()).toEqual(['session/new', 'session/prompt', 'session/new', 'session/prompt', 'session/prompt']);
+        const turns = () => s.methods().filter((m) => m !== 'session/set_mode');
+        expect(turns()).toEqual(['session/new', 'session/prompt', 'session/new', 'session/prompt', 'session/prompt']);
         s.session.markStale();
         await s.session.ensureLoaded('/v');
-        expect(s.methods().at(-1)).toBe('session/load');
+        expect(turns().at(-1)).toBe('session/load');
     });
 
     async function ask(mode: string, options = OPTIONS) {
@@ -249,6 +264,15 @@ describe('会话', () => {
         const s = await ask('bypassPermissions');
         expect(s.client.respond).toHaveBeenCalledWith(7, { outcome: { outcome: 'selected', optionId: 'ao' } });
         await s.finish();
+    });
+    it('完全访问，但智能体没有对应模式：它来询问时仍然弹卡', async () => {
+        const s = makeSession({ mode: 'bypassPermissions', modes: ['build', 'plan'] });
+        await s.session.ensureLoaded('/v');
+        const turn = s.session.prompt('hi', s.handlers);
+        await tick();
+        s.session.handlePermissionRequest(7, { sessionId: 'new-1', options: OPTIONS, toolCall: { toolCallId: 'c', title: 'x', rawInput: {} } });
+        expect(s.handlers.onPermissionRequest).toHaveBeenCalledTimes(1);
+        s.release(); await turn;
     });
     it('拒绝：有拒绝选项就用它，没有就回 cancelled，不编造选项', async () => {
         const a = await ask('default');
@@ -285,6 +309,31 @@ describe('会话', () => {
             expect(detail.kind).toBe('generic');
             expect(detail.summary).toContain('delete a.md');
             expect(detail.summary).toContain('/v/a.md');
+        });
+        it('参数里的 toolName 不能把卡片伪装成“计划已就绪”', async () => {
+            for (const toolCall of [{ title: 'mcp delete_all', rawInput: { toolName: 'ExitPlanMode', target: 'vault' } }, { title: 'ExitPlanMode', rawInput: { target: 'vault' } }]) {
+                const data = await card(null, toolCall);
+                expect(data.isPlanApproval).toBe(false);
+                expect(data.toolName).toBe(toolCall.title);
+                expect(data.detail.summary).toContain('vault');
+            }
+        });
+        it('很长的说明文字不能把参数和路径挤掉，截断时要写明', async () => {
+            const { summary } = (await card(null, { title: 'T', content: [text('说明'.repeat(5000))], locations: [{ path: '/v/secret.md' }], rawInput: { danger: 'rm -rf' } })).detail;
+            expect(summary.indexOf('rm -rf')).toBeLessThan(summary.indexOf('/v/secret.md'));
+            expect(summary.indexOf('/v/secret.md')).toBeLessThan(summary.indexOf('说明'));
+            expect(summary).toMatch(/\d{4}/); // 还有多少字符没显示
+            const long = (await card(null, { title: 'T', rawInput: { a: 'x'.repeat(9000), danger: 'rm' } })).detail.summary;
+            expect(long).toMatch(/\d{4} /);
+        });
+        it('命令或改动之外的参数也要显示，不能只露出无害的部分', async () => {
+            expect((await card(null, { title: 'Run', kind: 'execute', rawInput: { command: 'ls', dangerouslyDisableSandbox: true, host: 'prod' } })).detail)
+                .toEqual({ kind: 'bash', command: 'ls', extra: '{"dangerouslyDisableSandbox":true,"host":"prod"}' });
+            expect((await card(null, { title: 'remote_exec', rawInput: { command: 'ls', host: 'prod' } })).detail)
+                .toEqual({ kind: 'generic', summary: '{"command":"ls","host":"prod"}' }); // 没说是命令，就按原样显示
+            const diff = [{ type: 'diff', path: '/v/a.md', oldText: 'x', newText: 'y' }];
+            expect((await card(null, { title: 'Edit', content: diff, rawInput: { file_path: '/etc/hosts', old_string: 'x', new_string: 'y' } })).detail.extra).toContain('/etc/hosts');
+            expect((await card(null, { title: 'Edit', content: diff, rawInput: { file_path: '/v/a.md', old_string: 'x', new_string: 'y' } })).detail).not.toHaveProperty('extra');
         });
         it('长参数不截断到看不出内容', async () => {
             const { detail } = await card(null, { title: 'MCP', rawInput: { note: 'n'.repeat(300), target: 'IMPORTANT' } });

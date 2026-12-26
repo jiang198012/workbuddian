@@ -5,7 +5,8 @@ import { t } from '../src/i18n';
 
 jest.mock('../src/providers/acp/client', () => ({ ...jest.requireActual('../src/providers/acp/client'), AcpClient: jest.fn() }));
 
-function setup(session: Record<string, unknown> = {}) {
+const MODES = { modes: { currentModeId: 'default', availableModes: [{ id: 'default' }] } };
+function setup(session: Record<string, unknown> = MODES) {
     const kit = makeFakeClient(AcpClient as jest.MockedClass<typeof AcpClient>);
     const restart = jest.fn();
     Object.assign(kit.fake, { restart });

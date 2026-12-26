@@ -82,6 +82,7 @@ export class AcpSession {
     private pendingPermissions = new Map<number, PermissionCardData>();
     private toolInputs = new Map<string, unknown>(); // toolCallId → 最新 rawInput 快照（替换式，traffic 实证快照语义）
     private toolNames = new Map<string, string>(); // toolCallId → toolName（update 缺 _meta 时兜底）
+    private toolKinds = new Map<string, unknown>(); // toolCallId → kind（标准 ACP 的后续事件可以不再带类型）
     private lastForkedSessionId: string | null = null; // /branch 分叉后 CLI 经 session_info_update 回报的新会话 id
     private lastVaultPath: string | undefined; // ensureLoaded 记录，prompt 前再激活重放用
     /** 在飞 Agent 调用的 toolCallId → 累积的中继文本（窗口内文本=子代理中继，WB-RT-007），结束时挂为该行输出块 */
@@ -248,6 +249,7 @@ export class AcpSession {
                 this.handlers = handlers;
                 this.toolInputs.clear();
                 this.toolNames.clear();
+                this.toolKinds.clear();
                 this.agentRelays.clear();
                 // CLI 的流式事件与模型上下文跟随"最近 new/load 的会话"而非 prompt 的 sessionId
                 //（acp-probe reactivate2/titlefix 实证）：到队首才再激活，排队期间指针不会被抢走。
@@ -332,6 +334,10 @@ export class AcpSession {
         const handlers = this.handlers;
         if (!handlers) return;
         if (['agent_message_chunk', 'agent_thought_chunk', 'tool_call'].includes(String(update.sessionUpdate))) this.turnHadContent = true;
+        if (this.profile.standard && typeof update.toolCallId === 'string') {
+            if (update.kind) this.toolKinds.set(update.toolCallId, update.kind);
+            else update = { ...update, kind: this.toolKinds.get(update.toolCallId) };
+        }
         if (update.sessionUpdate === 'tool_call_update') {
             const id = typeof update.toolCallId === 'string' ? update.toolCallId : '';
             if (!id) return;
@@ -407,12 +413,14 @@ export class AcpSession {
         }
     }
 
-    /** 标准 ACP 的批准请求可以只带变化的字段：没带参数时，用同一次工具调用之前的参数补上 */
+    /** 标准 ACP 的批准请求可以只带变化的字段：没带类型或参数时，用同一次工具调用之前的补上 */
     private withKnownInput(params: unknown): unknown {
-        const p = params as { toolCall?: { toolCallId?: unknown; rawInput?: unknown } } | undefined;
-        const known = this.toolInputs.get(String(p?.toolCall?.toolCallId));
-        return this.profile.standard && p?.toolCall && p.toolCall.rawInput === undefined && known
-            ? { ...p, toolCall: { ...p.toolCall, rawInput: known } } : params;
+        const p = params as { toolCall?: { toolCallId?: unknown; rawInput?: unknown; kind?: unknown } } | undefined;
+        if (!this.profile.standard || !p?.toolCall) return params;
+        const id = String(p.toolCall.toolCallId);
+        return { ...p, toolCall: {
+            ...p.toolCall, kind: p.toolCall.kind ?? this.toolKinds.get(id), rawInput: p.toolCall.rawInput ?? this.toolInputs.get(id),
+        } };
     }
 
     handlePermissionRequest(requestId: number, params: unknown): void {
@@ -451,7 +459,8 @@ export class AcpSession {
         // （历史 WB-R2-001：完全访问仍弹 Write/Edit 批准卡）。这里兜底自动选 allow_always，
         // 不再弹卡；rawInput 快照已在上方采集，diff/撤销数据不受影响。
         // 按本会话实际生效的权限判断：全局是完全访问、会话选了默认或计划模式时，必须照常询问
-        if ((this.configOverride.mode ?? this.config.mode) === 'bypassPermissions') {
+        if ((this.configOverride.mode ?? this.config.mode) === 'bypassPermissions'
+            && (this.profile.standard?.canBypass(this.acpSessionId ?? '') ?? true)) {
             // 通用智能体可能把“总是允许”写成永久规则，只在没有“允许一次”时才用
             const allowAlways = this.profile.standard && pickOptionId(data.options, 'allow_once')
                 ? undefined : pickOptionId(data.options, 'allow_always');
