@@ -1341,6 +1341,7 @@ button.workbuddian-setup-link[data-setup='toggle'] { text-decoration: underline;
 
 .workbuddian-approval-card-actions {
     display: flex;
+    flex-wrap: wrap;
     gap: 9px;
     margin-top: 9px;
 }

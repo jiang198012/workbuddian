@@ -15,11 +15,11 @@ function inputOf(update: { rawInput?: unknown; [key: string]: unknown }): Record
 
 /** 把标准字段换成界面已有的写法：文件改动在 content 的 diff 里，命令在 rawInput.command 里 */
 const normalizeToolCall: AcpBackendProfile['normalizeToolCall'] = (update) => {
-    const diffs = (Array.isArray(update.content) ? update.content.map(rec) : [])
-        .filter((c) => c.type === 'diff' && typeof c.path === 'string' && typeof c.newText === 'string');
+    // 先数清一共改了几处：删除等没有新内容的也算，不能因为格式不同就漏掉
+    const diffs = (Array.isArray(update.content) ? update.content.map(rec) : []).filter((c) => c.type === 'diff');
     if (diffs.length > 1) return { rawInput: { files: diffs.map((d) => d.path) } }; // 只显示其中一个会误导批准
-    if (diffs.length) {
-        const [{ path, oldText, newText }] = diffs;
+    const { path, oldText, newText } = diffs[0] ?? {};
+    if (typeof path === 'string' && typeof newText === 'string') {
         return typeof oldText === 'string'
             ? { toolName: 'Edit', rawInput: { file_path: path, old_string: oldText, new_string: newText } }
             : { toolName: 'Write', rawInput: { file_path: path, content: newText } };

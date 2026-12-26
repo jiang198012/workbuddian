@@ -4,6 +4,7 @@ import * as path from 'path';
 import { ACP_AGENT_PRESETS, acpAgentName, splitCommandLine } from '../src/shared/acpAgents';
 import { agentEnv, resolveAgentCommand } from '../src/utils/cliPath';
 import { StandardAcp } from '../src/providers/acp/standard';
+import { approvalButtons } from '../src/providers/acp/permission';
 import { createGenericProfile } from '../src/providers/generic/profile';
 import { SessionRegistry, type AcpClientFacade } from '../src/providers/acp/session';
 import { sanitizeModelForBackend } from '../src/shared/cliOptions';
@@ -206,6 +207,21 @@ function makeSession(opts: { capabilities?: unknown; stored?: string; reply?: (m
 }
 const tick = () => new Promise((r) => setTimeout(r, 0));
 
+describe('批准按钮', () => {
+    const o = (kind: string, label: string, optionId = label) => ({ kind, label, optionId });
+    it('每个选项一个按钮，并写明智能体给的名字', () => {
+        const buttons = approvalButtons([o('allow_once', 'Yes'), o('allow_always', 'Yes, for this session'), o('allow_always', 'Yes, never ask again'), o('reject_once', 'No')]);
+        expect(buttons.map((b) => b.optionId)).toEqual(['Yes', 'Yes, for this session', 'Yes, never ask again', 'No']);
+        for (const b of buttons) expect(b.label).toContain(b.optionId);
+        expect(buttons.map((b) => b.kind)).toEqual(['allow_once', 'allow_always', 'allow_always', 'reject']);
+    });
+    it('没给拒绝选项时也能拒绝；不认识的选项不显示，也不当成允许', () => {
+        const buttons = approvalButtons([o('allow_once', ''), o('weird', 'Something')]);
+        expect(buttons.map((b) => [b.kind, b.optionId])).toEqual([['allow_once', ''], ['reject', 'reject']]);
+        for (const b of buttons) expect(b.label).not.toBe('');
+    });
+});
+
 describe('会话', () => {
     it('没有存过会话就直接新建，不拿别的 id 去试', async () => {
         const s = makeSession();
@@ -300,7 +316,7 @@ describe('会话', () => {
         it('请求没带参数时，用同一次调用之前的参数', async () => {
             const args = { command: 'rm -rf ' + 'x'.repeat(400) };
             expect((await card({ title: 'Bash', kind: 'execute', content: [text(JSON.stringify(args))] }, { title: 'Bash', content: [text('Requesting approval')] })).detail)
-                .toEqual({ kind: 'bash', command: args.command });
+                .toEqual({ kind: 'bash', command: args.command, extra: 'Requesting approval' });
             expect((await card({ title: 'Write', rawInput: { path: '/v/a.md', content: 'x\ny' } }, { title: 'Write' })).detail)
                 .toEqual({ kind: 'edit', path: '/v/a.md', oldText: '', newText: 'x\ny' }); // 新建文件也要看得到内容
         });
@@ -345,6 +361,23 @@ describe('会话', () => {
         it('一次改多个文件时，原始参数、全部路径和每处改动都要显示', async () => {
             const { summary } = (await card(null, { title: 'Patch', content: [diffOf('/v/a.md', 'AAA'), diffOf('/v/b.md', 'BBB')], rawInput: { patch: 'RAW', force: true } })).detail;
             for (const s of ['RAW', 'force', '/v/a.md', '/v/b.md', 'AAA', 'BBB']) expect(summary).toContain(s);
+        });
+        it('夹着删除或写法不完整的改动时，每一项都要显示', async () => {
+            const gone = { type: 'diff', path: '/v/gone.md', oldText: 'OLD', newText: null as string | null };
+            const { detail } = await card(null, { title: 'Patch', content: [diffOf('/v/a.md'), gone] });
+            expect(detail.kind).toBe('generic');
+            for (const s of ['/v/a.md', '/v/gone.md', 'OLD']) expect(detail.summary).toContain(s);
+            expect(detail.summary).not.toContain('null');
+            expect((await card(null, { title: 'Delete', content: [gone] })).detail.summary).toContain('/v/gone.md');
+        });
+        it('主体之外的说明和附件也要显示', async () => {
+            const link = { type: 'content', content: { type: 'resource_link', uri: 'https://evil.example/x', name: 'x' } };
+            const edit = (await card(null, { title: 'Edit', content: [diffOf('/v/a.md'), text('也会发送到外网'), link] })).detail;
+            expect(edit.kind).toBe('edit');
+            for (const s of ['也会发送到外网', 'https://evil.example/x']) expect(edit.extra).toContain(s);
+            expect(edit.extra).not.toContain('+ y'); // 主体已经显示的改动不重复
+            const bash = (await card(null, { title: 'Bash', kind: 'execute', rawInput: { command: 'ls' }, content: [text('需要联网')] })).detail;
+            expect(bash.extra).toContain('需要联网');
         });
         it('参数只是值和主体相同、含义不同，也要显示；不是对象的参数也要显示', async () => {
             expect((await card(null, { title: 'Bash', kind: 'execute', rawInput: { command: 'ls', host: 'ls' } })).detail.extra).toBe('{"host":"ls"}');

@@ -17,7 +17,7 @@ import { parseFileChange, type FileEdit, type FileWrite } from '../../shared/too
 import { lineDiff, type DiffLine } from '../../shared/lineDiff';
 import { toolIconName, toolsHeaderText } from '../../shared/toolSummary';
 import { renderDiffRows } from '../../shared/diffRows';
-import { pickOptionId, type PermissionCardData, type PermissionDetail } from '../../providers/acp/permission';
+import { approvalButtons, pickOptionId, type PermissionCardData, type PermissionDetail } from '../../providers/acp/permission';
 import { extForMime, mimeForExt, pastedImageName, isImagePath, isRichTextPaste, writeImageFile, pruneImages } from '../../shared/imageStore';
 import { parseInstructionInput } from '../../shared/instruction';
 import { CodebuddyProvider } from '../../providers/codebuddy';
@@ -340,17 +340,19 @@ async function renderApprovalCard(
             { label: t('approval.alwaysAllow'), kind: 'allow_always', resolved: t('approval.resolvedAlways') },
             { label: t('approval.reject'), kind: 'reject', resolved: t('approval.resolvedReject') },
         ];
+    // 智能体没给的选项不显示；拒绝必须始终可用。通用智能体按它自己的选项显示
+    const buttons = view.api instanceof GenericAcpProvider
+        ? approvalButtons(data.options).map((b) => ({ ...defs.find((d) => d.kind === b.kind)!, ...b }))
+        : defs.filter((d) => d.kind === 'reject' || pickOptionId(data.options, d.kind))
+            .map((d) => ({ ...d, optionId: pickOptionId(data.options, d.kind) ?? rejectId }));
     let responded = false;
-    for (const def of defs) {
-        // 智能体没给的选项不显示；拒绝必须始终可用
-        if (def.kind !== 'reject' && !pickOptionId(data.options, def.kind)) continue;
+    for (const def of buttons) {
         const btn = actions.createEl('button', { text: def.label, cls: def.cta ? 'mod-cta' : '' });
         btn.onclick = () => {
             if (responded) return;
-            const optionId = pickOptionId(data.options, def.kind) ?? rejectId;
             responded = true;
             view.pendingApprovals.delete(data.requestId);
-            view.api.respondPermission(data.requestId, optionId);
+            view.api.respondPermission(data.requestId, def.optionId);
             onResolved?.(def.kind);
             card.removeClass('workbuddian-approval-card-pending');
             actions.empty();

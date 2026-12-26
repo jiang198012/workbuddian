@@ -3552,22 +3552,26 @@ function clip(text2, max) {
 var items = (v) => Array.isArray(v) ? v.map(asRecord2) : [];
 var joinLines = (values) => [...new Set(values.filter((s) => typeof s === "string" && !!s))].join("\n");
 var rawText = (v) => v === void 0 || v === null || JSON.stringify(v) === "{}" ? "" : JSON.stringify(v);
+function describeContent(content) {
+  const diff = (d) => [
+    d.path,
+    ...typeof d.oldText === "string" ? [`- ${d.oldText}`] : [],
+    ...typeof d.newText === "string" ? [`+ ${d.newText}`] : []
+  ].join("\n");
+  return [
+    clip(joinLines(content.filter((c) => c.type === "diff").map(diff)), 8e3),
+    clip(joinLines(content.filter((c) => c.type !== "diff").map((c) => {
+      var _a, _b;
+      return (_b = asRecord2(c.content).text) != null ? _b : JSON.stringify((_a = c.content) != null ? _a : c);
+    })), 2e3)
+  ];
+}
 function describeToolCall(toolCall) {
   const content = items(toolCall.content);
-  const diffs = content.filter((c) => c.type === "diff");
   return [
     clip(rawText(toolCall.rawInput), 8e3),
-    clip(joinLines([...items(toolCall.locations), ...diffs].map((x) => x.path)), 2e3),
-    clip(joinLines(diffs.map((d) => {
-      var _a;
-      return `${d.path}
-- ${(_a = d.oldText) != null ? _a : ""}
-+ ${d.newText}`;
-    })), 8e3),
-    clip(joinLines(content.filter((c) => c.type !== "diff").map((c) => {
-      var _a;
-      return (_a = asRecord2(c.content).text) != null ? _a : JSON.stringify(c);
-    })), 1e3)
+    clip(joinLines([...items(toolCall.locations), ...content].map((x) => x.path)), 2e3),
+    ...describeContent(content)
   ].filter(Boolean).join("\n");
 }
 function completeDetail(detail, toolName, toolCall) {
@@ -3586,7 +3590,11 @@ function completeDetail(detail, toolName, toolCall) {
   const extra = joinLines([
     toolCall.title !== toolName ? clip(String((_a = toolCall.title) != null ? _a : ""), 500) : "",
     clip(rawText(rest), 8e3),
-    clip(joinLines(items(toolCall.locations).map((l) => l.path).filter((path8) => path8 !== shown.path)), 2e3)
+    clip(joinLines(items(toolCall.locations).map((l) => l.path).filter((path8) => path8 !== shown.path)), 2e3),
+    ...describeContent(items(toolCall.content).filter((c) => {
+      var _a2;
+      return !(detail.kind === "edit" && c.type === "diff" && c.path === detail.path && ((_a2 = c.oldText) != null ? _a2 : "") === detail.oldText && c.newText === detail.newText);
+    }))
   ]);
   return extra ? { ...detail, extra } : detail;
 }
@@ -3628,6 +3636,12 @@ function mapPermissionRequest(requestId, params, profile = ACP_DEFAULT_PROFILE) 
 }
 function buildPermissionResult(optionId) {
   return { outcome: { outcome: "selected", optionId } };
+}
+var APPROVAL_KINDS = ["allow_once", "allow_always", "reject"];
+function approvalButtons(options) {
+  const labels = { allow_once: t("approval.allow"), allow_always: t("approval.alwaysAllow"), reject: t("approval.reject") };
+  const buttons = APPROVAL_KINDS.flatMap((kind) => options.filter((o) => o.kind.startsWith(kind)).map((o) => ({ kind, optionId: o.optionId, label: o.label ? `${labels[kind]}: ${o.label}` : labels[kind] })));
+  return buttons.some((b) => b.kind === "reject") ? buttons : [...buttons, { kind: "reject", optionId: "reject", label: labels.reject }];
 }
 function pickOptionId(options, kindPrefix) {
   const hit = options.find((o) => kindPrefix === "allow_once" ? o.kind === "allow_once" : o.kind.startsWith(kindPrefix));
@@ -5961,11 +5975,12 @@ function inputOf(update) {
   }
 }
 var normalizeToolCall = (update) => {
-  const diffs = (Array.isArray(update.content) ? update.content.map(rec2) : []).filter((c) => c.type === "diff" && typeof c.path === "string" && typeof c.newText === "string");
+  var _a;
+  const diffs = (Array.isArray(update.content) ? update.content.map(rec2) : []).filter((c) => c.type === "diff");
   if (diffs.length > 1)
     return { rawInput: { files: diffs.map((d) => d.path) } };
-  if (diffs.length) {
-    const [{ path: path8, oldText, newText }] = diffs;
+  const { path: path8, oldText, newText } = (_a = diffs[0]) != null ? _a : {};
+  if (typeof path8 === "string" && typeof newText === "string") {
     return typeof oldText === "string" ? { toolName: "Edit", rawInput: { file_path: path8, old_string: oldText, new_string: newText } } : { toolName: "Write", rawInput: { file_path: path8, content: newText } };
   }
   const input = inputOf(update);
@@ -7926,19 +7941,19 @@ async function renderApprovalCard(view, container, data, onResolved) {
     { label: t("approval.alwaysAllow"), kind: "allow_always", resolved: t("approval.resolvedAlways") },
     { label: t("approval.reject"), kind: "reject", resolved: t("approval.resolvedReject") }
   ];
+  const buttons = view.api instanceof GenericAcpProvider ? approvalButtons(data.options).map((b) => ({ ...defs.find((d) => d.kind === b.kind), ...b })) : defs.filter((d) => d.kind === "reject" || pickOptionId(data.options, d.kind)).map((d) => {
+    var _a2;
+    return { ...d, optionId: (_a2 = pickOptionId(data.options, d.kind)) != null ? _a2 : rejectId };
+  });
   let responded = false;
-  for (const def of defs) {
-    if (def.kind !== "reject" && !pickOptionId(data.options, def.kind))
-      continue;
+  for (const def of buttons) {
     const btn = actions.createEl("button", { text: def.label, cls: def.cta ? "mod-cta" : "" });
     btn.onclick = () => {
-      var _a2;
       if (responded)
         return;
-      const optionId = (_a2 = pickOptionId(data.options, def.kind)) != null ? _a2 : rejectId;
       responded = true;
       view.pendingApprovals.delete(data.requestId);
-      view.api.respondPermission(data.requestId, optionId);
+      view.api.respondPermission(data.requestId, def.optionId);
       onResolved == null ? void 0 : onResolved(def.kind);
       card.removeClass("workbuddian-approval-card-pending");
       actions.empty();

@@ -70,18 +70,27 @@ const joinLines = (values: unknown[]) => [...new Set(values.filter((s): s is str
 /** 参数的原样文字；空对象和没有参数时为空 */
 const rawText = (v: unknown) => (v === undefined || v === null || JSON.stringify(v) === '{}' ? '' : JSON.stringify(v));
 
+/** content 里的每一项都要有显示：改动、说明文字，以及链接等其他内容 */
+function describeContent(content: Array<Record<string, unknown>>): string[] {
+    const diff = (d: Record<string, unknown>) => [
+        d.path, ...(typeof d.oldText === 'string' ? [`- ${d.oldText}`] : []), ...(typeof d.newText === 'string' ? [`+ ${d.newText}`] : []),
+    ].join('\n');
+    return [
+        clip(joinLines(content.filter((c) => c.type === 'diff').map(diff)), 8000),
+        clip(joinLines(content.filter((c) => c.type !== 'diff').map((c) => asRecord(c.content).text ?? JSON.stringify(c.content ?? c))), 2000),
+    ];
+}
+
 /**
  * 标准 ACP 的通用卡片：原始参数、涉及的文件、每处改动和说明都列出来。
  * 参数和路径在前，各段单独限长：说明文字可以很长，不能把它们挤掉。
  */
 function describeToolCall(toolCall: Record<string, unknown>): string {
     const content = items(toolCall.content);
-    const diffs = content.filter((c) => c.type === 'diff');
     return [
         clip(rawText(toolCall.rawInput), 8000),
-        clip(joinLines([...items(toolCall.locations), ...diffs].map((x) => x.path)), 2000),
-        clip(joinLines(diffs.map((d) => `${d.path}\n- ${d.oldText ?? ''}\n+ ${d.newText}`)), 8000),
-        clip(joinLines(content.filter((c) => c.type !== 'diff').map((c) => asRecord(c.content).text ?? JSON.stringify(c))), 1000),
+        clip(joinLines([...items(toolCall.locations), ...content].map((x) => x.path)), 2000),
+        ...describeContent(content),
     ].filter(Boolean).join('\n');
 }
 
@@ -101,6 +110,8 @@ function completeDetail(detail: PermissionDetail, toolName: string, toolCall: Re
         toolCall.title !== toolName ? clip(String(toolCall.title ?? ''), 500) : '',
         clip(rawText(rest), 8000),
         clip(joinLines(items(toolCall.locations).map((l) => l.path).filter((path) => path !== shown.path)), 2000),
+        ...describeContent(items(toolCall.content).filter((c) => !(detail.kind === 'edit' && c.type === 'diff'
+            && c.path === detail.path && (c.oldText ?? '') === detail.oldText && c.newText === detail.newText))),
     ]);
     return extra ? { ...detail, extra } : detail;
 }
@@ -163,6 +174,20 @@ export function mapPermissionRequest(
 /** client 应答线形：{"result":{"outcome":{"outcome":"selected","optionId":"..."}}}（traffic.jsonl 实证） */
 export function buildPermissionResult(optionId: string): { outcome: { outcome: 'selected'; optionId: string } } {
     return { outcome: { outcome: 'selected', optionId } };
+}
+
+type ApprovalKind = 'allow_once' | 'allow_always' | 'reject';
+const APPROVAL_KINDS: readonly ApprovalKind[] = ['allow_once', 'allow_always', 'reject'];
+
+/**
+ * 标准 ACP 的批准按钮：每个选项一个，写明智能体给的名字。
+ * “总是允许”可能只管这次会话，也可能永久生效，只写我们自己的说法会让人误会。
+ */
+export function approvalButtons(options: PermissionOptionData[]): Array<{ label: string; kind: ApprovalKind; optionId: string }> {
+    const labels: Record<ApprovalKind, string> = { allow_once: t('approval.allow'), allow_always: t('approval.alwaysAllow'), reject: t('approval.reject') };
+    const buttons = APPROVAL_KINDS.flatMap((kind) => options.filter((o) => o.kind.startsWith(kind))
+        .map((o) => ({ kind, optionId: o.optionId, label: o.label ? `${labels[kind]}: ${o.label}` : labels[kind] })));
+    return buttons.some((b) => b.kind === 'reject') ? buttons : [...buttons, { kind: 'reject', optionId: 'reject', label: labels.reject }];
 }
 
 /** 按 kind 找 optionId；allow_once 精确匹配以免撞上 allow_always */
