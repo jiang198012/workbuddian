@@ -112,6 +112,11 @@ export function mapToolCallUpdate(
         const rawOutput = update.rawOutput as { type?: unknown; text?: unknown } | undefined;
         if (rawOutput?.type === 'text' && typeof rawOutput.text === 'string') {
             chunk.toolOutput = rawOutput.text;
+        } else if (profile.standard && Array.isArray(update.content)) {
+            const texts = (update.content as Array<{ content?: { text?: unknown } } | null>)
+                .map((c) => c?.content?.text).filter((text): text is string => typeof text === 'string');
+            // 有的智能体把输出包在代码块里，界面本来就按代码显示
+            if (texts.length) chunk.toolOutput = texts.join('\n').replace(/^```\w*\n([\s\S]*?)\n?```$/, '$1');
         }
         return chunk;
     }

@@ -258,6 +258,37 @@ export function resolveHermesPath(customPath: string): string {
     return onPath ?? 'hermes';
 }
 
+/**
+ * 通用 ACP 智能体的命令：写了路径就原样使用，只写名字就去 PATH 和常见安装目录里找。
+ * nvm 和 fnm 只在终端里改 PATH，从访达启动的 Obsidian 看不到，所以自己找（nvm 按版本从新到旧，fnm 用默认版本）。
+ */
+export function resolveAgentCommand(command: string): string {
+    const name = command.trim().replace(/^~(?=[\\/])/, home());
+    if (!name || /[\\/]/.test(name)) return name;
+    const files = isWin() && !path.extname(name) ? [`${name}.exe`, `${name}.cmd`] : [name];
+    const nvm = path.join(home(), '.nvm', 'versions', 'node');
+    let versions: string[] = [];
+    try {
+        versions = fs.readdirSync(nvm).sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
+    } catch { /* 没装 nvm */ }
+    const dirs = [
+        ...nodeCandidates().filter(Boolean).map((p) => path.dirname(p)),
+        ...versions.map((v) => path.join(nvm, v, 'bin')),
+        ...[path.join(home(), '.local', 'share', 'fnm'), path.join(home(), 'Library', 'Application Support', 'fnm')]
+            .map((dir) => path.join(dir, 'aliases', 'default', 'bin')),
+        path.join(env('APPDATA'), 'fnm', 'aliases', 'default'),
+        path.join(home(), '.bun', 'bin'),
+        path.join(home(), '.opencode', 'bin'),
+    ];
+    return findOnPath(files) ?? firstHit(dirs.flatMap((dir) => files.map((file) => path.join(dir, file)))) ?? name;
+}
+
+/** npm 装的智能体靠 `env node` 启动，而从访达启动的 Obsidian 的 PATH 里没有 node */
+export function agentEnv(scriptPath: string, nodePath: string): NodeJS.ProcessEnv {
+    const dirs = [scriptPath, nodePath || resolveAgentCommand('node')].filter((p) => path.isAbsolute(p)).map((p) => path.dirname(p));
+    return { ...process.env, PATH: [...new Set(dirs), env('PATH')].join(isWin() ? ';' : ':') };
+}
+
 // ===== 跨平台 spawn 策略辅助函数 =====
 
 const WRAPPER_EXTS = new Set(['.cmd', '.exe', '.bat']);

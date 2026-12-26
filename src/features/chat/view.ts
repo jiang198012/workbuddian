@@ -1,7 +1,7 @@
 import { ItemView, Component, MarkdownView, setIcon } from 'obsidian';
 import type { WorkspaceLeaf } from 'obsidian';
 import { ConversationManager } from '../../core/session/manager';
-import { CodebuddyProvider } from '../../providers/codebuddy';
+import type { ChatProvider } from '../../providers';
 import { HermesProvider } from '../../providers/hermes';
 import { type Conversation, type ConversationDraft, type ConversationWorkspace, type WorkbuddianSettings } from '../../types';
 import { resolveConversationWorkspace } from '../../shared/chatWorkspace';
@@ -23,7 +23,7 @@ export const VIEW_TYPE_CHAT = "workbuddian-panel";
 
 export class WorkbuddianChatView extends ItemView {
     manager: ConversationManager;
-    api: CodebuddyProvider | HermesProvider;
+    api: ChatProvider;
     settings: WorkbuddianSettings;
     messageContainer!: HTMLElement;
     inputEl!: HTMLTextAreaElement;
@@ -84,7 +84,7 @@ export class WorkbuddianChatView extends ItemView {
         return adapter.basePath;
     }
 
-    constructor(leaf: WorkspaceLeaf, api: CodebuddyProvider | HermesProvider, manager: ConversationManager, settings: WorkbuddianSettings, loadDataCallback: () => Promise<Conversation[]>, saveSettingsCallback: () => Promise<void>, readonly setupHint: SetupHint) {
+    constructor(leaf: WorkspaceLeaf, api: ChatProvider, manager: ConversationManager, settings: WorkbuddianSettings, loadDataCallback: () => Promise<Conversation[]>, saveSettingsCallback: () => Promise<void>, readonly setupHint: SetupHint) {
         super(leaf);
         this.api = api;
         // 检测结果、用户确认等状态变化时就地刷新顶条

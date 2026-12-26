@@ -21,7 +21,7 @@ import { pickOptionId, type PermissionCardData, type PermissionDetail } from '..
 import { extForMime, mimeForExt, pastedImageName, isImagePath, isRichTextPaste, writeImageFile, pruneImages } from '../../shared/imageStore';
 import { parseInstructionInput } from '../../shared/instruction';
 import { CodebuddyProvider } from '../../providers/codebuddy';
-import { HermesProvider } from '../../providers/hermes';
+import { GenericAcpProvider } from '../../providers/generic';
 import { AcpStartFailure } from '../../providers/acp/provider';
 import { openInstructionModal } from './instructionModal';
 import { openResumeModal } from './resumeModal';
@@ -342,11 +342,12 @@ async function renderApprovalCard(
         ];
     let responded = false;
     for (const def of defs) {
+        // 智能体没给的选项不显示；拒绝必须始终可用
+        if (def.kind !== 'reject' && !pickOptionId(data.options, def.kind)) continue;
         const btn = actions.createEl('button', { text: def.label, cls: def.cta ? 'mod-cta' : '' });
         btn.onclick = () => {
             if (responded) return;
-            const optionId = pickOptionId(data.options, def.kind);
-            if (!optionId) return;
+            const optionId = pickOptionId(data.options, def.kind) ?? rejectId;
             responded = true;
             view.pendingApprovals.delete(data.requestId);
             view.api.respondPermission(data.requestId, optionId);
@@ -479,6 +480,7 @@ function renderApprovalDetail(body: HTMLElement, detail: PermissionDetail): void
             body.createEl('pre', { cls: 'workbuddian-approval-card-cmd', text: detail.command });
             return;
         case 'generic':
+            body.addClass('workbuddian-approval-card-text');
             body.setText(detail.summary);
             return;
         default:
@@ -790,13 +792,15 @@ export function updateModelButton(view: WorkbuddianChatView, btn: HTMLElement, i
 
 /** 弹出模型选择菜单（供悬停/点击触发），选中后写设置 + 灌 CLI + 更新按钮文字 + 持久化 */
 export async function openModelMenu(view: WorkbuddianChatView, btn: HTMLElement) {
-    let catalogFailed = false;
-    if (view.api instanceof CodebuddyProvider || view.api instanceof HermesProvider) {
-        try { await view.api.refreshAvailableModels(view.vaultPath); }
-        catch { catalogFailed = true; new Notice(t('model.catalogUnavailable')); }
+    let catalogError = '';
+    try { await view.api.refreshAvailableModels(view.vaultPath); }
+    catch (e) {
+        // 通用智能体的报错写明了原因（没装、没登录等）
+        catalogError = view.api instanceof GenericAcpProvider && e instanceof Error ? e.message : t('model.catalogUnavailable');
+        new Notice(catalogError);
     }
     const menu = new Menu();
-    if (catalogFailed) menu.addItem(item => item.setTitle(t('model.catalogUnavailable')).setDisabled(true));
+    if (catalogError) menu.addItem(item => item.setTitle(catalogError).setDisabled(true));
     const workspace = view.getActiveWorkspace();
     updateModelButton(view, btn, workspace.model);
     const availableModels = view.api.getAvailableModels();

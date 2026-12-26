@@ -58,6 +58,17 @@ function buildDetail(toolName: string, rawInput: Record<string, unknown>, isPlan
     return { kind: 'generic', summary: summarize(rawInput) };
 }
 
+/** 标准 ACP 没有可识别的参数时：说明文字、涉及的文件和参数都列出来，让人看清在批准什么 */
+function describeToolCall(toolCall: Record<string, unknown>, rawInput: Record<string, unknown>): string {
+    const items = (v: unknown) => (Array.isArray(v) ? v.map(asRecord) : []);
+    const lines = [
+        ...items(toolCall.content).map((c) => asRecord(c.content).text),
+        ...items(toolCall.locations).map((l) => l.path),
+        Object.keys(rawInput).length ? JSON.stringify(rawInput) : '',
+    ].filter((s): s is string => typeof s === 'string' && !!s);
+    return [...new Set(lines)].join('\n').slice(0, 4000);
+}
+
 /** session/request_permission 的 params → 批准卡数据；DeferExecuteTool（rawInput.toolName==='ExitPlanMode'）特化为计划批准 */
 export function mapPermissionRequest(
     requestId: number,
@@ -81,6 +92,8 @@ export function mapPermissionRequest(
     // 2.177 起 CLI 也会直接调用 ExitPlanMode，此时入参为空，只有工具名
     const isPlan = rawToolName === 'ExitPlanMode' || toolName === 'ExitPlanMode';
     const isQuestion = profile.supportsQuestions && toolName === 'AskUserQuestion';
+    const withDescription = (detail: PermissionDetail): PermissionDetail => (profile.standard && detail.kind === 'generic'
+        ? { kind: 'generic', summary: describeToolCall(toolCall, rawInput) } : detail);
     const options: PermissionOptionData[] = (Array.isArray(p.options) ? p.options : [])
         .map((o) => {
             const rec = asRecord(o);
@@ -101,7 +114,7 @@ export function mapPermissionRequest(
                 toolCallId: typeof toolCall.toolCallId === 'string' ? toolCall.toolCallId : '',
                 questions: parseAskQuestions(rawInput),
             }
-            : buildDetail(toolName, rawInput, isPlan),
+            : withDescription(buildDetail(toolName, rawInput, isPlan)),
         options,
         isPlanApproval: isPlan,
     };

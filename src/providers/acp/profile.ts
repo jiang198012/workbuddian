@@ -1,6 +1,7 @@
 import type { PermissionMode } from '../../shared/cliOptions';
 import { resolveCodebuddyPath } from '../../utils/cliPath';
 import type { AcpUpdate } from './events';
+import type { StandardAcp } from './standard';
 
 /** applyRemoteModel 对传输层的最小依赖（AcpClient/AcpClientFacade 天然满足） */
 export interface ModelConfigClient {
@@ -9,7 +10,9 @@ export interface ModelConfigClient {
 
 /** 后端方言剖面：ACP 共享引擎与具体 CLI 之间的全部差异点 */
 export interface AcpBackendProfile {
-    readonly id: 'codebuddy' | 'hermes';
+    readonly id: 'codebuddy' | 'hermes' | 'acp';
+    /** 有值 = 严格按 ACP 标准管理会话、权限和模型；CodeBuddy 和 Hermes 有各自的特殊行为，不用它 */
+    readonly standard?: StandardAcp;
     /** CLI 路径解析；空值表示未找到可用的后端，不得自动切换其他产品。 */
     resolveCliPath(customPath: string): string;
     /** spawn 时 CLI 后的 ACP 入口参数 */

@@ -1,6 +1,6 @@
 import { execFile, spawn, spawnSync } from 'child_process';
 import {
-    findNodeExecutable, isBareFallback, isCliFileMissing, isWindowsWrapper, isWorkbuddyBundledCli, needsWindowsShell,
+    agentEnv, findNodeExecutable, isBareFallback, isCliFileMissing, isWindowsWrapper, isWorkbuddyBundledCli, needsWindowsShell,
     shellCommand, shellJson,
 } from '../../utils/cliPath';
 import { bbLog, bbError } from '../../shared/logBuffer';
@@ -150,6 +150,8 @@ export class AcpClient {
     private loadingSessions = new Set<string>();
     loadInFlight(sessionId: string): boolean { return this.loadingSessions.has(sessionId); }
  // session/prompt 串行队列
+    /** agent 请求的 id 可以是字符串，界面层只认数字：用负数代替，应答时换回来 */
+    private readonly wireIds = new Map<number, string>();
     private promptQueued = 0; // 队列中未落账的 prompt 数（>0 时后续 prompt 记排队日志）
     /** prompt 挂死兜底（provider 轮级超时 + 宽限）：CLI 连 cancel 都不应答时由此断链，队列才能放行后续 prompt */
     promptTimeoutMs = 6 * 60_000;
@@ -198,7 +200,7 @@ export class AcpClient {
         this.disposed = false;
         const generation = this.generation;
         const start = this.profile.id === 'codebuddy' && cwd
-            ? this.startWorkbuddy(cwd, generation) : this.spawnAndHandshake();
+            ? this.startWorkbuddy(cwd, generation) : this.spawnAndHandshake(this.profile.standard ? cwd : '');
         this.startPromise = start.then(
             () => { if (this.generation === generation) this.startPromise = null; },
             (e) => { if (this.generation === generation) this.startPromise = null; throw e; },
@@ -268,13 +270,19 @@ export class AcpClient {
 
     respond(requestId: number, result: unknown): void {
         if (!this.running) { bbLog('[WB] acp respond 时连接不在:', requestId); return; }
-        this.write({ jsonrpc: '2.0', id: requestId, result });
+        this.write({ jsonrpc: '2.0', id: this.takeWireId(requestId), result });
     }
 
     /** 对 agent→client 请求的错误应答（未支持的方法）：防止 CLI 干等响应把 prompt 挂死 */
     respondError(requestId: number, message: string): void {
         if (!this.running) return;
-        this.write({ jsonrpc: '2.0', id: requestId, error: { code: -32601, message } });
+        this.write({ jsonrpc: '2.0', id: this.takeWireId(requestId), error: { code: -32601, message } });
+    }
+
+    private takeWireId(requestId: number): number | string {
+        const id = this.wireIds.get(requestId) ?? requestId;
+        this.wireIds.delete(requestId);
+        return id;
     }
 
     /** 登录状态变化后强制重启 CLI；已握手过则通知 provider 将会话标记 stale */
@@ -434,13 +442,18 @@ export class AcpClient {
     private handleLine(line: string): void {
         let msg: {
             id?: unknown; method?: unknown; params?: unknown; result?: unknown;
-            error?: { message?: string; data?: { details?: unknown; statusCode?: unknown } };
+            error?: { code?: unknown; message?: string; data?: { details?: unknown; statusCode?: unknown } };
         };
         try {
             msg = JSON.parse(line);
         } catch {
             bbLog('[WB] acp 非 JSON 行:', line.slice(0, 200));
             return;
+        }
+        if (typeof msg.method === 'string' && typeof msg.id === 'string') {
+            const alias = -this.nextId++;
+            this.wireIds.set(alias, msg.id);
+            msg.id = alias;
         }
         if (typeof msg.method === 'string' && msg.id !== undefined) {
             // agent → client 请求（目前只见 session/request_permission）
@@ -468,6 +481,8 @@ export class AcpClient {
                 const message = (typeof details === 'string' && details.trim() ? details : msg.error.message) || 'acp rpc error';
                 p.reject(this.profile.id === 'codebuddy' && isAuthError(message)
                     ? this.authError(message, msg.error.data?.statusCode)
+                    // ACP 规定 -32000 表示要先登录
+                    : this.profile.standard && (msg.error.code === -32000 || isAuthError(message)) ? new AcpStartError('auth-required', message)
                     : new Error(message));
                 return;
             }
@@ -519,6 +534,11 @@ export class AcpClient {
     }
 
     private reportModels(result: unknown): void {
+        if (this.profile.standard) {
+            const catalog = this.profile.standard.readModels(result);
+            if (catalog) this.events.onModels(catalog.models, catalog.currentModelId);
+            return;
+        }
         const payload = (result as {
             models?: {
                 availableModels?: Array<{ modelId?: unknown; name?: unknown }>;
@@ -552,14 +572,19 @@ export class AcpClient {
             }
             const extraArgs = needsWindowsShell(this.scriptPath) ? shellExtraArgs(this.extraArgs) : this.extraArgs;
             const acpArgs = [...this.profile.acpArgs, ...extraArgs];
+            // 经 cmd.exe 启动时 Node 不给参数加引号
+            const directArgs = needsWindowsShell(this.scriptPath) ? acpArgs.map((a) => (/[\s&|<>^()]/.test(a) ? `"${a}"` : a)) : acpArgs;
             const { command, args, shell } = this.profile.spawnViaNode
                 ? buildSpawnCommand(this.scriptPath, this.nodePath, acpArgs)
                 // 非 JS CLI（如 hermes 的 bash shim）：直接 spawn，与 wrapper/bare 分支同策略
-                : { command: this.scriptPath, args: acpArgs, shell: needsWindowsShell(this.scriptPath) };
+                : { command: this.scriptPath, args: directArgs, shell: needsWindowsShell(this.scriptPath) };
             let proc: ReturnType<typeof spawn>;
             try {
                 // windowsHide：经 cmd.exe 启动 .cmd 包装器时不闪控制台窗口（#15）
-                proc = spawn(shellCommand(command, shell), args, { shell, windowsHide: true, ...(cwd ? { cwd } : {}) });
+                proc = spawn(shellCommand(command, shell), args, {
+                    shell, windowsHide: true, ...(cwd ? { cwd } : {}),
+                    ...(this.profile.standard ? { env: agentEnv(this.scriptPath, this.nodePath) } : {}),
+                });
             } catch (e) {
                 reject(new AcpStartError('cli-not-found', String(e)));
                 return;
@@ -636,8 +661,9 @@ export class AcpClient {
             this.request('initialize', {
                 protocolVersion: 1,
                 clientCapabilities: this.clientCapabilities(this.profile.supportsQuestions),
-            }).then(() => {
+            }).then((result) => {
                 if (settled) return;
+                this.profile.standard?.onInitialize(result);
                 settled = true;
                 clearTimeout(timer);
                 this.handshakeDone = true;

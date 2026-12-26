@@ -1351,6 +1351,13 @@ button.workbuddian-setup-link[data-setup='toggle'] { text-decoration: underline;
     font-size: var(--font-ui-smaller);
 }
 
+.workbuddian-approval-card-text {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    max-height: 240px;
+    overflow-y: auto;
+}
+
 .workbuddian-approval-card-cmd {
     margin: 5px 0;
     white-space: pre-wrap;
