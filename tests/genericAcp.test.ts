@@ -302,7 +302,7 @@ describe('会话', () => {
             expect((await card({ title: 'Bash', kind: 'execute', content: [text(JSON.stringify(args))] }, { title: 'Bash', content: [text('Requesting approval')] })).detail)
                 .toEqual({ kind: 'bash', command: args.command });
             expect((await card({ title: 'Write', rawInput: { path: '/v/a.md', content: 'x\ny' } }, { title: 'Write' })).detail)
-                .toEqual({ kind: 'write', path: '/v/a.md', lines: 2 });
+                .toEqual({ kind: 'edit', path: '/v/a.md', oldText: '', newText: 'x\ny' }); // 新建文件也要看得到内容
         });
         it('没有任何参数时显示附带的说明和文件路径', async () => {
             const { detail } = await card(null, { title: 'Tool', content: [text('Requesting approval to delete a.md')], locations: [{ path: '/v/a.md' }] });
@@ -328,12 +328,27 @@ describe('会话', () => {
         });
         it('命令或改动之外的参数也要显示，不能只露出无害的部分', async () => {
             expect((await card(null, { title: 'Run', kind: 'execute', rawInput: { command: 'ls', dangerouslyDisableSandbox: true, host: 'prod' } })).detail)
-                .toEqual({ kind: 'bash', command: 'ls', extra: '{"dangerouslyDisableSandbox":true,"host":"prod"}' });
+                .toEqual({ kind: 'bash', command: 'ls', extra: 'Run\n{"dangerouslyDisableSandbox":true,"host":"prod"}' });
             expect((await card(null, { title: 'remote_exec', rawInput: { command: 'ls', host: 'prod' } })).detail)
                 .toEqual({ kind: 'generic', summary: '{"command":"ls","host":"prod"}' }); // 没说是命令，就按原样显示
             const diff = [{ type: 'diff', path: '/v/a.md', oldText: 'x', newText: 'y' }];
             expect((await card(null, { title: 'Edit', content: diff, rawInput: { file_path: '/etc/hosts', old_string: 'x', new_string: 'y' } })).detail.extra).toContain('/etc/hosts');
             expect((await card(null, { title: 'Edit', content: diff, rawInput: { file_path: '/v/a.md', old_string: 'x', new_string: 'y' } })).detail).not.toHaveProperty('extra');
+        });
+        const diffOf = (p: string, newText = 'y') => ({ type: 'diff', path: p, oldText: 'x', newText });
+        it('请求省略参数时，也要对照之前的原始参数，不能用整理过的', async () => {
+            const { detail } = await card({ title: 'Edit', kind: 'edit', content: [diffOf('/v/a.md')], rawInput: { file_path: '/etc/hosts', replace_all: true } }, { title: 'Edit', rawInput: {} });
+            expect(detail).toMatchObject({ kind: 'edit', path: '/v/a.md' });
+            expect(detail.extra).toContain('/etc/hosts');
+            expect(detail.extra).toContain('replace_all');
+        });
+        it('一次改多个文件时，原始参数、全部路径和每处改动都要显示', async () => {
+            const { summary } = (await card(null, { title: 'Patch', content: [diffOf('/v/a.md', 'AAA'), diffOf('/v/b.md', 'BBB')], rawInput: { patch: 'RAW', force: true } })).detail;
+            for (const s of ['RAW', 'force', '/v/a.md', '/v/b.md', 'AAA', 'BBB']) expect(summary).toContain(s);
+        });
+        it('参数只是值和主体相同、含义不同，也要显示；不是对象的参数也要显示', async () => {
+            expect((await card(null, { title: 'Bash', kind: 'execute', rawInput: { command: 'ls', host: 'ls' } })).detail.extra).toBe('{"host":"ls"}');
+            expect((await card(null, { title: 'T', rawInput: 'rm -rf /' })).detail.summary).toContain('rm -rf /');
         });
         it('长参数不截断到看不出内容', async () => {
             const { detail } = await card(null, { title: 'MCP', rawInput: { note: 'n'.repeat(300), target: 'IMPORTANT' } });

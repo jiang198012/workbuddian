@@ -3549,21 +3549,46 @@ function buildDetail(toolName, rawInput, isPlan) {
 function clip(text2, max) {
   return text2.length <= max ? text2 : text2.slice(0, max) + t("approval.clipped").replace("{count}", String(text2.length - max));
 }
-function describeToolCall(toolCall, rawInput) {
-  const items = (v) => Array.isArray(v) ? v.map(asRecord2) : [];
-  const join11 = (values) => values.filter((s) => typeof s === "string" && !!s).join("\n");
+var items = (v) => Array.isArray(v) ? v.map(asRecord2) : [];
+var joinLines = (values) => [...new Set(values.filter((s) => typeof s === "string" && !!s))].join("\n");
+var rawText = (v) => v === void 0 || v === null || JSON.stringify(v) === "{}" ? "" : JSON.stringify(v);
+function describeToolCall(toolCall) {
+  const content = items(toolCall.content);
+  const diffs = content.filter((c) => c.type === "diff");
   return [
-    clip(Object.keys(rawInput).length ? JSON.stringify(rawInput) : "", 8e3),
-    clip(join11(items(toolCall.locations).map((l) => l.path)), 2e3),
-    clip(join11(items(toolCall.content).map((c) => asRecord2(c.content).text)), 1e3)
+    clip(rawText(toolCall.rawInput), 8e3),
+    clip(joinLines([...items(toolCall.locations), ...diffs].map((x) => x.path)), 2e3),
+    clip(joinLines(diffs.map((d) => {
+      var _a;
+      return `${d.path}
+- ${(_a = d.oldText) != null ? _a : ""}
++ ${d.newText}`;
+    })), 8e3),
+    clip(joinLines(content.filter((c) => c.type !== "diff").map((c) => {
+      var _a;
+      return (_a = asRecord2(c.content).text) != null ? _a : JSON.stringify(c);
+    })), 1e3)
   ].filter(Boolean).join("\n");
 }
-function completeDetail(detail, toolCall, rawInput) {
-  if (detail.kind === "generic")
-    return { kind: "generic", summary: describeToolCall(toolCall, rawInput) };
-  const shown = detail.kind === "bash" ? [detail.command] : detail.kind === "edit" ? [detail.path, detail.oldText, detail.newText] : detail.kind === "write" ? [detail.path, rawInput.content] : [];
-  const rest = Object.entries(asRecord2(toolCall.rawInput)).filter(([, v]) => !shown.includes(v));
-  return rest.length ? { ...detail, extra: clip(JSON.stringify(Object.fromEntries(rest)), 4e3) } : detail;
+function completeDetail(detail, toolName, toolCall) {
+  var _a;
+  if (detail.kind !== "bash" && detail.kind !== "edit")
+    return { kind: "generic", summary: describeToolCall(toolCall) };
+  const shown = detail.kind === "bash" ? { command: detail.command } : {
+    file_path: detail.path,
+    path: detail.path,
+    old_string: detail.oldText,
+    new_string: detail.newText,
+    content: detail.newText
+  };
+  const raw = toolCall.rawInput;
+  const rest = raw && typeof raw === "object" && !Array.isArray(raw) ? Object.fromEntries(Object.entries(raw).filter(([key, value]) => !(key in shown && shown[key] === value))) : raw;
+  const extra = joinLines([
+    toolCall.title !== toolName ? clip(String((_a = toolCall.title) != null ? _a : ""), 500) : "",
+    clip(rawText(rest), 8e3),
+    clip(joinLines(items(toolCall.locations).map((l) => l.path).filter((path8) => path8 !== shown.path)), 2e3)
+  ]);
+  return extra ? { ...detail, extra } : detail;
 }
 function mapPermissionRequest(requestId, params, profile = ACP_DEFAULT_PROFILE) {
   var _a, _b;
@@ -3578,7 +3603,8 @@ function mapPermissionRequest(requestId, params, profile = ACP_DEFAULT_PROFILE) 
   const toolName = (_b = norm.toolName) != null ? _b : profile.standard ? title : typeof metaName === "string" && metaName ? metaName === "DeferExecuteTool" && rawToolName ? rawToolName : metaName : rawToolName || (typeof toolCall.title === "string" ? toolCall.title : "tool");
   const isPlan = !profile.standard && (rawToolName === "ExitPlanMode" || toolName === "ExitPlanMode");
   const isQuestion = profile.supportsQuestions && toolName === "AskUserQuestion";
-  const detail = buildDetail(toolName, rawInput, isPlan);
+  const built = buildDetail(toolName, rawInput, isPlan);
+  const detail = profile.standard && built.kind === "write" ? { kind: "edit", path: built.path, oldText: "", newText: String(rawInput.content) } : built;
   const options = (Array.isArray(p.options) ? p.options : []).map((o) => {
     const rec3 = asRecord2(o);
     return {
@@ -3595,7 +3621,7 @@ function mapPermissionRequest(requestId, params, profile = ACP_DEFAULT_PROFILE) 
       kind: "question",
       toolCallId: typeof toolCall.toolCallId === "string" ? toolCall.toolCallId : "",
       questions: parseAskQuestions(rawInput)
-    } : profile.standard ? completeDetail(detail, toolCall, rawInput) : detail,
+    } : profile.standard ? completeDetail(detail, toolName, toolCall) : detail,
     options,
     isPlanApproval: isPlan
   };
@@ -3664,8 +3690,8 @@ var AcpSession = class {
     // toolCallId → 最新 rawInput 快照（替换式，traffic 实证快照语义）
     this.toolNames = /* @__PURE__ */ new Map();
     // toolCallId → toolName（update 缺 _meta 时兜底）
-    this.toolKinds = /* @__PURE__ */ new Map();
-    // toolCallId → kind（标准 ACP 的后续事件可以不再带类型）
+    /** toolCallId → 智能体发来的原始字段（标准 ACP 的后续事件和批准请求可以只带变化的部分） */
+    this.rawToolCalls = /* @__PURE__ */ new Map();
     this.lastForkedSessionId = null;
     // ensureLoaded 记录，prompt 前再激活重放用
     /** 在飞 Agent 调用的 toolCallId → 累积的中继文本（窗口内文本=子代理中继，WB-RT-007），结束时挂为该行输出块 */
@@ -3828,7 +3854,7 @@ var AcpSession = class {
         this.handlers = handlers;
         this.toolInputs.clear();
         this.toolNames.clear();
-        this.toolKinds.clear();
+        this.rawToolCalls.clear();
         this.agentRelays.clear();
         if (!this.profile.standard && this.activation.current !== acpId) {
           bbLog("[WB] prompt \u524D\u91CD\u65B0\u6FC0\u6D3B\u4F1A\u8BDD:", acpId);
@@ -3887,7 +3913,7 @@ var AcpSession = class {
     }
   }
   handleUpdate(update) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n;
     const meta = update._meta;
     const rawMessageId = update.messageId || (meta == null ? void 0 : meta["codebuddy.ai/messageId"]);
     const messageId = this.profile.id === "codebuddy" && update.sessionUpdate === "agent_message_chunk" && typeof rawMessageId === "string" && rawMessageId ? rawMessageId : null;
@@ -3909,10 +3935,18 @@ var AcpSession = class {
     if (["agent_message_chunk", "agent_thought_chunk", "tool_call"].includes(String(update.sessionUpdate)))
       this.turnHadContent = true;
     if (this.profile.standard && typeof update.toolCallId === "string") {
-      if (update.kind)
-        this.toolKinds.set(update.toolCallId, update.kind);
-      else
-        update = { ...update, kind: this.toolKinds.get(update.toolCallId) };
+      const toolCallId = update.toolCallId;
+      const known = (_a = this.rawToolCalls.get(toolCallId)) != null ? _a : {};
+      update = { ...update, kind: (_b = update.kind) != null ? _b : known.kind };
+      const { title, kind, content, locations } = update;
+      const rawInput = (_d = (_c = update.rawInput) != null ? _c : known.rawInput) != null ? _d : this.profile.normalizeToolCall(update).rawInput;
+      this.rawToolCalls.set(toolCallId, {
+        title: title != null ? title : known.title,
+        kind,
+        rawInput,
+        content: content != null ? content : known.content,
+        locations: locations != null ? locations : known.locations
+      });
     }
     if (update.sessionUpdate === "tool_call_update") {
       const id = typeof update.toolCallId === "string" ? update.toolCallId : "";
@@ -3920,17 +3954,17 @@ var AcpSession = class {
         return;
       const norm = this.profile.normalizeToolCall(update);
       if (norm.rawInput || update.rawInput !== void 0) {
-        this.toolInputs.set(id, (_a = norm.rawInput) != null ? _a : update.rawInput);
+        this.toolInputs.set(id, (_e = norm.rawInput) != null ? _e : update.rawInput);
       }
       const chunk2 = mapToolCallUpdate(update, this.toolInputs.get(id), this.profile);
       if (chunk2) {
         if (this.profile.standard) {
-          chunk2.toolName = (_c = (_b = norm.toolName) != null ? _b : this.toolNames.get(id)) != null ? _c : chunk2.toolName;
-          this.toolNames.set(id, (_d = chunk2.toolName) != null ? _d : "tool");
+          chunk2.toolName = (_g = (_f = norm.toolName) != null ? _f : this.toolNames.get(id)) != null ? _g : chunk2.toolName;
+          this.toolNames.set(id, (_h = chunk2.toolName) != null ? _h : "tool");
         } else if (!update._meta && this.toolNames.has(id))
           chunk2.toolName = this.toolNames.get(id);
         if (update.status === "completed") {
-          bbLog("[WB] \u5DE5\u5177\u5B8C\u6210:", (_e = chunk2.toolName) != null ? _e : "?", "| \u5FEB\u7167:", this.toolInputs.has(id) ? "\u6709" : "\u65E0");
+          bbLog("[WB] \u5DE5\u5177\u5B8C\u6210:", (_i = chunk2.toolName) != null ? _i : "?", "| \u5FEB\u7167:", this.toolInputs.has(id) ? "\u6709" : "\u65E0");
           const relay = this.agentRelays.get(id);
           if (relay)
             chunk2.toolOutput = relay;
@@ -3944,12 +3978,12 @@ var AcpSession = class {
     const usage = mapUsageUpdate(update);
     if (usage) {
       this.lastUsage = usage;
-      (_f = handlers.onUsage) == null ? void 0 : _f.call(handlers, usage.used, usage.size);
+      (_j = handlers.onUsage) == null ? void 0 : _j.call(handlers, usage.used, usage.size);
       return;
     }
     const config = mapConfigUpdate(update);
     if (config) {
-      (_g = handlers.onConfigUpdate) == null ? void 0 : _g.call(handlers, config);
+      (_k = handlers.onConfigUpdate) == null ? void 0 : _k.call(handlers, config);
       return;
     }
     const chunk = mapSessionUpdate(update, this.profile);
@@ -3960,10 +3994,10 @@ var AcpSession = class {
         this.turnMessageIds.add(messageId);
       }
       if (chunk.type === "tool" && typeof update.toolCallId === "string") {
-        this.toolNames.set(update.toolCallId, (_h = chunk.toolName) != null ? _h : "tool");
+        this.toolNames.set(update.toolCallId, (_l = chunk.toolName) != null ? _l : "tool");
         this.toolInputs.set(
           update.toolCallId,
-          (_j = (_i = this.profile.normalizeToolCall(update).rawInput) != null ? _i : update.rawInput) != null ? _j : {}
+          (_n = (_m = this.profile.normalizeToolCall(update).rawInput) != null ? _m : update.rawInput) != null ? _n : {}
         );
         if (chunk.toolName === "Agent")
           this.agentRelays.set(update.toolCallId, "");
@@ -3984,22 +4018,17 @@ var AcpSession = class {
       this.completedMessageIds.delete(this.completedMessageIds.values().next().value);
     }
   }
-  /** 标准 ACP 的批准请求可以只带变化的字段：没带类型或参数时，用同一次工具调用之前的补上 */
-  withKnownInput(params) {
-    var _a, _b;
+  /** 标准 ACP 的批准请求可以只带变化的字段：缺的用同一次工具调用之前的原始字段补上，不能用整理过的 */
+  withKnownFields(params) {
     const p = params;
     if (!this.profile.standard || !(p == null ? void 0 : p.toolCall))
       return params;
-    const id = String(p.toolCall.toolCallId);
-    return { ...p, toolCall: {
-      ...p.toolCall,
-      kind: (_a = p.toolCall.kind) != null ? _a : this.toolKinds.get(id),
-      rawInput: (_b = p.toolCall.rawInput) != null ? _b : this.toolInputs.get(id)
-    } };
+    const sent = Object.fromEntries(Object.entries(p.toolCall).filter(([, value]) => value !== void 0 && value !== null && JSON.stringify(value) !== "{}"));
+    return { ...p, toolCall: { ...this.rawToolCalls.get(String(p.toolCall.toolCallId)), ...sent } };
   }
   handlePermissionRequest(requestId, params) {
     var _a, _b, _c, _d, _e, _f;
-    const data = mapPermissionRequest(requestId, this.withKnownInput(params), this.profile);
+    const data = mapPermissionRequest(requestId, this.withKnownFields(params), this.profile);
     const toolCall = params == null ? void 0 : params.toolCall;
     const tc = toolCall && typeof toolCall === "object" && !Array.isArray(toolCall) ? toolCall : {};
     const toolCallId = typeof tc.toolCallId === "string" ? tc.toolCallId : "";
@@ -8029,6 +8058,8 @@ function renderApprovalMain(body, detail) {
     case "edit": {
       body.createDiv({ cls: "workbuddian-approval-card-path", text: detail.path });
       const diffEl = body.createDiv({ cls: "workbuddian-tool-diff-body" });
+      if (!detail.oldText)
+        diffEl.addClass("workbuddian-approval-card-text");
       renderDiffRows(diffEl, lineDiff(detail.oldText, detail.newText));
       return;
     }
@@ -8218,8 +8249,8 @@ async function handlePaste(view, e) {
   var _a, _b, _c, _d, _e, _f;
   if (isRichTextPaste((_b = (_a = e.clipboardData) == null ? void 0 : _a.getData("text/plain")) != null ? _b : "", (_d = (_c = e.clipboardData) == null ? void 0 : _c.getData("text/html")) != null ? _d : ""))
     return;
-  const items = Array.from((_f = (_e = e.clipboardData) == null ? void 0 : _e.items) != null ? _f : []);
-  const images = items.filter((it) => it.kind === "file" && it.type.startsWith("image/"));
+  const items2 = Array.from((_f = (_e = e.clipboardData) == null ? void 0 : _e.items) != null ? _f : []);
+  const images = items2.filter((it) => it.kind === "file" && it.type.startsWith("image/"));
   if (images.length === 0) {
     if (pasteNativeClipboardImage(view))
       e.preventDefault();
@@ -8437,17 +8468,17 @@ async function handleKeydown(view, e) {
     return;
   }
   if (!view.atSuggestEl.hasClass("workbuddian-hidden")) {
-    const items = suggestItems(view);
-    if (items.length > 0) {
+    const items2 = suggestItems(view);
+    if (items2.length > 0) {
       if ((e.key === "ArrowDown" || e.key === "ArrowUp") && !e.isComposing && e.keyCode !== 229) {
         e.preventDefault();
-        highlightSuggest(view, nextSuggestIndex(view.suggestIndex, items.length, e.key === "ArrowDown" ? 1 : -1));
+        highlightSuggest(view, nextSuggestIndex(view.suggestIndex, items2.length, e.key === "ArrowDown" ? 1 : -1));
         return;
       }
       if (shouldSendMessage(e)) {
         e.preventDefault();
-        const idx = view.suggestIndex >= 0 && view.suggestIndex < items.length ? view.suggestIndex : 0;
-        items[idx].click();
+        const idx = view.suggestIndex >= 0 && view.suggestIndex < items2.length ? view.suggestIndex : 0;
+        items2[idx].click();
         return;
       }
     }

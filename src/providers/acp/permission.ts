@@ -9,8 +9,8 @@ export interface PermissionOptionData {
 }
 
 export type PermissionDetail =
-    /** extra：卡片主体没有显示出来的其他参数（只用于标准 ACP） */
-    | { kind: 'write'; path: string; lines: number; extra?: string }
+    | { kind: 'write'; path: string; lines: number }
+    /** extra：卡片主体没有显示出来的内容（只用于标准 ACP） */
     | { kind: 'edit'; path: string; oldText: string; newText: string; extra?: string }
     | { kind: 'bash'; command: string; extra?: string }
     | { kind: 'plan' }
@@ -65,29 +65,44 @@ function clip(text: string, max: number): string {
     return text.length <= max ? text : text.slice(0, max) + t('approval.clipped').replace('{count}', String(text.length - max));
 }
 
+const items = (v: unknown) => (Array.isArray(v) ? v.map(asRecord) : []);
+const joinLines = (values: unknown[]) => [...new Set(values.filter((s): s is string => typeof s === 'string' && !!s))].join('\n');
+/** 参数的原样文字；空对象和没有参数时为空 */
+const rawText = (v: unknown) => (v === undefined || v === null || JSON.stringify(v) === '{}' ? '' : JSON.stringify(v));
+
 /**
- * 标准 ACP 没有可识别的参数时，把参数、涉及的文件和说明都列出来。
- * 参数和路径在前并单独限长：说明文字可以很长，不能把它们挤掉。
+ * 标准 ACP 的通用卡片：原始参数、涉及的文件、每处改动和说明都列出来。
+ * 参数和路径在前，各段单独限长：说明文字可以很长，不能把它们挤掉。
  */
-function describeToolCall(toolCall: Record<string, unknown>, rawInput: Record<string, unknown>): string {
-    const items = (v: unknown) => (Array.isArray(v) ? v.map(asRecord) : []);
-    const join = (values: unknown[]) => values.filter((s): s is string => typeof s === 'string' && !!s).join('\n');
+function describeToolCall(toolCall: Record<string, unknown>): string {
+    const content = items(toolCall.content);
+    const diffs = content.filter((c) => c.type === 'diff');
     return [
-        clip(Object.keys(rawInput).length ? JSON.stringify(rawInput) : '', 8000),
-        clip(join(items(toolCall.locations).map((l) => l.path)), 2000),
-        clip(join(items(toolCall.content).map((c) => asRecord(c.content).text)), 1000),
+        clip(rawText(toolCall.rawInput), 8000),
+        clip(joinLines([...items(toolCall.locations), ...diffs].map((x) => x.path)), 2000),
+        clip(joinLines(diffs.map((d) => `${d.path}\n- ${d.oldText ?? ''}\n+ ${d.newText}`)), 8000),
+        clip(joinLines(content.filter((c) => c.type !== 'diff').map((c) => asRecord(c.content).text ?? JSON.stringify(c))), 1000),
     ].filter(Boolean).join('\n');
 }
 
-/** 标准 ACP 的批准卡：主体之外的参数也要列出来，例如关闭沙盒、在哪台机器上执行 */
-function completeDetail(detail: PermissionDetail, toolCall: Record<string, unknown>, rawInput: Record<string, unknown>): PermissionDetail {
-    if (detail.kind === 'generic') return { kind: 'generic', summary: describeToolCall(toolCall, rawInput) };
-    const shown = detail.kind === 'bash' ? [detail.command]
-        : detail.kind === 'edit' ? [detail.path, detail.oldText, detail.newText]
-            : detail.kind === 'write' ? [detail.path, rawInput.content] : [];
-    // 用原始参数比对：整理过的参数可能已经用改动里的路径盖掉了原来的
-    const rest = Object.entries(asRecord(toolCall.rawInput)).filter(([, v]) => !shown.includes(v));
-    return rest.length ? { ...detail, extra: clip(JSON.stringify(Object.fromEntries(rest)), 4000) } as PermissionDetail : detail;
+/**
+ * 标准 ACP 的批准卡：以智能体发来的原始数据为准，主体没显示的一律列在 extra 里，
+ * 例如关闭沙盒、在哪台机器上执行。按参数名和值一起比对：值相同但含义不同的也要显示。
+ */
+function completeDetail(detail: PermissionDetail, toolName: string, toolCall: Record<string, unknown>): PermissionDetail {
+    if (detail.kind !== 'bash' && detail.kind !== 'edit') return { kind: 'generic', summary: describeToolCall(toolCall) };
+    const shown: Record<string, unknown> = detail.kind === 'bash' ? { command: detail.command } : {
+        file_path: detail.path, path: detail.path, old_string: detail.oldText, new_string: detail.newText, content: detail.newText,
+    };
+    const raw = toolCall.rawInput;
+    const rest = raw && typeof raw === 'object' && !Array.isArray(raw)
+        ? Object.fromEntries(Object.entries(raw).filter(([key, value]) => !(key in shown && shown[key] === value))) : raw;
+    const extra = joinLines([
+        toolCall.title !== toolName ? clip(String(toolCall.title ?? ''), 500) : '',
+        clip(rawText(rest), 8000),
+        clip(joinLines(items(toolCall.locations).map((l) => l.path).filter((path) => path !== shown.path)), 2000),
+    ]);
+    return extra ? { ...detail, extra } : detail;
 }
 
 /** session/request_permission 的 params → 批准卡数据；DeferExecuteTool（rawInput.toolName==='ExitPlanMode'）特化为计划批准 */
@@ -115,7 +130,10 @@ export function mapPermissionRequest(
     // 2.177 起 CLI 也会直接调用 ExitPlanMode，此时入参为空，只有工具名
     const isPlan = !profile.standard && (rawToolName === 'ExitPlanMode' || toolName === 'ExitPlanMode');
     const isQuestion = profile.supportsQuestions && toolName === 'AskUserQuestion';
-    const detail = buildDetail(toolName, rawInput, isPlan);
+    const built = buildDetail(toolName, rawInput, isPlan);
+    // 只显示行数看不出写了什么：标准 ACP 按整篇新增显示
+    const detail: PermissionDetail = profile.standard && built.kind === 'write'
+        ? { kind: 'edit', path: built.path, oldText: '', newText: String(rawInput.content) } : built;
     const options: PermissionOptionData[] = (Array.isArray(p.options) ? p.options : [])
         .map((o) => {
             const rec = asRecord(o);
@@ -136,7 +154,7 @@ export function mapPermissionRequest(
                 toolCallId: typeof toolCall.toolCallId === 'string' ? toolCall.toolCallId : '',
                 questions: parseAskQuestions(rawInput),
             }
-            : profile.standard ? completeDetail(detail, toolCall, rawInput) : detail,
+            : profile.standard ? completeDetail(detail, toolName, toolCall) : detail,
         options,
         isPlanApproval: isPlan,
     };

@@ -478,6 +478,7 @@ function renderApprovalMain(body: HTMLElement, detail: PermissionDetail): void {
         case 'edit': {
             body.createDiv({ cls: 'workbuddian-approval-card-path', text: detail.path });
             const diffEl = body.createDiv({ cls: 'workbuddian-tool-diff-body' });
+            if (!detail.oldText) diffEl.addClass('workbuddian-approval-card-text'); // 整篇新增可能很长，在卡片里滚动
             renderDiffRows(diffEl, lineDiff(detail.oldText, detail.newText));
             return;
         }

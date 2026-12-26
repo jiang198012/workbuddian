@@ -82,7 +82,8 @@ export class AcpSession {
     private pendingPermissions = new Map<number, PermissionCardData>();
     private toolInputs = new Map<string, unknown>(); // toolCallId → 最新 rawInput 快照（替换式，traffic 实证快照语义）
     private toolNames = new Map<string, string>(); // toolCallId → toolName（update 缺 _meta 时兜底）
-    private toolKinds = new Map<string, unknown>(); // toolCallId → kind（标准 ACP 的后续事件可以不再带类型）
+    /** toolCallId → 智能体发来的原始字段（标准 ACP 的后续事件和批准请求可以只带变化的部分） */
+    private rawToolCalls = new Map<string, Record<string, unknown>>();
     private lastForkedSessionId: string | null = null; // /branch 分叉后 CLI 经 session_info_update 回报的新会话 id
     private lastVaultPath: string | undefined; // ensureLoaded 记录，prompt 前再激活重放用
     /** 在飞 Agent 调用的 toolCallId → 累积的中继文本（窗口内文本=子代理中继，WB-RT-007），结束时挂为该行输出块 */
@@ -249,7 +250,7 @@ export class AcpSession {
                 this.handlers = handlers;
                 this.toolInputs.clear();
                 this.toolNames.clear();
-                this.toolKinds.clear();
+                this.rawToolCalls.clear();
                 this.agentRelays.clear();
                 // CLI 的流式事件与模型上下文跟随"最近 new/load 的会话"而非 prompt 的 sessionId
                 //（acp-probe reactivate2/titlefix 实证）：到队首才再激活，排队期间指针不会被抢走。
@@ -335,8 +336,15 @@ export class AcpSession {
         if (!handlers) return;
         if (['agent_message_chunk', 'agent_thought_chunk', 'tool_call'].includes(String(update.sessionUpdate))) this.turnHadContent = true;
         if (this.profile.standard && typeof update.toolCallId === 'string') {
-            if (update.kind) this.toolKinds.set(update.toolCallId, update.kind);
-            else update = { ...update, kind: this.toolKinds.get(update.toolCallId) };
+            const toolCallId = update.toolCallId;
+            const known = this.rawToolCalls.get(toolCallId) ?? {};
+            update = { ...update, kind: update.kind ?? known.kind };
+            const { title, kind, content, locations } = update;
+            // 参数也可能只写在首条事件的文字里，这时用解析出来的
+            const rawInput = update.rawInput ?? known.rawInput ?? this.profile.normalizeToolCall(update).rawInput;
+            this.rawToolCalls.set(toolCallId, {
+                title: title ?? known.title, kind, rawInput, content: content ?? known.content, locations: locations ?? known.locations,
+            });
         }
         if (update.sessionUpdate === 'tool_call_update') {
             const id = typeof update.toolCallId === 'string' ? update.toolCallId : '';
@@ -413,18 +421,17 @@ export class AcpSession {
         }
     }
 
-    /** 标准 ACP 的批准请求可以只带变化的字段：没带类型或参数时，用同一次工具调用之前的补上 */
-    private withKnownInput(params: unknown): unknown {
-        const p = params as { toolCall?: { toolCallId?: unknown; rawInput?: unknown; kind?: unknown } } | undefined;
+    /** 标准 ACP 的批准请求可以只带变化的字段：缺的用同一次工具调用之前的原始字段补上，不能用整理过的 */
+    private withKnownFields(params: unknown): unknown {
+        const p = params as { toolCall?: Record<string, unknown> } | undefined;
         if (!this.profile.standard || !p?.toolCall) return params;
-        const id = String(p.toolCall.toolCallId);
-        return { ...p, toolCall: {
-            ...p.toolCall, kind: p.toolCall.kind ?? this.toolKinds.get(id), rawInput: p.toolCall.rawInput ?? this.toolInputs.get(id),
-        } };
+        const sent = Object.fromEntries(Object.entries(p.toolCall).filter(([, value]) => value !== undefined && value !== null
+            && JSON.stringify(value) !== '{}')); // 空参数等于没带
+        return { ...p, toolCall: { ...this.rawToolCalls.get(String(p.toolCall.toolCallId)), ...sent } };
     }
 
     handlePermissionRequest(requestId: number, params: unknown): void {
-        const data = mapPermissionRequest(requestId, this.withKnownInput(params), this.profile);
+        const data = mapPermissionRequest(requestId, this.withKnownFields(params), this.profile);
         // 批准卡是 default 模式下 rawInput 最可靠的来源：按 toolCallId 水合快照与工具名，
         // completed 事件（常不带 rawInput）据此出 diff/撤销（WB-003）
         const toolCall = (params as { toolCall?: unknown } | undefined)?.toolCall;
