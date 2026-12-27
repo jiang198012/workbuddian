@@ -623,32 +623,21 @@ describe('AcpClient lifecycle', () => {
         await assertion;
     });
 
-    // #19：内置 CLI 没拿到桌面端登录态时静默退出（退出码 0、stderr 为空），通用握手失败看不出原因。
-    const BUNDLED_CLI = 'C:\\Program Files\\WorkBuddy\\resources\\app.asar.unpacked\\cli\\bin\\codebuddy.exe';
-
-    it('classifies a silent early exit of the WorkBuddy bundled CLI as workbuddy-exited', async () => {
-        const { proc, emit } = createFakeProc();
-        mockedSpawn.mockReturnValue(proc as any);
+    // 2026-12-27 实测（国内版 WorkBuddy 5.13.2）：用它的账号聊天后几秒，WorkBuddy 就被服务器退出登录。
+    // 必须在启动任何程序、连接 WorkBuddy 之前拦下。
+    it.each([
+        ['C:\\Program Files\\WorkBuddy\\resources\\app.asar.unpacked\\cli\\bin\\codebuddy', '/vault'],
+        ['/Applications/WorkBuddy.app/Contents/Resources/app.asar.unpacked/cli/bin/codebuddy', '/vault'],
+        ['/Applications/WorkBuddy.app/Contents/Resources/app.asar.unpacked/cli/bin/codebuddy', ''],
+    ])('never starts or contacts WorkBuddy: %s (cwd %j)', async (cliPath, cwd) => {
+        const startHost = jest.requireMock('../src/providers/codebuddy/workbuddySidecar').startWorkbuddySidecar as jest.Mock;
+        startHost.mockReset();
         const { client } = makeClient();
-        client.setCliPath(BUNDLED_CLI);
-        const started = client.ensureStarted();
-        const assertion = expect(started).rejects.toMatchObject({
-            tier: 'workbuddy-exited', message: 'process exited (0) before handshake',
-        });
-        emit('', 'close', 0, null);
-        await assertion;
-    });
-
-    it('keeps the stderr-based tier when the bundled CLI prints an error before exiting', async () => {
-        const { proc, emit } = createFakeProc();
-        mockedSpawn.mockReturnValue(proc as any);
-        const { client } = makeClient();
-        client.setCliPath(BUNDLED_CLI);
-        const started = client.ensureStarted();
-        const assertion = expect(started).rejects.toMatchObject({ tier: 'handshake-failed', message: 'boom' });
-        emit('stderr', 'data', Buffer.from('boom\n'));
-        emit('', 'close', 1, null);
-        await assertion;
+        client.setCliPath(cliPath);
+        await expect(client.ensureStarted(cwd)).rejects.toMatchObject({ tier: 'workbuddy-blocked' });
+        expect(startHost).not.toHaveBeenCalled();
+        expect(mockedSpawn).not.toHaveBeenCalled();
+        expect(client.running).toBe(false);
     });
 
     it('times out handshake after 30s', async () => {

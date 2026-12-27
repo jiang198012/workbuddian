@@ -5,7 +5,7 @@ describe('codebuddySetupIssue', () => {
     it.each([
         ['cli-not-found', 'missing', 'missing'],
         ['auth-required', 'official', 'codebuddy'],
-        ['workbuddy-exited', 'workbuddy', 'workbuddy'],
+        ['workbuddy-blocked', 'workbuddy', 'workbuddy'],
         ['credential-unavailable', 'workbuddy', 'workbuddy'],
         ['auth-required', 'workbuddy', 'workbuddy'],
         ['handshake-failed', 'workbuddy', 'workbuddy'],

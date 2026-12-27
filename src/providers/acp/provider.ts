@@ -194,7 +194,8 @@ export class AcpProvider {
                 if (!models.length) throw new Error('Empty model catalog');
                 this.onModels(models, currentModelId);
             } catch (e) {
-                throw new Error(this.profile.standard ? this.startErrorMessage(e) : t('model.catalogUnavailable'));
+                const explained = this.profile.standard || (e instanceof AcpStartError && e.tier === 'workbuddy-blocked');
+                throw new Error(explained ? this.startErrorMessage(e) : t('model.catalogUnavailable'));
             } finally {
                 this.modelRefreshPromise = null;
             }
@@ -600,7 +601,7 @@ export class AcpProvider {
                 'acp-unsupported': t('provider.acpUnsupported'),
                 'auth-required': t('provider.notLoggedIn'),
                 'credential-unavailable': t('provider.credentialUnavailable'),
-                'workbuddy-exited': t('provider.workbuddyExited').replace('{detail}', e.message),
+                'workbuddy-blocked': t('provider.workbuddyBlocked'),
                 'handshake-failed': t('provider.handshakeFailed').replace('{cli}', this.cliLabel).replace('{detail}', e.message),
             };
             return byTier[e.tier];

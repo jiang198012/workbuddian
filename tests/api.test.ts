@@ -56,6 +56,16 @@ describe('CodebuddyProvider v2 sendMessage', () => {
         expect(fake.request).toHaveBeenCalledWith('session/new', expect.objectContaining({ cwd: '/v', mcpServers: [] }));
     });
 
+    it('says why WorkBuddy is not used and what to use instead, without sending anything', async () => {
+        const { fake } = makeFakeClient(MockAcpClient);
+        fake.ensureStarted.mockRejectedValue(new AcpStartError('workbuddy-blocked', 'blocked'));
+        const api = new CodebuddyProvider();
+        await expect(consume(api.sendMessage('s1', 'hello', '/v'))).rejects.toThrow(/WorkBuddy.*npm i -g @tencent-ai\/codebuddy-code/);
+        await expect(api.refreshAvailableModels('/v')).rejects.toThrow(/npm i -g @tencent-ai\/codebuddy-code/);
+        expect(fake.request).not.toHaveBeenCalled();
+        expect(api.connection).toEqual({ status: 'failed', tier: 'workbuddy-blocked' });
+    });
+
     it('cancel(sessionId) sends session/cancel and ends generator silently without killing the process', async () => {
         const { fake } = makeFakeClient(MockAcpClient);
         const promptGate = deferred<{ stopReason: string }>();
@@ -368,14 +378,6 @@ describe('CodebuddyProvider v2 sendMessage', () => {
         fake.ensureStarted.mockRejectedValue(new AcpStartError('handshake-failed', 'boom'));
         const api = new CodebuddyProvider();
         await expect(consume(api.sendMessage('s1', 'x', '/v'))).rejects.toThrow('codebuddy CLI 握手失败：boom');
-    });
-
-    it('explains a silent exit of the WorkBuddy bundled CLI instead of a bare handshake failure (#19)', async () => {
-        const { fake } = makeFakeClient(MockAcpClient);
-        fake.ensureStarted.mockRejectedValue(new AcpStartError('workbuddy-exited', 'process exited (0) before handshake'));
-        const api = new CodebuddyProvider();
-        await expect(consume(api.sendMessage('s1', 'x', '/v'))).rejects.toThrow(
-            t('provider.workbuddyExited').replace('{detail}', 'process exited (0) before handshake'));
     });
 
     it('surfaces cli-not-found tier with v1 wording', async () => {

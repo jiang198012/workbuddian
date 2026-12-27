@@ -856,9 +856,9 @@ describe('connection state for the setup hint', () => {
 
     it('follows the result of sending a message too', async () => {
         const { kit, api, seen } = start();
-        kit.fake.ensureStarted.mockRejectedValueOnce(new AcpStartError('workbuddy-exited', 'exit 0'));
+        kit.fake.ensureStarted.mockRejectedValueOnce(new AcpStartError('workbuddy-blocked', 'blocked'));
         await expect(consume(api.sendMessage('s1', 'hi', '/vault'))).rejects.toThrow();
-        expect(api.connection).toEqual({ status: 'failed', tier: 'workbuddy-exited' });
+        expect(api.connection).toEqual({ status: 'failed', tier: 'workbuddy-blocked' });
         await consume(api.sendMessage('s1', 'hi', '/vault'));
         expect(api.connection).toEqual({ status: 'ok' });
         expect(seen).toEqual(['failed', 'ok']);

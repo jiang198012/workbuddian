@@ -17,12 +17,12 @@
 project: Workbuddian
 domain: Obsidian plugin / AI chat / local AI agent / Hermes Agent / CodeBuddy CLI / WorkBuddy
 audience: Obsidian desktop users (Windows / macOS)
-runtime: Obsidian 1.7.2+; CodeBuddy CLI, the WorkBuddy desktop app, or Hermes Agent
+runtime: Obsidian 1.7.2+; CodeBuddy CLI or Hermes Agent
 status: stable (2.9.0)
 license: MIT
 -->
 
-**Workbuddian** is an Obsidian community plugin that brings the AI agent on your computer into your vault: **Hermes Agent**, or the **CodeBuddy CLI** (including the CLI bundled with the **WorkBuddy** desktop app). Chat next to your notes, reference notes and files with `@`, and approve each step the agent takes right in the chat bubble. Files it changes are shown as line-level diffs, and partial edits to vault files can be undone with one click.
+**Workbuddian** is an Obsidian community plugin that brings the AI agent on your computer into your vault: **Hermes Agent**, or the official **CodeBuddy CLI**. Chat next to your notes, reference notes and files with `@`, and approve each step the agent takes right in the chat bubble. Files it changes are shown as line-level diffs, and partial edits to vault files can be undone with one click.
 
 > ⚠️ **Desktop only** (Windows / macOS), requires Obsidian 1.7.2+. Linux is not supported yet.
 
@@ -41,7 +41,7 @@ license: MIT
 
 | Feature | What it does |
 | --- | --- |
-| **Two backends** | The **CodeBuddy CLI** (the official CLI, or the one bundled with the WorkBuddy desktop app) and **Hermes Agent**. Both run over ACP with tool calls, approval cards, thinking, context usage and conversation forking. Hermes uses a lite mode without approval cards only with a remote gateway, or after you confirm it when the local CLI is not working. [Other agents](#other-agents-acp-experimental) such as Claude Code and Kimi Code are supported experimentally |
+| **Two backends** | The official **CodeBuddy CLI** and **Hermes Agent**. Both run over ACP with tool calls, approval cards, thinking, context usage and conversation forking. Hermes uses a lite mode without approval cards only with a remote gateway, or after you confirm it when the local CLI is not working. [Other agents](#other-agents-acp-experimental) such as Claude Code and Kimi Code are supported experimentally |
 | **Streaming chat** | In the sidebar or a full-width panel in the main area; collapsible thinking and tool-call cards; full Markdown rendering |
 | **`@` references** | Attach notes, any file, subagents and MCP servers to one message; text selected in a note is sent as context automatically |
 | **`/` commands and Skills** | Built-in commands, prompt templates, installed WorkBuddy / CodeBuddy Skills and custom commands in your vault; any other `/command` is passed to the CLI as is |
@@ -78,11 +78,10 @@ You can also view it on the web: [community.obsidian.md/plugins/workbuddian](htt
 | Backend | Good for | Account and quota | Requires |
 | --- | --- | --- | --- |
 | Official CodeBuddy CLI (recommended) | The full CodeBuddy feature set | Your own CodeBuddy account | Node.js |
-| WorkBuddy desktop app (Chinese edition; the international edition doesn't work at the moment, [see below](#workbuddy-desktop-app)) | You already use WorkBuddy and don't want another CLI | The account and quota signed in to the desktop app | The desktop app signed in and running |
 | Hermes Agent | You run Hermes Agent on this computer | The model provider configured in Hermes | A local hermes CLI, or a reachable Hermes gateway |
 | Other agents (ACP, experimental) | You already use Claude Code, Kimi Code, Qwen Code or similar | The agent's own account | The agent, installed and signed in |
 
-Pick CodeBuddy, Hermes or Other agents (ACP) under **Settings → Workbuddian → Backend Connection → Backend**. The first two options are both the CodeBuddy backend; they only differ in which CLI is used. After switching the backend, reload the plugin for it to take effect: press Cmd/Ctrl + R to reload Obsidian, or disable and re-enable Workbuddian under Community plugins.
+Pick CodeBuddy, Hermes or Other agents (ACP) under **Settings → Workbuddian → Backend Connection → Backend**. The WorkBuddy desktop app can no longer be used, [see below](#workbuddy-desktop-app). After switching the backend, reload the plugin for it to take effect: press Cmd/Ctrl + R to reload Obsidian, or disable and re-enable Workbuddian under Community plugins.
 
 ### Official CodeBuddy CLI
 
@@ -92,21 +91,17 @@ Pick CodeBuddy, Hermes or Other agents (ACP) under **Settings → Workbuddian �
 
 ### WorkBuddy desktop app
 
-> ⚠️ **You can't chat through WorkBuddy AI (the international edition) 5.12.4 on Windows or 5.12.5 on macOS.** It no longer lets plugins send chat requests with its account. The plugin still connects and lists the models, but sending a message shows a notice to use another backend. Use the official CodeBuddy CLI or Hermes Agent instead. The Chinese edition of WorkBuddy is not affected: chat works on 5.13.2 for macOS.
+> ⚠️ **No longer supported: chatting with the WorkBuddy account signs WorkBuddy out within seconds.** We tested this twice on 2026-12-27 with the Chinese edition 5.13.2 on Windows. Both times, the server ended WorkBuddy's sign-in right after the plugin's first message. WorkBuddy AI (the international edition) rejects the plugin's chat requests outright. The plugin therefore no longer connects to WorkBuddy, and says why when you send a message.
+>
+> **Versions 2.9.0 and earlier do not have this protection.** If you have been using the plugin through WorkBuddy, update first or switch to another backend.
 
-1. Install the WorkBuddy desktop app, sign in, and keep it running.
-2. Leave "CodeBuddy path" empty. Without the official CLI, the plugin uses the CLI bundled with WorkBuddy, for example:
-   - Windows: `C:\Program Files\WorkBuddy\resources\app.asar.unpacked\cli\bin\codebuddy`
-   - macOS: `/Applications/WorkBuddy.app/Contents/Resources/app.asar.unpacked/cli/bin/codebuddy`
+To use the official CodeBuddy CLI instead:
 
-   If WorkBuddy is installed somewhere else, enter the full path to this file in "CodeBuddy path".
-3. You don't need to install Node.js; the plugin uses WorkBuddy's own runtime. The bundled CLI does not support one-click sign-in; it uses the account signed in to the desktop app.
+1. Install the [official CodeBuddy CLI](#official-codebuddy-cli) as described above.
+2. If "CodeBuddy path" points at WorkBuddy, clear it.
+3. Select "Sign in to CodeBuddy" in settings. This is a separate sign-in and does not use the WorkBuddy desktop app's.
 
-Keep in mind:
-
-- Open WorkBuddy normally, not as administrator. Otherwise the plugin cannot connect to it and reports `E_SOCKET_FORBIDDEN`.
-- This route relies on WorkBuddy's internal interfaces, so a WorkBuddy update may require a plugin update (see [issue #10](https://github.com/jiang198012/workbuddian/issues/10)).
-- Through WorkBuddy's native account route, a reply may appear all at once after it is generated instead of word by word. On WorkBuddy 5.7.7 we measured limits of about 50 seconds per request and about 640 KiB per request and response, so very large attachments or very long output may exceed them.
+Installed WorkBuddy Skills still work. If you ever ran "Install WorkBuddy local connector", that component no longer does anything; you can delete the `<WorkBuddy config folder>/extensions/workbuddian-warmup` folder.
 
 ### Hermes Agent
 
@@ -205,8 +200,6 @@ When the agent needs you to choose, a question card appears in the reply. It can
 | Connection | Question cards |
 | --- | --- |
 | Official CodeBuddy CLI | Supported |
-| WorkBuddy desktop app, native account route | Supported |
-| WorkBuddy desktop app, sidecar | Not supported yet |
 | Hermes Agent | Not supported yet |
 
 Keep in mind:
@@ -257,7 +250,7 @@ Pasted images are stored in the plugin folder and sent to the model as image con
 | --- | --- | --- | --- |
 | General | Interface language | Auto (follows Obsidian; follows the system when Obsidian has no explicit language) / 中文 / English | Auto |
 | Backend Connection | Backend | CodeBuddy or Hermes | CodeBuddy |
-| | Sign-in help | How to sign in to or set up CodeBuddy CLI, WorkBuddy and Hermes | — |
+| | Sign-in help | How to sign in to or set up CodeBuddy CLI and Hermes | — |
 | | Run mode | Hermes only: shows ACP full or HTTP lite, and "Detecting run mode…" while checking | — |
 | | Hermes CLI path | Hermes only; leave empty to auto-discover | Auto |
 | | Gateway URL | Hermes only, in the collapsed "Advanced" group; leave empty to auto-discover it (always treated as local); a URL on another machine goes straight to lite mode | Auto |
@@ -298,7 +291,6 @@ The model and permission mode are not on the settings page; they are in the chat
 | Sign in to CodeBuddy | One-click browser sign-in for the official CLI |
 | Edit selection with CodeBuddy | Starts an edit from the selected text |
 | Workbuddian Edit | The floating edit toolbar above the selection (Ctrl/Cmd + Shift + E) |
-| Install WorkBuddy local connector | Usually not needed; see [Security and permissions](#security-and-permissions) |
 
 ## Auto-discovery
 
@@ -309,7 +301,7 @@ The model and permission mode are not on the settings page; they are in the chat
    - Windows: `%AppData%\npm\codebuddy.cmd` and `codebuddy.cmd` under `%ProgramFiles%\nodejs`;
    - macOS: `~/.local/bin`, `~/.npm-global/bin`, `~/.volta/bin`, `~/bin`, `/usr/local/bin`, `/opt/homebrew/bin`, and the nvm / npm prefix folders;
    - then `PATH`;
-3. The CLI bundled with WorkBuddy:
+3. The CLI bundled with WorkBuddy (only to tell you it cannot be used; the plugin never starts it):
    - Windows: `%LocalAppData%\Programs\WorkBuddy`, `%ProgramFiles%\WorkBuddy`, `%ProgramFiles(x86)%\WorkBuddy`, and WorkBuddy under `Program Files` and `Program Files (x86)` on drives C / D / E. The international edition uses a `WorkBuddyAI` folder, and newer versions add `versions\<version>` inside it;
    - macOS: `WorkBuddy.app` and `WorkBuddy AI.app` in `/Applications` and `~/Applications`;
    - then `PATH`.
@@ -333,17 +325,14 @@ Workbuddian lets the AI agent on your computer read and write files and run comm
 
 **What it accesses**
 
-- It runs the CodeBuddy CLI, the CLI bundled with WorkBuddy, or the hermes CLI on your computer, and starts the Hermes gateway when needed.
+- It runs the CodeBuddy CLI or the hermes CLI on your computer, and starts the Hermes gateway when needed.
 - Reading files usually does not show an approval card: the CLI allows reads by default, including paths outside the vault. With the CodeBuddy backend, writes, edits, shell commands and MCP calls need your confirmation on an approval card. For the Hermes exceptions, see [Approvals and permission modes](#approvals-and-permission-modes).
-- With the WorkBuddy desktop app, it uses the account signed in to WorkBuddy through WorkBuddy's local interface. The plugin does not read, copy or decrypt WorkBuddy's sign-in credentials.
 
 **When it goes online or runs in the background**
 
 - When Obsidian loads the plugin, it starts the backend process to fetch the model list; the plugin does not send warm-up prompts.
 - Hermes: if the gateway is not running, the plugin starts `hermes gateway run` in the background, and it keeps running after Obsidian quits.
-- WorkBuddy desktop app: when needed, the plugin opens WorkBuddy automatically.
 - With "Auto-generate chat titles" on, one extra request for a title is made after the first reply.
-- "Install WorkBuddy local connector", after you confirm, writes a component to `<WorkBuddy config folder>/extensions/workbuddian-warmup` that stays with WorkBuddy and only wakes WorkBuddy's local task service. Since 2.6.14 it is usually not needed, and the plugin never installs it on its own.
 
 **How you approve**
 
@@ -359,19 +348,16 @@ Workbuddian lets the AI agent on your computer read and write files and run comm
 ## Troubleshooting
 
 **"CodeBuddy is not signed in"?**
-Official CLI: select "Sign in to CodeBuddy" in settings and finish the browser sign-in. CLI bundled with WorkBuddy: make sure the desktop app is signed in and running; this route does not support one-click sign-in.
+Select "Sign in to CodeBuddy" in settings and finish the browser sign-in.
 
-**Only the WorkBuddy desktop app is installed and no CLI is detected?**
-If WorkBuddy is not in a default folder, enter `<install folder>\resources\app.asar.unpacked\cli\bin\codebuddy` in "CodeBuddy path" (on macOS, `.app/Contents/Resources/...`).
-
-**`E_SOCKET_FORBIDDEN`, or the WorkBuddy local proxy refuses the connection?**
-WorkBuddy is probably running as administrator while Obsidian is not. Quit WorkBuddy completely (including the tray icon) and open it normally.
+**"The plugin no longer uses the WorkBuddy account", or WorkBuddy keeps signing out?**
+Chatting with the WorkBuddy account signs WorkBuddy out. Use the official CodeBuddy CLI or another backend; see [WorkBuddy desktop app](#workbuddy-desktop-app). If the official CLI is installed and you still see this message, clear "CodeBuddy path".
 
 **Hermes stays in lite mode?**
 Check the "Run mode" row in settings first: a remote gateway URL always uses lite mode. If you confirmed the switch yourself, reload the plugin, or change "Hermes CLI path" or the gateway URL, to check again. If the local CLI is not working, check "Hermes CLI path", make sure `hermes acp --check` passes in a terminal, then send again.
 
 **Node.js not found?**
-This only happens with the official CLI and other setups that need Node. Install Node.js, or enter the full path to node in "Node.js path (manual)". The CLI bundled with WorkBuddy does not need Node.
+This only happens with the official CLI and other setups that need Node. Install Node.js, or enter the full path to node in "Node.js path (manual)".
 
 **A reply says "Turn interrupted: refusal (…)"?**
 The text in parentheses is the reason the service returned (for example quota or an unavailable model). Act on that reason; if you think the plugin is at fault, open an issue with the `[WB]` log.
@@ -401,7 +387,7 @@ npm test       # run tests (jest)
 
 ## Related projects
 
-- **CodeBuddy / WorkBuddy**: the CLI behind this plugin's CodeBuddy backend.
+- **CodeBuddy**: the CLI behind this plugin's CodeBuddy backend.
 - **Hermes Agent**: the agent behind this plugin's Hermes backend.
 - **Claudian** (MIT): a similar plugin for using Claude Code in Obsidian. Workbuddian's UI follows its design patterns (no code copied).
 - **BuddyBridge** (MIT): early versions referenced or used parts of its implementation; the current version has been rewritten independently.

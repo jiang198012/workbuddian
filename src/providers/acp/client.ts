@@ -10,7 +10,7 @@ import { WorkbuddyHostConnection } from '../codebuddy/workbuddyHost';
 import { startWorkbuddySidecar } from '../codebuddy/workbuddySidecar';
 
 export type AcpStartTier = 'cli-not-found' | 'acp-unsupported' | 'auth-required' | 'credential-unavailable'
-    | 'workbuddy-exited' | 'handshake-failed';
+    | 'workbuddy-blocked' | 'handshake-failed';
 
 export class AcpStartError extends Error {
     /** credentialRejected：服务器返回 401，本机存的登录已失效（CLI 不会自己清掉，#21） */
@@ -197,6 +197,11 @@ export class AcpClient {
         }
         if (this.startPromise) return this.startPromise;
         if (this.running) return Promise.resolve();
+        // 2026-12-27 实测（国内版 5.13.2）：用 WorkBuddy 的账号聊天后几秒，服务器就让 WorkBuddy 退出登录。
+        // 所以在启动程序、连接 WorkBuddy 之前就拦下。
+        if (this.profile.id === 'codebuddy' && isWorkbuddyBundledCli(this.scriptPath)) {
+            return Promise.reject(new AcpStartError('workbuddy-blocked', 'chatting with the WorkBuddy account signs WorkBuddy out'));
+        }
         this.disposed = false;
         const generation = this.generation;
         const start = this.profile.id === 'codebuddy' && cwd
@@ -644,11 +649,9 @@ export class AcpClient {
                 this.failAllPending(new Error('acp process exited'));
                 if (wasStarting) {
                     const stderr = this.stderrTail.trim().slice(-300);
-                    // WorkBuddy 内置 CLI 没拿到桌面端登录态时会无输出退出，通用握手失败看不出原因（#19）
-                    const silentBundledExit = this.profile.id === 'codebuddy' && !stderr && isWorkbuddyBundledCli(this.scriptPath);
                     fail(new AcpStartError(
                         this.profile.id === 'codebuddy' && this.credentialUnavailable ? 'credential-unavailable'
-                            : silentBundledExit ? 'workbuddy-exited' : classifyHandshakeFailure(this.stderrTail),
+                            : classifyHandshakeFailure(this.stderrTail),
                         stderr || `process exited (${code}) before handshake`,
                     ));
                     return;

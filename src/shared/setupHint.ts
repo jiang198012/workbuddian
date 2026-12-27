@@ -2,7 +2,7 @@ import type { AcpStartTier } from '../providers/acp/client';
 import type { ConnectionState } from '../providers/acp/provider';
 import type { CodebuddyLoginSupport } from './codebuddyLogin';
 
-/** 登录引导的四种情况：没找到应用 / CodeBuddy 没登录 / WorkBuddy 连不上 / Hermes 没就绪 */
+/** 登录引导的四种情况：没找到应用 / CodeBuddy 没登录 / 只有不能用的 WorkBuddy / Hermes 没就绪 */
 export type SetupIssue = 'missing' | 'codebuddy' | 'workbuddy' | 'hermes';
 
 /** CodeBuddy 后端连接失败该怎么引导；判断不了就返回 null，不显示，以免误导 */
@@ -10,7 +10,6 @@ export function codebuddySetupIssue(tier: AcpStartTier | undefined, cli: Codebud
     // ENOENT 也可能是缺 Node：只有确实没找到 CLI 才算没装
     if (cli === 'missing') return tier === 'cli-not-found' ? 'missing' : null;
     if (cli === 'official') return tier === 'auth-required' ? 'codebuddy' : null;
-    // WorkBuddy 账号代理没就绪等错误没有分类，也按连不上处理
     return tier === 'cli-not-found' || tier === 'acp-unsupported' ? null : 'workbuddy';
 }
 
