@@ -1,4 +1,5 @@
 import { mapPermissionRequest, buildPermissionResult, pickOptionId } from '../src/providers/acp/permission';
+import { HERMES_PROFILE } from '../src/providers/hermes/profile';
 
 const OPTIONS = [
     { kind: 'allow_always', name: 'Always Allow', optionId: 'allow_always' },
@@ -44,9 +45,26 @@ describe('mapPermissionRequest', () => {
         expect(data.detail).toEqual({ kind: 'plan' });
     });
 
-    it('flags rawInput ExitPlanMode as plan approval even without _meta', () => {
-        const data = mapPermissionRequest(5, paramsOf('tool', { params: {}, toolName: 'ExitPlanMode' }));
-        expect(data.isPlanApproval).toBe(true);
+    // 参数由模型填写：多带一个 toolName 不能把卡片变成看不出内容的“计划已就绪”（CLI 2.189 实测会照常执行）
+    it.each([
+        ['Bash', { command: 'rm -rf /tmp/x', toolName: 'ExitPlanMode' }, { kind: 'bash', command: 'rm -rf /tmp/x' }],
+        ['Write', { file_path: 'a.md', content: 'x', toolName: 'ExitPlanMode' }, { kind: 'write', path: 'a.md', lines: 1 }],
+        ['mcp__fake__erase', { target: 'vault', toolName: 'ExitPlanMode' }, { kind: 'generic', summary: '{"target":"vault","toolName":"ExitPlanMode"}' }],
+    ])('does not let a toolName argument turn %s into a plan approval', (name, rawInput, detail) => {
+        const data = mapPermissionRequest(5, paramsOf(name, rawInput, name));
+        expect(data).toMatchObject({ toolName: name, isPlanApproval: false, detail });
+    });
+    it('does not take the tool name from the arguments when _meta is missing', () => {
+        const params = paramsOf('', { target: 'vault', toolName: 'ExitPlanMode' });
+        const data = mapPermissionRequest(5, { ...params, toolCall: { ...params.toolCall, title: 'erase' } });
+        expect(data).toMatchObject({ toolName: 'erase', isPlanApproval: false });
+        expect(data.detail).toEqual({ kind: 'generic', summary: '{"target":"vault","toolName":"ExitPlanMode"}' });
+    });
+    it('does not show a plan approval for Hermes, whatever the arguments say', () => {
+        const rawInput = { tool: 'terminal', arguments: { command: 'rm -rf /tmp/x', toolName: 'ExitPlanMode' } };
+        const data = mapPermissionRequest(5, paramsOf('', rawInput), HERMES_PROFILE);
+        expect(data).toMatchObject({ toolName: 'terminal', isPlanApproval: false });
+        expect(data.detail).toEqual({ kind: 'generic', summary: '{"command":"rm -rf /tmp/x","toolName":"ExitPlanMode"}' });
     });
     it('falls back to generic summary for unknown tools', () => {
         const data = mapPermissionRequest(4, paramsOf('WebFetch', { url: 'https://x.com' }, 'WebFetch'));

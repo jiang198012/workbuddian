@@ -3608,8 +3608,9 @@ function mapPermissionRequest(requestId, params, profile = ACP_DEFAULT_PROFILE) 
   const metaName = meta["codebuddy.ai/toolName"];
   const rawToolName = typeof rawInput.toolName === "string" ? rawInput.toolName : "";
   const title = typeof toolCall.title === "string" && toolCall.title ? toolCall.title : "tool";
-  const toolName = (_b = norm.toolName) != null ? _b : profile.standard ? title : typeof metaName === "string" && metaName ? metaName === "DeferExecuteTool" && rawToolName ? rawToolName : metaName : rawToolName || (typeof toolCall.title === "string" ? toolCall.title : "tool");
-  const isPlan = !profile.standard && (rawToolName === "ExitPlanMode" || toolName === "ExitPlanMode");
+  const cliToolName = profile.standard || typeof metaName !== "string" ? "" : metaName === "DeferExecuteTool" && rawToolName ? rawToolName : metaName;
+  const toolName = (_b = norm.toolName) != null ? _b : cliToolName || title;
+  const isPlan = cliToolName === "ExitPlanMode";
   const isQuestion = profile.supportsQuestions && toolName === "AskUserQuestion";
   const built = buildDetail(toolName, rawInput, isPlan);
   const detail = profile.standard && built.kind === "write" ? { kind: "edit", path: built.path, oldText: "", newText: String(rawInput.content) } : built;

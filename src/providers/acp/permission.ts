@@ -116,7 +116,7 @@ function completeDetail(detail: PermissionDetail, toolName: string, toolCall: Re
     return extra ? { ...detail, extra } : detail;
 }
 
-/** session/request_permission 的 params → 批准卡数据；DeferExecuteTool（rawInput.toolName==='ExitPlanMode'）特化为计划批准 */
+/** session/request_permission 的 params → 批准卡数据；CLI 报的工具名是 ExitPlanMode（含经 DeferExecuteTool 调用）时特化为计划批准 */
 export function mapPermissionRequest(
     requestId: number,
     params: unknown,
@@ -130,16 +130,13 @@ export function mapPermissionRequest(
     const rawInput = norm.rawInput ?? asRecord(toolCall.rawInput);
     const metaName = meta['codebuddy.ai/toolName'];
     const rawToolName = typeof rawInput.toolName === 'string' ? rawInput.toolName : '';
-    // DeferExecuteTool 是委托包装器：展示名取内层工具（rawInput.toolName），如 mcp__fake__echo
     const title = typeof toolCall.title === 'string' && toolCall.title ? toolCall.title : 'tool';
-    // 标准 ACP 的参数由模型填写，不能用来决定卡片的名字和类型
-    const toolName = norm.toolName ?? (profile.standard ? title : typeof metaName === 'string' && metaName
-        ? (metaName === 'DeferExecuteTool' && rawToolName ? rawToolName : metaName)
-        : rawToolName || (typeof toolCall.title === 'string' ? toolCall.title : 'tool'));
-    // 计划批准特化只看内层工具：rawInput.toolName === 'ExitPlanMode'
-    // （DeferExecuteTool 也会包装普通 MCP/委托调用——2026-08-03 实测 mcp__fake__echo 走同一包装器）
-    // 2.177 起 CLI 也会直接调用 ExitPlanMode，此时入参为空，只有工具名
-    const isPlan = !profile.standard && (rawToolName === 'ExitPlanMode' || toolName === 'ExitPlanMode');
+    // 参数由模型填写，不能决定卡片的名字和类型，只认 CLI 在 _meta 里报的工具名。
+    // 唯一例外是委托包装器 DeferExecuteTool：真正执行的就是 rawInput.toolName 指的工具，如 mcp__fake__echo
+    const cliToolName = profile.standard || typeof metaName !== 'string' ? ''
+        : metaName === 'DeferExecuteTool' && rawToolName ? rawToolName : metaName;
+    const toolName = norm.toolName ?? (cliToolName || title);
+    const isPlan = cliToolName === 'ExitPlanMode';
     const isQuestion = profile.supportsQuestions && toolName === 'AskUserQuestion';
     const built = buildDetail(toolName, rawInput, isPlan);
     // 只显示行数看不出写了什么：标准 ACP 按整篇新增显示
