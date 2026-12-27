@@ -9,8 +9,7 @@ export interface PermissionOptionData {
 }
 
 export type PermissionDetail =
-    | { kind: 'write'; path: string; lines: number }
-    /** extra：卡片主体没有显示出来的内容（只用于标准 ACP） */
+    /** extra：卡片主体没有显示出来的内容；整篇写入的 oldText 为空 */
     | { kind: 'edit'; path: string; oldText: string; newText: string; extra?: string }
     | { kind: 'bash'; command: string; extra?: string }
     | { kind: 'plan' }
@@ -30,22 +29,13 @@ function asRecord(v: unknown): Record<string, unknown> {
     return v && typeof v === 'object' && !Array.isArray(v) ? v as Record<string, unknown> : {};
 }
 
-function summarize(rawInput: Record<string, unknown>): string {
-    try {
-        const s = JSON.stringify(rawInput);
-        return s.length > 200 ? s.slice(0, 197) + '...' : s;
-    } catch {
-        return '';
-    }
-}
-
-function buildDetail(toolName: string, rawInput: Record<string, unknown>, isPlan: boolean): PermissionDetail {
-    if (isPlan) return { kind: 'plan' };
+/** 能直接看懂的卡片主体：改动或命令；其他工具返回 null，按原始参数显示 */
+function buildDetail(toolName: string, rawInput: Record<string, unknown>): Extract<PermissionDetail, { kind: 'edit' | 'bash' }> | null {
     const path = typeof rawInput.file_path === 'string' ? rawInput.file_path
         : typeof rawInput.path === 'string' ? rawInput.path : '';
     // hermes write_file 与 codebuddy Write 同构（归一化后 arguments 平铺为 {path, content}，探针实证）
     if ((toolName === 'Write' || toolName === 'write_file') && typeof rawInput.content === 'string') {
-        return { kind: 'write', path, lines: rawInput.content.split('\n').length };
+        return { kind: 'edit', path, oldText: '', newText: rawInput.content };
     }
     if (toolName === 'Edit' || toolName === 'MultiEdit') {
         return {
@@ -57,7 +47,7 @@ function buildDetail(toolName: string, rawInput: Record<string, unknown>, isPlan
     if ((toolName === 'Bash' || toolName === 'Shell') && typeof rawInput.command === 'string') {
         return { kind: 'bash', command: rawInput.command };
     }
-    return { kind: 'generic', summary: summarize(rawInput) };
+    return null;
 }
 
 /** 太长时写明还有多少没显示，不能悄悄截掉 */
@@ -82,7 +72,7 @@ function describeContent(content: Array<Record<string, unknown>>): string[] {
 }
 
 /**
- * 标准 ACP 的通用卡片：原始参数、涉及的文件、每处改动和说明都列出来。
+ * 通用卡片：原始参数、涉及的文件、每处改动和说明都列出来。
  * 参数和路径在前，各段单独限长：说明文字可以很长，不能把它们挤掉。
  */
 function describeToolCall(toolCall: Record<string, unknown>): string {
@@ -95,23 +85,26 @@ function describeToolCall(toolCall: Record<string, unknown>): string {
 }
 
 /**
- * 标准 ACP 的批准卡：以智能体发来的原始数据为准，主体没显示的一律列在 extra 里，
- * 例如关闭沙盒、在哪台机器上执行。按参数名和值一起比对：值相同但含义不同的也要显示。
+ * 以智能体发来的原始数据为准，主体没显示的一律列在 extra 里，例如关闭沙盒、在哪台机器上执行。
+ * 按参数名和值一起比对：值相同但含义不同的也要显示。写入空内容等于清空文件，主体是空白，也要列出来。
+ * diffFromArgs：随附的改动由参数算出（Hermes 附的是整篇新旧全文），路径相同就不重复显示。
  */
-function completeDetail(detail: PermissionDetail, toolName: string, toolCall: Record<string, unknown>): PermissionDetail {
-    if (detail.kind !== 'bash' && detail.kind !== 'edit') return { kind: 'generic', summary: describeToolCall(toolCall) };
+function completeDetail(
+    detail: ReturnType<typeof buildDetail>, toolName: string, toolCall: Record<string, unknown>, diffFromArgs: boolean,
+): PermissionDetail {
+    if (!detail) return { kind: 'generic', summary: describeToolCall(toolCall) };
     const shown: Record<string, unknown> = detail.kind === 'bash' ? { command: detail.command } : {
         file_path: detail.path, path: detail.path, old_string: detail.oldText, new_string: detail.newText, content: detail.newText,
     };
     const raw = toolCall.rawInput;
     const rest = raw && typeof raw === 'object' && !Array.isArray(raw)
-        ? Object.fromEntries(Object.entries(raw).filter(([key, value]) => !(key in shown && shown[key] === value))) : raw;
+        ? Object.fromEntries(Object.entries(raw).filter(([key, value]) => !(key in shown && shown[key] === value) || (key === 'content' && !value))) : raw;
     const extra = joinLines([
         toolCall.title !== toolName ? clip(String(toolCall.title ?? ''), 500) : '',
         clip(rawText(rest), 8000),
         clip(joinLines(items(toolCall.locations).map((l) => l.path).filter((path) => path !== shown.path)), 2000),
         ...describeContent(items(toolCall.content).filter((c) => !(detail.kind === 'edit' && c.type === 'diff'
-            && c.path === detail.path && (c.oldText ?? '') === detail.oldText && c.newText === detail.newText))),
+            && c.path === detail.path && (diffFromArgs || ((c.oldText ?? '') === detail.oldText && c.newText === detail.newText))))),
     ]);
     return extra ? { ...detail, extra } : detail;
 }
@@ -138,10 +131,8 @@ export function mapPermissionRequest(
     const toolName = norm.toolName ?? (cliToolName || title);
     const isPlan = cliToolName === 'ExitPlanMode';
     const isQuestion = profile.supportsQuestions && toolName === 'AskUserQuestion';
-    const built = buildDetail(toolName, rawInput, isPlan);
-    // 只显示行数看不出写了什么：标准 ACP 按整篇新增显示
-    const detail: PermissionDetail = profile.standard && built.kind === 'write'
-        ? { kind: 'edit', path: built.path, oldText: '', newText: String(rawInput.content) } : built;
+    // 标准 ACP 的 rawInput 可能是整理出来的，要拿智能体发来的原样比对；Hermes 只是拆掉外层包装
+    const original = profile.standard ? toolCall : { ...toolCall, rawInput: norm.rawInput ?? toolCall.rawInput };
     const options: PermissionOptionData[] = (Array.isArray(p.options) ? p.options : [])
         .map((o) => {
             const rec = asRecord(o);
@@ -162,7 +153,7 @@ export function mapPermissionRequest(
                 toolCallId: typeof toolCall.toolCallId === 'string' ? toolCall.toolCallId : '',
                 questions: parseAskQuestions(rawInput),
             }
-            : profile.standard ? completeDetail(detail, toolName, toolCall) : detail,
+            : isPlan ? { kind: 'plan' } : completeDetail(buildDetail(toolName, rawInput), toolName, original, !profile.standard),
         options,
         isPlanApproval: isPlan,
     };

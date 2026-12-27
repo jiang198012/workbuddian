@@ -297,7 +297,6 @@ export const STRINGS: Record<string, { zh: string; en: string; [lang: string]: s
     'approval.execute': { zh: '按此执行', en: 'Execute' },
     'approval.alwaysExecute': { zh: '总是执行', en: 'Always execute' },
     'approval.cancel': { zh: '取消', en: 'Cancel' },
-    'approval.writeLines': { zh: '写入 {path}（{count} 行）', en: 'Write {path} ({count} lines)' },
     'approval.resolvedAllow': { zh: '已允许', en: 'Allowed' },
     'approval.resolvedAlways': { zh: '已总是允许', en: 'Always allowed' },
     'approval.resolvedReject': { zh: '已拒绝', en: 'Rejected' },

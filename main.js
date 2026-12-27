@@ -325,7 +325,6 @@ var init_i18n = __esm({
       "approval.execute": { zh: "\u6309\u6B64\u6267\u884C", en: "Execute" },
       "approval.alwaysExecute": { zh: "\u603B\u662F\u6267\u884C", en: "Always execute" },
       "approval.cancel": { zh: "\u53D6\u6D88", en: "Cancel" },
-      "approval.writeLines": { zh: "\u5199\u5165 {path}\uFF08{count} \u884C\uFF09", en: "Write {path} ({count} lines)" },
       "approval.resolvedAllow": { zh: "\u5DF2\u5141\u8BB8", en: "Allowed" },
       "approval.resolvedAlways": { zh: "\u5DF2\u603B\u662F\u5141\u8BB8", en: "Always allowed" },
       "approval.resolvedReject": { zh: "\u5DF2\u62D2\u7EDD", en: "Rejected" },
@@ -3518,20 +3517,10 @@ init_i18n();
 function asRecord2(v) {
   return v && typeof v === "object" && !Array.isArray(v) ? v : {};
 }
-function summarize(rawInput) {
-  try {
-    const s = JSON.stringify(rawInput);
-    return s.length > 200 ? s.slice(0, 197) + "..." : s;
-  } catch (e) {
-    return "";
-  }
-}
-function buildDetail(toolName, rawInput, isPlan) {
-  if (isPlan)
-    return { kind: "plan" };
+function buildDetail(toolName, rawInput) {
   const path8 = typeof rawInput.file_path === "string" ? rawInput.file_path : typeof rawInput.path === "string" ? rawInput.path : "";
   if ((toolName === "Write" || toolName === "write_file") && typeof rawInput.content === "string") {
-    return { kind: "write", path: path8, lines: rawInput.content.split("\n").length };
+    return { kind: "edit", path: path8, oldText: "", newText: rawInput.content };
   }
   if (toolName === "Edit" || toolName === "MultiEdit") {
     return {
@@ -3544,7 +3533,7 @@ function buildDetail(toolName, rawInput, isPlan) {
   if ((toolName === "Bash" || toolName === "Shell") && typeof rawInput.command === "string") {
     return { kind: "bash", command: rawInput.command };
   }
-  return { kind: "generic", summary: summarize(rawInput) };
+  return null;
 }
 function clip(text2, max) {
   return text2.length <= max ? text2 : text2.slice(0, max) + t("approval.clipped").replace("{count}", String(text2.length - max));
@@ -3574,9 +3563,9 @@ function describeToolCall(toolCall) {
     ...describeContent(content)
   ].filter(Boolean).join("\n");
 }
-function completeDetail(detail, toolName, toolCall) {
+function completeDetail(detail, toolName, toolCall, diffFromArgs) {
   var _a;
-  if (detail.kind !== "bash" && detail.kind !== "edit")
+  if (!detail)
     return { kind: "generic", summary: describeToolCall(toolCall) };
   const shown = detail.kind === "bash" ? { command: detail.command } : {
     file_path: detail.path,
@@ -3586,20 +3575,20 @@ function completeDetail(detail, toolName, toolCall) {
     content: detail.newText
   };
   const raw = toolCall.rawInput;
-  const rest = raw && typeof raw === "object" && !Array.isArray(raw) ? Object.fromEntries(Object.entries(raw).filter(([key, value]) => !(key in shown && shown[key] === value))) : raw;
+  const rest = raw && typeof raw === "object" && !Array.isArray(raw) ? Object.fromEntries(Object.entries(raw).filter(([key, value]) => !(key in shown && shown[key] === value) || key === "content" && !value)) : raw;
   const extra = joinLines([
     toolCall.title !== toolName ? clip(String((_a = toolCall.title) != null ? _a : ""), 500) : "",
     clip(rawText(rest), 8e3),
     clip(joinLines(items(toolCall.locations).map((l) => l.path).filter((path8) => path8 !== shown.path)), 2e3),
     ...describeContent(items(toolCall.content).filter((c) => {
       var _a2;
-      return !(detail.kind === "edit" && c.type === "diff" && c.path === detail.path && ((_a2 = c.oldText) != null ? _a2 : "") === detail.oldText && c.newText === detail.newText);
+      return !(detail.kind === "edit" && c.type === "diff" && c.path === detail.path && (diffFromArgs || ((_a2 = c.oldText) != null ? _a2 : "") === detail.oldText && c.newText === detail.newText));
     }))
   ]);
   return extra ? { ...detail, extra } : detail;
 }
 function mapPermissionRequest(requestId, params, profile = ACP_DEFAULT_PROFILE) {
-  var _a, _b;
+  var _a, _b, _c;
   const p = asRecord2(params);
   const toolCall = asRecord2(p.toolCall);
   const meta = asRecord2(toolCall._meta);
@@ -3612,8 +3601,7 @@ function mapPermissionRequest(requestId, params, profile = ACP_DEFAULT_PROFILE) 
   const toolName = (_b = norm.toolName) != null ? _b : cliToolName || title;
   const isPlan = cliToolName === "ExitPlanMode";
   const isQuestion = profile.supportsQuestions && toolName === "AskUserQuestion";
-  const built = buildDetail(toolName, rawInput, isPlan);
-  const detail = profile.standard && built.kind === "write" ? { kind: "edit", path: built.path, oldText: "", newText: String(rawInput.content) } : built;
+  const original = profile.standard ? toolCall : { ...toolCall, rawInput: (_c = norm.rawInput) != null ? _c : toolCall.rawInput };
   const options = (Array.isArray(p.options) ? p.options : []).map((o) => {
     const rec3 = asRecord2(o);
     return {
@@ -3630,7 +3618,7 @@ function mapPermissionRequest(requestId, params, profile = ACP_DEFAULT_PROFILE) 
       kind: "question",
       toolCallId: typeof toolCall.toolCallId === "string" ? toolCall.toolCallId : "",
       questions: parseAskQuestions(rawInput)
-    } : profile.standard ? completeDetail(detail, toolName, toolCall) : detail,
+    } : isPlan ? { kind: "plan" } : completeDetail(buildDetail(toolName, rawInput), toolName, original, !profile.standard),
     options,
     isPlanApproval: isPlan
   };
@@ -7238,8 +7226,8 @@ function parseFileChange(toolName, toolDetail) {
 
 // src/shared/lineDiff.ts
 function lineDiff(oldText, newText) {
-  const a = oldText.split("\n");
-  const b = newText.split("\n");
+  const a = oldText ? oldText.split("\n") : [];
+  const b = newText ? newText.split("\n") : [];
   const m = a.length, n = b.length;
   const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
   for (let i2 = m - 1; i2 >= 0; i2--) {
@@ -8068,9 +8056,6 @@ function renderApprovalDetail(body, detail) {
 }
 function renderApprovalMain(body, detail) {
   switch (detail.kind) {
-    case "write":
-      body.setText(t("approval.writeLines").replace("{path}", detail.path).replace("{count}", String(detail.lines)));
-      return;
     case "edit": {
       body.createDiv({ cls: "workbuddian-approval-card-path", text: detail.path });
       const diffEl = body.createDiv({ cls: "workbuddian-tool-diff-body" });

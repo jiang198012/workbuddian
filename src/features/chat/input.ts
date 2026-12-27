@@ -300,7 +300,7 @@ function undoEdit(change: FileEdit, btn: HTMLButtonElement) {
 }
 
 /**
- * ACP 权限请求 → 气泡内批准卡（复用 v1.5.0 卡片样式体系）：Write→路径+行数、Edit→路径+diff 预览、
+ * ACP 权限请求 → 气泡内批准卡（复用 v1.5.0 卡片样式体系）：Write→路径+全文、Edit→路径+diff 预览、
  * Bash→命令全文；DeferExecuteTool 特化为「计划已就绪」。点击即 respondPermission 应答 CLI；
  * 卡片应答后留存供回看（批准历史），悬挂卡在面板关闭/切会话/卸载时由 view 统一答 reject。
  */
@@ -474,9 +474,6 @@ function renderApprovalDetail(body: HTMLElement, detail: PermissionDetail): void
 
 function renderApprovalMain(body: HTMLElement, detail: PermissionDetail): void {
     switch (detail.kind) {
-        case 'write':
-            body.setText(t('approval.writeLines').replace('{path}', detail.path).replace('{count}', String(detail.lines)));
-            return;
         case 'edit': {
             body.createDiv({ cls: 'workbuddian-approval-card-path', text: detail.path });
             const diffEl = body.createDiv({ cls: 'workbuddian-tool-diff-body' });
