@@ -89,6 +89,8 @@ license: MIT
 2. 「CodeBuddy 路径」留空。插件会优先找到官方 CLI。
 3. 在设置里点「CodeBuddy 登录」下的「登录 CodeBuddy」按钮，或在命令面板运行「登录 CodeBuddy」。浏览器会打开登录页（Chinese Site / iOA / 企业域名 / International Site），登录成功后插件自动重连并刷新模型列表，不需要在终端里登录。
 
+> ⚠️ **不要和 WorkBuddy 同时用同一个账号。** 用插件前，请先完全退出 WorkBuddy（包括托盘图标），否则两边可能都会退出登录。2026-12-27 在 Windows 上用一个账号实测：WorkBuddy 开着时，官方 CLI 聊了约 30 秒，两边同时退出登录；退出 WorkBuddy 后重新登录，连续用了约 6 分钟都正常，付费模型也能用，按积分扣费。
+
 ### WorkBuddy 桌面端
 
 > ⚠️ **不再支持：用 WorkBuddy 的账号聊天，会让 WorkBuddy 在几秒后退出登录。** 2026-12-27 在 Windows 上用国内版 5.13.2 实测两次，都是插件发出第一条消息后，服务器就作废了 WorkBuddy 的登录。国际版 WorkBuddy AI 则直接拒绝插件的聊天请求。所以插件不再连接 WorkBuddy，发消息时会说明原因。
@@ -99,7 +101,7 @@ license: MIT
 
 1. 按上面的步骤安装[官方 CodeBuddy CLI](#官方-codebuddy-cli)。
 2. 如果「CodeBuddy 路径」里填的是 WorkBuddy 的路径，请清空。
-3. 在设置里点「登录 CodeBuddy」。这是单独的登录，不使用 WorkBuddy 桌面端的登录。
+3. **完全退出 WorkBuddy**（包括托盘图标），再在设置里点「登录 CodeBuddy」。两边可以用同一个账号，但不能同时用，否则可能都会退出登录。
 
 已安装的 WorkBuddy Skills 仍然可以使用。如果以前运行过「安装 WorkBuddy 本地连接扩展」命令，那个组件已经没有用处，可以删除 `<WorkBuddy 配置目录>/extensions/workbuddian-warmup` 文件夹。
 
@@ -348,7 +350,7 @@ Workbuddian 会让本机的 AI agent 读写文件、执行命令，下面说明�
 ## 故障排查
 
 **提示「CodeBuddy 未登录」？**
-在设置里点「登录 CodeBuddy」，完成浏览器登录。
+在设置里点「登录 CodeBuddy」，完成浏览器登录。如果刚才还能用、突然提示未登录，可能是同一个账号也在 WorkBuddy 里使用：完全退出 WorkBuddy，再重新登录。
 
 **提示「插件不再使用 WorkBuddy 的账号」，或 WorkBuddy 用着用着退出了登录？**
 用 WorkBuddy 的账号聊天会让它退出登录，请改用官方 CodeBuddy CLI 或其他后端，见 [WorkBuddy 桌面端](#workbuddy-桌面端)。已经装了官方 CLI 还有这个提示时，清空「CodeBuddy 路径」。

@@ -89,6 +89,8 @@ Pick CodeBuddy, Hermes or Other agents (ACP) under **Settings → Workbuddian �
 2. Leave "CodeBuddy path" empty. The plugin finds the official CLI first.
 3. Under "CodeBuddy sign-in" in settings, select "Sign in to CodeBuddy", or run "Sign in to CodeBuddy" from the command palette. Your browser opens the sign-in page (Chinese Site / iOA / Enterprise Domain / International Site). After you sign in, the plugin reconnects and refreshes the model list. No terminal sign-in is needed.
 
+> ⚠️ **Don't use the same account in WorkBuddy at the same time.** Quit WorkBuddy completely, including its tray icon, before you use the plugin. Otherwise you may be signed out of both. We tested this on 2026-12-27 on Windows with one account. While WorkBuddy was running, both were signed out at the same moment after about 30 seconds of chatting through the official CLI. After quitting WorkBuddy and signing in again, the plugin worked for about 6 minutes without problems, including a paid model, which was charged in credits.
+
 ### WorkBuddy desktop app
 
 > ⚠️ **No longer supported: chatting with the WorkBuddy account signs WorkBuddy out within seconds.** We tested this twice on 2026-12-27 with the Chinese edition 5.13.2 on Windows. Both times, the server ended WorkBuddy's sign-in right after the plugin's first message. WorkBuddy AI (the international edition) rejects the plugin's chat requests outright. The plugin therefore no longer connects to WorkBuddy, and says why when you send a message.
@@ -99,7 +101,7 @@ To use the official CodeBuddy CLI instead:
 
 1. Install the [official CodeBuddy CLI](#official-codebuddy-cli) as described above.
 2. If "CodeBuddy path" points at WorkBuddy, clear it.
-3. Select "Sign in to CodeBuddy" in settings. This is a separate sign-in and does not use the WorkBuddy desktop app's.
+3. **Quit WorkBuddy completely**, including its tray icon, then select "Sign in to CodeBuddy" in settings. You can use the same account, but not in both at the same time, or you may be signed out of both.
 
 Installed WorkBuddy Skills still work. If you ever ran "Install WorkBuddy local connector", that component no longer does anything; you can delete the `<WorkBuddy config folder>/extensions/workbuddian-warmup` folder.
 
@@ -348,7 +350,7 @@ Workbuddian lets the AI agent on your computer read and write files and run comm
 ## Troubleshooting
 
 **"CodeBuddy is not signed in"?**
-Select "Sign in to CodeBuddy" in settings and finish the browser sign-in.
+Select "Sign in to CodeBuddy" in settings and finish the browser sign-in. If it was working a moment ago, the same account may also be in use in WorkBuddy: quit WorkBuddy completely, then sign in again.
 
 **"The plugin no longer uses the WorkBuddy account", or WorkBuddy keeps signing out?**
 Chatting with the WorkBuddy account signs WorkBuddy out. Use the official CodeBuddy CLI or another backend; see [WorkBuddy desktop app](#workbuddy-desktop-app). If the official CLI is installed and you still see this message, clear "CodeBuddy path".
