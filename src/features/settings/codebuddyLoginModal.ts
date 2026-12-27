@@ -1,3 +1,4 @@
+import { shell } from 'electron';
 import { App, Modal, Notice } from 'obsidian';
 import type WorkbuddianPlugin from '../../main';
 import { CodebuddyProvider } from '../../providers/codebuddy';
@@ -10,13 +11,8 @@ import { t } from '../../i18n';
 
 /** 在系统浏览器中打开 CodeBuddy 登录页（Obsidian 桌面版优先用 Electron shell） */
 function openExternal(url: string): void {
-    try {
-        const electron = require('electron') as {
-            shell?: { openExternal(target: string): Promise<void> | void };
-        };
-        if (electron.shell?.openExternal) { void electron.shell.openExternal(url); return; }
-    } catch { /* 非 Electron 环境回落 window.open */ }
-    window.open(url, '_blank');
+    if (shell) void shell.openExternal(url);
+    else window.open(url, '_blank');
 }
 
 /**

@@ -196,7 +196,7 @@ export default class WorkbuddianPlugin extends Plugin {
             callback: () => {
                 void this.activateView();
                 // 等待面板出现后新建对话
-                setTimeout(() => {
+                window.setTimeout(() => {
                     const leaf = this.app.workspace.getLeavesOfType(VIEW_TYPE_CHAT)[0];
                     const view = leaf?.view as WorkbuddianChatView | undefined;
                     if (view) void createNewChat(view);
@@ -208,7 +208,7 @@ export default class WorkbuddianPlugin extends Plugin {
             name: t('cmd.editInstruction'),
             callback: () => {
                 void this.activateView();
-                setTimeout(() => {
+                window.setTimeout(() => {
                     const leaf = this.app.workspace.getLeavesOfType(VIEW_TYPE_CHAT)[0];
                     const view = leaf?.view as WorkbuddianChatView | undefined;
                     if (view) openInstructionModal(view, '');
@@ -248,7 +248,7 @@ export default class WorkbuddianPlugin extends Plugin {
             name: t('cmd.searchChats'),
             callback: () => {
                 void this.activateView();
-                setTimeout(() => {
+                window.setTimeout(() => {
                     const leaf = this.app.workspace.getLeavesOfType(VIEW_TYPE_CHAT)[0];
                     const view = leaf?.view as WorkbuddianChatView | undefined;
                     if (view) view.openSearch();

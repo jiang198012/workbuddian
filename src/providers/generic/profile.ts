@@ -26,7 +26,7 @@ const normalizeToolCall: AcpBackendProfile['normalizeToolCall'] = (update) => {
     }
     const input = inputOf(update);
     const { command } = input;
-    const text = Array.isArray(command) ? command.map((a) => (/\s/.test(String(a)) ? JSON.stringify(a) : a)).join(' ') : command;
+    const text = Array.isArray(command) ? command.map((a: unknown) => (/\s/.test(String(a)) ? JSON.stringify(a) : a)).join(' ') : command;
     return update.kind === 'execute' && typeof text === 'string' && text ? { toolName: 'Bash', rawInput: { ...input, command: text } }
         : update.rawInput === undefined && Object.keys(input).length ? { rawInput: input } : {};
 };

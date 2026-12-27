@@ -551,8 +551,8 @@ exports.activate = async function(wb) {
             if (!Array.isArray(result)) throw new Error('Unsupported WorkBuddy sidecar API');
         });
         pending = Promise.race([invoke, new Promise((resolve, reject) => {
-            timer = setTimeout(() => reject(new Error('WorkBuddy host warmup timed out')), 90000);
-        })]).finally(() => { clearTimeout(timer); pending = undefined; });
+            timer = window.setTimeout(() => reject(new Error('WorkBuddy host warmup timed out')), 90000);
+        })]).finally(() => { window.clearTimeout(timer); pending = undefined; });
         return pending;
     }
     // 不接收 prompt、Vault 路径、任意 RPC 或权限参数；认证 nonce 只用于本机的这一服务实例。
@@ -696,7 +696,7 @@ async function warmupWorkbuddy(configDir, signal) {
       if (settled)
         return;
       settled = true;
-      clearTimeout(timer);
+      window.clearTimeout(timer);
       signal == null ? void 0 : signal.removeEventListener("abort", abort);
       socket.destroy();
       if (error)
@@ -705,7 +705,7 @@ async function warmupWorkbuddy(configDir, signal) {
         resolve2();
     };
     const abort = () => finish(new Error("WorkBuddy \u521D\u59CB\u5316\u53D6\u6D88"));
-    const timer = setTimeout(() => finish(new Error("WorkBuddy \u521D\u59CB\u5316\u8D85\u65F6\uFF0C\u672A\u91CD\u53D1\u4EFB\u4F55\u7528\u6237\u6D88\u606F\uFF0C\u8BF7\u68C0\u67E5\u5BBF\u4E3B\u540E\u91CD\u8BD5")), 95e3);
+    const timer = window.setTimeout(() => finish(new Error("WorkBuddy \u521D\u59CB\u5316\u8D85\u65F6\uFF0C\u672A\u91CD\u53D1\u4EFB\u4F55\u7528\u6237\u6D88\u606F\uFF0C\u8BF7\u68C0\u67E5\u5BBF\u4E3B\u540E\u91CD\u8BD5")), 95e3);
     signal == null ? void 0 : signal.addEventListener("abort", abort, { once: true });
     if (signal == null ? void 0 : signal.aborted) {
       abort();
@@ -967,7 +967,8 @@ function cliPackageVersion(scriptPath) {
   } catch (e) {
   }
   try {
-    return String((_a = JSON.parse(fs2.readFileSync(path2.join(path2.dirname(realPath), "..", "package.json"), "utf8")).version) != null ? _a : "");
+    const pkg = JSON.parse(fs2.readFileSync(path2.join(path2.dirname(realPath), "..", "package.json"), "utf8"));
+    return String((_a = pkg.version) != null ? _a : "");
   } catch (e) {
     return "";
   }
@@ -1043,8 +1044,8 @@ function needsWindowsShell(scriptPath) {
   const ext = path2.extname(scriptPath).toLowerCase();
   return isWin() && (ext === ".cmd" || ext === ".bat");
 }
-function shellCommand(command, shell) {
-  return shell && /[\\/]/.test(command) ? `"${command}"` : command;
+function shellCommand(command, shell2) {
+  return shell2 && /[\\/]/.test(command) ? `"${command}"` : command;
 }
 var MAX_SHELL_JSON = 7500;
 function shellJson(json) {
@@ -1120,7 +1121,7 @@ var WorkbuddyHostConnection = class {
     } catch (e) {
       throw new Error("Invalid WorkBuddy loopback endpoint");
     }
-    if (url.protocol !== "http:" || !["127.0.0.1", "[::1]", "localhost"].includes(url.hostname) || url.username || url.password || url.pathname !== "/" || /[?\#@]/.test(endpoint)) {
+    if (url.protocol !== "http:" || !["127.0.0.1", "[::1]", "localhost"].includes(url.hostname) || url.username || url.password || url.pathname !== "/" || /[?#@]/.test(endpoint)) {
       throw new Error("WorkBuddy endpoint must be an HTTP loopback root URL");
     }
     const safeHeaders = {};
@@ -1505,7 +1506,7 @@ var BrokerConnection = class {
     if (!entry)
       return;
     this.pending.delete(id);
-    clearTimeout(entry.timer);
+    window.clearTimeout(entry.timer);
     (_a = entry.signal) == null ? void 0 : _a.removeEventListener("abort", entry.abort);
     if (error)
       entry.reject(error);
@@ -1614,7 +1615,7 @@ var BrokerConnection = class {
         signal,
         sent: false,
         abort: () => cancel("E_CANCELLED"),
-        timer: setTimeout(() => cancel("E_TIMEOUT"), 55e3)
+        timer: window.setTimeout(() => cancel("E_TIMEOUT"), 55e3)
       };
       this.pending.set(id, entry);
       signal == null ? void 0 : signal.addEventListener("abort", entry.abort, { once: true });
@@ -1632,7 +1633,7 @@ var BrokerConnection = class {
   }
   async initialize(endpoint, ticket, signal) {
     const abort = () => this.close(failure("E_CANCELLED"), false);
-    const deadline = setTimeout(() => this.close(failure("E_HANDSHAKE_TIMEOUT"), false), 5e3);
+    const deadline = window.setTimeout(() => this.close(failure("E_HANDSHAKE_TIMEOUT"), false), 5e3);
     signal == null ? void 0 : signal.addEventListener("abort", abort, { once: true });
     try {
       if (signal == null ? void 0 : signal.aborted) {
@@ -1675,7 +1676,7 @@ var BrokerConnection = class {
         throw this.closed;
       this.available = true;
     } finally {
-      clearTimeout(deadline);
+      window.clearTimeout(deadline);
       signal == null ? void 0 : signal.removeEventListener("abort", abort);
     }
   }
@@ -2054,10 +2055,10 @@ async function accountBroker(configDir, runtime, signal, disconnected) {
     }
     await new Promise((resolve2, reject) => {
       const abort = () => {
-        clearTimeout(timer);
+        window.clearTimeout(timer);
         reject(cancelled());
       };
-      const timer = setTimeout(() => {
+      const timer = window.setTimeout(() => {
         signal == null ? void 0 : signal.removeEventListener("abort", abort);
         resolve2();
       }, 200);
@@ -2087,7 +2088,7 @@ async function startWorkbuddyNative(configDir, scriptPath, cwd, command, args, s
       res.writeHead(422, { "content-type": "application/json" });
     res.end(JSON.stringify({ error: { type: "workbuddy_local_transport", code, message } }));
   };
-  const server = (0, import_http2.createServer)(async (req, res) => {
+  const handleRequest = async (req, res) => {
     var _a, _b, _c;
     const controller = new AbortController();
     active.add(controller);
@@ -2128,9 +2129,11 @@ async function startWorkbuddyNative(configDir, scriptPath, cwd, command, args, s
       if (controller.signal.aborted)
         return;
       const headers = {};
-      for (const key of ["content-type", "accept"])
-        if (typeof req.headers[key] === "string")
-          headers[key] = req.headers[key];
+      for (const key of ["content-type", "accept"]) {
+        const value = req.headers[key];
+        if (typeof value === "string")
+          headers[key] = value;
+      }
       const result = await broker.requestFetch({
         method: req.method,
         path: url.pathname,
@@ -2163,6 +2166,9 @@ async function startWorkbuddyNative(configDir, scriptPath, cwd, command, args, s
       active.delete(controller);
       res.removeListener("close", abort2);
     }
+  };
+  const server = (0, import_http2.createServer)((req, res) => {
+    void handleRequest(req, res);
   });
   server.requestTimeout = 6e4;
   server.headersTimeout = 1e4;
@@ -2185,9 +2191,9 @@ async function startWorkbuddyNative(configDir, scriptPath, cwd, command, args, s
       if (proc && !exited) {
         proc.kill("SIGTERM");
         const wait = (ms) => new Promise((resolve2) => {
-          const timer = setTimeout(() => resolve2(false), ms);
-          exit.then(() => {
-            clearTimeout(timer);
+          const timer = window.setTimeout(() => resolve2(false), ms);
+          void exit.then(() => {
+            window.clearTimeout(timer);
             resolve2(true);
           });
         });
@@ -2210,6 +2216,12 @@ async function startWorkbuddyNative(configDir, scriptPath, cwd, command, args, s
       proc.kill("SIGTERM");
   };
   signal == null ? void 0 : signal.addEventListener("abort", abort, { once: true });
+  const assertUsable = () => {
+    if (signal == null ? void 0 : signal.aborted)
+      throw cancelled();
+    if (connectionError)
+      throw connectionError;
+  };
   try {
     const runtime = installedRuntime(scriptPath);
     broker = await accountBroker(configDir, runtime, signal, (error) => {
@@ -2218,16 +2230,10 @@ async function startWorkbuddyNative(configDir, scriptPath, cwd, command, args, s
       if (proc && !exited)
         proc.kill("SIGTERM");
     });
-    if (signal == null ? void 0 : signal.aborted)
-      throw cancelled();
-    if (connectionError)
-      throw connectionError;
+    assertUsable();
     const productPath = path5.join(path5.dirname(fs5.realpathSync(scriptPath)), "..", "product.json");
     const modelConfig = await loadWorkbuddyModelConfig(broker, JSON.parse(fs5.readFileSync(productPath, "utf8")), signal);
-    if (signal == null ? void 0 : signal.aborted)
-      throw cancelled();
-    if (connectionError)
-      throw connectionError;
+    assertUsable();
     const cache = path5.join(configDir, "workbuddian");
     ownedDirectory(cache, true);
     const workerDir = path5.join(cache, (0, import_crypto3.createHash)("sha256").update(fs5.realpathSync(cwd)).digest("hex"));
@@ -2281,14 +2287,11 @@ async function startWorkbuddyNative(configDir, scriptPath, cwd, command, args, s
         return false;
       }
     }).join(path5.delimiter);
-    if (signal == null ? void 0 : signal.aborted)
-      throw cancelled();
-    if (connectionError)
-      throw connectionError;
+    assertUsable();
     const endpoint = new Promise((resolve2, reject) => {
       var _a;
       rejectEndpoint = reject;
-      const timer = setTimeout(() => reject(new Error("WorkBuddy \u5185\u7F6E CLI \u542F\u52A8\u8D85\u65F6\uFF1B\u672A\u53D1\u9001\u7528\u6237\u6D88\u606F")), 3e4);
+      const timer = window.setTimeout(() => reject(new Error("WorkBuddy \u5185\u7F6E CLI \u542F\u52A8\u8D85\u65F6\uFF1B\u672A\u53D1\u9001\u7528\u6237\u6D88\u606F")), 3e4);
       let buffer2 = "", announced = false;
       const workerArgs = workbuddyNativeArgs(scriptPath, args, runtime == null ? void 0 : runtime.script);
       proc = (0, import_child_process3.spawn)(
@@ -2330,7 +2333,7 @@ async function startWorkbuddyNative(configDir, scriptPath, cwd, command, args, s
           if (match && Number(match[2]) > 0 && Number(match[2]) <= 65535) {
             announced = true;
             buffer2 = "";
-            clearTimeout(timer);
+            window.clearTimeout(timer);
             resolve2(match[1]);
             return;
           }
@@ -2338,17 +2341,14 @@ async function startWorkbuddyNative(configDir, scriptPath, cwd, command, args, s
       });
       proc.stderr.on("data", () => {
       });
-      const clear = () => clearTimeout(timer);
+      const clear = () => window.clearTimeout(timer);
       proc.once("close", clear);
       proc.once("error", clear);
       signal == null ? void 0 : signal.addEventListener("abort", clear, { once: true });
       void exit.then(() => signal == null ? void 0 : signal.removeEventListener("abort", clear));
     });
     const result = await endpoint;
-    if (signal == null ? void 0 : signal.aborted)
-      throw cancelled();
-    if (connectionError)
-      throw connectionError;
+    assertUsable();
     const killNow = () => {
       if (proc && !exited) {
         try {
@@ -2485,7 +2485,7 @@ async function startWorkbuddySidecar(scriptPath, cwd, command, args, signal) {
   const pending = /* @__PURE__ */ new Map();
   const rejectPending = (error) => {
     for (const entry of pending.values()) {
-      clearTimeout(entry.timer);
+      window.clearTimeout(entry.timer);
       entry.reject(error);
     }
     pending.clear();
@@ -2523,7 +2523,7 @@ async function startWorkbuddySidecar(scriptPath, cwd, command, args, signal) {
           if (!entry)
             continue;
           pending.delete(message.id);
-          clearTimeout(entry.timer);
+          window.clearTimeout(entry.timer);
           if (message.error)
             entry.reject(new Error("WorkBuddy sidecar request failed"));
           else
@@ -2543,20 +2543,20 @@ async function startWorkbuddySidecar(scriptPath, cwd, command, args, signal) {
         rejectPending(new Error("WorkBuddy sidecar connection closed"));
     });
     await new Promise((resolve2, reject) => {
-      const timer = setTimeout(() => {
+      const timer = window.setTimeout(() => {
         client.destroy();
         reject(new Error("WorkBuddy sidecar connection timed out"));
       }, 5e3);
       client.once("connect", () => {
-        clearTimeout(timer);
+        window.clearTimeout(timer);
         resolve2();
       });
       client.once("error", () => {
-        clearTimeout(timer);
+        window.clearTimeout(timer);
         reject(new Error("WorkBuddy sidecar connection failed"));
       });
       client.once("close", () => {
-        clearTimeout(timer);
+        window.clearTimeout(timer);
         reject(new Error("WorkBuddy sidecar connection closed"));
       });
     });
@@ -2567,14 +2567,14 @@ async function startWorkbuddySidecar(scriptPath, cwd, command, args, signal) {
       return;
     }
     const id = ++serial;
-    const timer = setTimeout(() => {
+    const timer = window.setTimeout(() => {
       pending.delete(id);
       reject(new Error(`WorkBuddy ${method} timed out`));
     }, timeout);
     pending.set(id, { resolve: resolve2, reject, timer });
     socket.write(JSON.stringify({ jsonrpc: "2.0", id, method, params }) + "\n", (error) => {
       if (error) {
-        clearTimeout(timer);
+        window.clearTimeout(timer);
         pending.delete(id);
         reject(new Error("WorkBuddy sidecar connection failed"));
       }
@@ -2613,7 +2613,7 @@ async function startWorkbuddySidecar(scriptPath, cwd, command, args, signal) {
           }
           if (Date.now() >= deadline)
             throw new Error("WorkBuddy worker cleanup could not be confirmed");
-          await new Promise((resolve2) => setTimeout(resolve2, 50));
+          await new Promise((resolve2) => window.setTimeout(resolve2, 50));
         }
       } catch (error) {
         if (pid) {
@@ -2924,7 +2924,7 @@ var AcpClient = class {
     const id = this.nextId++;
     bbLog("[WB] acp \u8BF7\u6C42:", method, summarizeRpcParams(method, params));
     return new Promise((resolve2, reject) => {
-      const timer = setTimeout(() => {
+      const timer = window.setTimeout(() => {
         this.pending.delete(id);
         bbError("[WB] acp \u8BF7\u6C42\u8D85\u65F6:", method);
         reject(new Error(`acp request timeout: ${method}`));
@@ -2935,12 +2935,12 @@ var AcpClient = class {
       };
       this.pending.set(id, {
         resolve: (v) => {
-          clearTimeout(timer);
+          window.clearTimeout(timer);
           settle();
           resolve2(v);
         },
         reject: (e) => {
-          clearTimeout(timer);
+          window.clearTimeout(timer);
           settle();
           reject(e);
         }
@@ -3256,11 +3256,11 @@ var AcpClient = class {
       const extraArgs = needsWindowsShell(this.scriptPath) ? shellExtraArgs(this.extraArgs) : this.extraArgs;
       const acpArgs = [...this.profile.acpArgs, ...extraArgs];
       const directArgs = needsWindowsShell(this.scriptPath) ? acpArgs.map((a) => /[\s&|<>^()]/.test(a) ? `"${a}"` : a) : acpArgs;
-      const { command, args, shell } = this.profile.spawnViaNode ? buildSpawnCommand(this.scriptPath, this.nodePath, acpArgs) : { command: this.scriptPath, args: directArgs, shell: needsWindowsShell(this.scriptPath) };
+      const { command, args, shell: shell2 } = this.profile.spawnViaNode ? buildSpawnCommand(this.scriptPath, this.nodePath, acpArgs) : { command: this.scriptPath, args: directArgs, shell: needsWindowsShell(this.scriptPath) };
       let proc;
       try {
-        proc = (0, import_child_process4.spawn)(shellCommand(command, shell), args, {
-          shell,
+        proc = (0, import_child_process4.spawn)(shellCommand(command, shell2), args, {
+          shell: shell2,
           windowsHide: true,
           ...cwd ? { cwd } : {},
           ...this.profile.standard ? { env: agentEnv(this.scriptPath, this.nodePath) } : {}
@@ -3279,7 +3279,7 @@ var AcpClient = class {
         if (settled)
           return;
         settled = true;
-        clearTimeout(timer);
+        window.clearTimeout(timer);
         if (this.proc === proc) {
           this.proc = null;
           this.failAllPending(err);
@@ -3287,7 +3287,7 @@ var AcpClient = class {
         killProcess(proc);
         reject(err);
       };
-      const timer = setTimeout(() => {
+      const timer = window.setTimeout(() => {
         fail(new AcpStartError("handshake-failed", `handshake timeout after ${HANDSHAKE_TIMEOUT_MS}ms`));
       }, HANDSHAKE_TIMEOUT_MS);
       proc.stdout.on("data", (data) => {
@@ -3348,7 +3348,7 @@ var AcpClient = class {
           return;
         (_a = this.profile.standard) == null ? void 0 : _a.onInitialize(result);
         settled = true;
-        clearTimeout(timer);
+        window.clearTimeout(timer);
         this.handshakeDone = true;
         resolve2();
       }, (e) => {
@@ -3519,14 +3519,14 @@ function asRecord2(v) {
   return v && typeof v === "object" && !Array.isArray(v) ? v : {};
 }
 function buildDetail(toolName, rawInput) {
-  const path8 = typeof rawInput.file_path === "string" ? rawInput.file_path : typeof rawInput.path === "string" ? rawInput.path : "";
+  const path9 = typeof rawInput.file_path === "string" ? rawInput.file_path : typeof rawInput.path === "string" ? rawInput.path : "";
   if ((toolName === "Write" || toolName === "write_file") && typeof rawInput.content === "string") {
-    return { kind: "edit", path: path8, oldText: "", newText: rawInput.content };
+    return { kind: "edit", path: path9, oldText: "", newText: rawInput.content };
   }
   if (toolName === "Edit" || toolName === "MultiEdit") {
     return {
       kind: "edit",
-      path: path8,
+      path: path9,
       oldText: typeof rawInput.old_string === "string" ? rawInput.old_string : "",
       newText: typeof rawInput.new_string === "string" ? rawInput.new_string : ""
     };
@@ -3565,7 +3565,6 @@ function describeToolCall(toolCall) {
   ].filter(Boolean).join("\n");
 }
 function completeDetail(detail, toolName, toolCall, diffFromArgs) {
-  var _a;
   if (!detail)
     return { kind: "generic", summary: describeToolCall(toolCall) };
   const shown = detail.kind === "bash" ? { command: detail.command } : {
@@ -3578,12 +3577,12 @@ function completeDetail(detail, toolName, toolCall, diffFromArgs) {
   const raw = toolCall.rawInput;
   const rest = raw && typeof raw === "object" && !Array.isArray(raw) ? Object.fromEntries(Object.entries(raw).filter(([key, value]) => !(key in shown && shown[key] === value) || key === "content" && !value)) : raw;
   const extra = joinLines([
-    toolCall.title !== toolName ? clip(String((_a = toolCall.title) != null ? _a : ""), 500) : "",
+    toolCall.title !== toolName ? clip(typeof toolCall.title === "string" ? toolCall.title : rawText(toolCall.title), 500) : "",
     clip(rawText(rest), 8e3),
-    clip(joinLines(items(toolCall.locations).map((l) => l.path).filter((path8) => path8 !== shown.path)), 2e3),
+    clip(joinLines(items(toolCall.locations).map((l) => l.path).filter((path9) => path9 !== shown.path)), 2e3),
     ...describeContent(items(toolCall.content).filter((c) => {
-      var _a2;
-      return !(detail.kind === "edit" && c.type === "diff" && c.path === detail.path && (diffFromArgs || ((_a2 = c.oldText) != null ? _a2 : "") === detail.oldText && c.newText === detail.newText));
+      var _a;
+      return !(detail.kind === "edit" && c.type === "diff" && c.path === detail.path && (diffFromArgs || ((_a = c.oldText) != null ? _a : "") === detail.oldText && c.newText === detail.newText));
     }))
   ]);
   return extra ? { ...detail, extra } : detail;
@@ -3886,7 +3885,7 @@ var AcpSession = class {
             const dropped = result2.stopReason === "cancelled" && !this.turnHadContent && Date.now() - startedAt < DROPPED_PROMPT_MS;
             if (!dropped || this.cancelPending || attempt >= 5)
               return result2;
-            await new Promise((resolve2) => setTimeout(resolve2, 200));
+            await new Promise((resolve2) => window.setTimeout(resolve2, 200));
             if (this.cancelPending)
               return { stopReason: "cancelled" };
           }
@@ -4169,7 +4168,7 @@ var AcpSession = class {
     } };
     let timer;
     const timeout = new Promise((_, reject) => {
-      timer = setTimeout(() => reject(new Error("fork timeout (60s)")), 6e4);
+      timer = window.setTimeout(() => reject(new Error("fork timeout (60s)")), 6e4);
     });
     this.forkPending = true;
     bbLog("[WB] fork \u5F00\u59CB:", this.acpSessionId, name);
@@ -4180,7 +4179,7 @@ var AcpSession = class {
       throw new Error(`fork failed: ${e instanceof Error ? e.message : String(e)}`);
     } finally {
       this.forkPending = false;
-      clearTimeout(timer);
+      window.clearTimeout(timer);
     }
     if (!this.lastForkedSessionId) {
       bbLog("[WB] fork \u5931\u8D25: prompt \u5B8C\u6210\u4F46\u672A\u6536\u5230 session_info_update \u56DE\u62A5");
@@ -4203,9 +4202,9 @@ var AcpSession = class {
       return;
     let timer;
     await Promise.race([this.turnDone, new Promise((resolve2) => {
-      timer = setTimeout(resolve2, timeoutMs);
+      timer = window.setTimeout(resolve2, timeoutMs);
     })]);
-    clearTimeout(timer);
+    window.clearTimeout(timer);
   }
   failTurn(message) {
     var _a;
@@ -4788,7 +4787,7 @@ var AcpProvider = class {
       }
     };
     const startedAt = Date.now();
-    const timer = setTimeout(() => {
+    const timer = window.setTimeout(() => {
       void session.cancelTurn();
       push2({ error: t("provider.turnTimeout") });
     }, this.timeout);
@@ -4796,11 +4795,11 @@ var AcpProvider = class {
     try {
       promptPromise = session.prompt(text2, handlers, images);
     } catch (e) {
-      clearTimeout(timer);
+      window.clearTimeout(timer);
       throw e;
     }
     promptPromise.then(({ stopReason, detail }) => {
-      clearTimeout(timer);
+      window.clearTimeout(timer);
       if (cancelledByCaller)
         return;
       if (stopReason === "end_turn") {
@@ -4824,7 +4823,7 @@ var AcpProvider = class {
         push2({ error: detail ? t("provider.turnFailedDetail").replace("{reason}", stopReason).replace("{detail}", detail) : t("provider.turnFailed").replace("{reason}", stopReason) });
       }
     }, (e) => {
-      clearTimeout(timer);
+      window.clearTimeout(timer);
       bbLog("[WB] \u672C\u8F6E\u5931\u8D25:", String(e));
       if (e instanceof AcpStartError && e.credentialRejected)
         this.credentialRejected = true;
@@ -4869,7 +4868,7 @@ var AcpProvider = class {
       return;
     await new Promise((resolve2) => {
       const finish = () => {
-        clearTimeout(timer);
+        window.clearTimeout(timer);
         this.commandWaiters.delete(check);
         resolve2();
       };
@@ -4877,7 +4876,7 @@ var AcpProvider = class {
         if (this.commands.has(name))
           finish();
       };
-      const timer = setTimeout(finish, left);
+      const timer = window.setTimeout(finish, left);
       this.commandWaiters.add(check);
     });
   }
@@ -5238,7 +5237,7 @@ init_i18n();
 function timeoutSignal(ms) {
   var _a;
   const c = new AbortController();
-  const timer = setTimeout(() => c.abort(), ms);
+  const timer = window.setTimeout(() => c.abort(), ms);
   (_a = timer.unref) == null ? void 0 : _a.call(timer);
   return c.signal;
 }
@@ -5320,7 +5319,7 @@ var HermesHttpProvider = class {
     const model = (_a = configOverride == null ? void 0 : configOverride.model) != null ? _a : this.model;
     const controller = new AbortController();
     this.inFlight.set(controller, sessionKey);
-    const timer = setTimeout(() => controller.abort(), this.timeout);
+    const timer = window.setTimeout(() => controller.abort(), this.timeout);
     try {
       const res = await fetch(`${this.baseUrl}/v1/chat/completions`, {
         method: "POST",
@@ -5377,7 +5376,7 @@ var HermesHttpProvider = class {
         throw e;
       }
     } finally {
-      clearTimeout(timer);
+      window.clearTimeout(timer);
       this.inFlight.delete(controller);
     }
   }
@@ -5465,12 +5464,12 @@ function isLocalGateway(url) {
   }
 }
 function delay(ms) {
-  return new Promise((resolve2) => setTimeout(resolve2, ms));
+  return new Promise((resolve2) => window.setTimeout(resolve2, ms));
 }
 function fetchTimeout(ms) {
   var _a;
   const c = new AbortController();
-  const timer = setTimeout(() => c.abort(), ms);
+  const timer = window.setTimeout(() => c.abort(), ms);
   (_a = timer.unref) == null ? void 0 : _a.call(timer);
   return c.signal;
 }
@@ -5601,17 +5600,17 @@ var HermesProvider = class {
       return;
     await this.ensureLocalGateway();
     const cli = resolveHermesPath(this.cliPath);
-    const shell = needsWindowsShell(cli);
+    const shell2 = needsWindowsShell(cli);
     const ok = await new Promise((resolve2) => {
-      (0, import_child_process5.execFile)(shellCommand(cli, shell), ["acp", "--check"], {
+      (0, import_child_process5.execFile)(shellCommand(cli, shell2), ["acp", "--check"], {
         timeout: ACP_CHECK_TIMEOUT_MS,
         // Windows 的 hermes.cmd 在 shell:false 下会被 Node ≥18.20.2 以 EINVAL 拒绝；
         // 与真正启动 ACP / gateway 的 spawn 保持一致，按 .cmd 包装器加 shell。
-        shell,
+        shell: shell2,
         windowsHide: true
       }, (err) => {
         if (err)
-          bbLog("[WB] hermes CLI \u81EA\u68C0\u5931\u8D25:", cli, String(err));
+          bbLog("[WB] hermes CLI \u81EA\u68C0\u5931\u8D25:", cli, err.message);
         resolve2(!err);
       });
     });
@@ -5633,13 +5632,13 @@ var HermesProvider = class {
         return;
       }
       bbLog("[WB] hermes gateway \u672A\u8FD0\u884C\uFF0C\u5C1D\u8BD5\u540E\u53F0\u542F\u52A8:", cli);
-      const shell = needsWindowsShell(cli);
+      const shell2 = needsWindowsShell(cli);
       try {
-        const child = (0, import_child_process5.spawn)(shellCommand(cli, shell), ["gateway", "run"], {
+        const child = (0, import_child_process5.spawn)(shellCommand(cli, shell2), ["gateway", "run"], {
           detached: true,
           stdio: "ignore",
           env: { ...process.env },
-          shell,
+          shell: shell2,
           windowsHide: true
         });
         child.on("error", (e) => bbError("[WB] hermes gateway \u542F\u52A8\u5931\u8D25:", e));
@@ -5969,9 +5968,9 @@ var normalizeToolCall = (update) => {
   const diffs = (Array.isArray(update.content) ? update.content.map(rec2) : []).filter((c) => c.type === "diff");
   if (diffs.length > 1)
     return { rawInput: { files: diffs.map((d) => d.path) } };
-  const { path: path8, oldText, newText } = (_a = diffs[0]) != null ? _a : {};
-  if (typeof path8 === "string" && typeof newText === "string") {
-    return typeof oldText === "string" ? { toolName: "Edit", rawInput: { file_path: path8, old_string: oldText, new_string: newText } } : { toolName: "Write", rawInput: { file_path: path8, content: newText } };
+  const { path: path9, oldText, newText } = (_a = diffs[0]) != null ? _a : {};
+  if (typeof path9 === "string" && typeof newText === "string") {
+    return typeof oldText === "string" ? { toolName: "Edit", rawInput: { file_path: path9, old_string: oldText, new_string: newText } } : { toolName: "Write", rawInput: { file_path: path9, content: newText } };
   }
   const input = inputOf(update);
   const { command } = input;
@@ -6018,8 +6017,8 @@ var GenericAcpProvider = class extends AcpProvider {
     if (argsChanged)
       this.restartProcess();
   }
-  setNodePath(path8) {
-    this.client.setNodePath(path8);
+  setNodePath(path9) {
+    this.client.setNodePath(path9);
   }
   /** 只有 CodeBuddy 用得到；main.ts 会对所有后端调用 */
   setCodebuddyPath(_path) {
@@ -6271,7 +6270,7 @@ function migrateSettings(stored) {
 }
 function generateId() {
   const bytes = new Uint8Array(16);
-  const csp = globalThis.crypto;
+  const csp = window.crypto;
   if (csp == null ? void 0 : csp.getRandomValues) {
     csp.getRandomValues(bytes);
   } else {
@@ -6387,6 +6386,9 @@ var CHAT_TEMPLATES = [
 ];
 
 // src/features/chat/input.ts
+var fs8 = __toESM(require("fs"));
+var path8 = __toESM(require("path"));
+var import_electron = require("electron");
 var import_obsidian7 = require("obsidian");
 
 // src/shared/atReferences.ts
@@ -6959,10 +6961,10 @@ ${msg.content}
     saveReplyBtn.onclick = async () => {
       var _a, _b;
       const title = (_b = (_a = view.getActiveConversation()) == null ? void 0 : _a.title) != null ? _b : "workbuddian-reply";
-      const path8 = nextAvailableNotePath(title, view.app.vault.getFiles().map((f) => f.path));
+      const path9 = nextAvailableNotePath(title, view.app.vault.getFiles().map((f) => f.path));
       try {
-        await view.app.vault.create(path8, formatAssistantReply(title, msg.content, msg.timestamp));
-        new import_obsidian3.Notice(t("render.savedAs").replace("{name}", path8));
+        await view.app.vault.create(path9, formatAssistantReply(title, msg.content, msg.timestamp));
+        new import_obsidian3.Notice(t("render.savedAs").replace("{name}", path9));
       } catch (e) {
         new import_obsidian3.Notice(t("render.saveFailed") + (e instanceof Error ? e.message : String(e)));
       }
@@ -7008,20 +7010,20 @@ async function renderMarkdownContent(view, bubble, content) {
   if (!content)
     return;
   let markdownContainer = bubble.querySelector(".workbuddian-markdown-content");
-  if (!(markdownContainer instanceof HTMLElement)) {
+  if (!(markdownContainer == null ? void 0 : markdownContainer.instanceOf(HTMLElement))) {
     markdownContainer = bubble.createDiv({ cls: "workbuddian-markdown-content" });
   }
-  if (!(markdownContainer instanceof HTMLElement))
+  if (!(markdownContainer == null ? void 0 : markdownContainer.instanceOf(HTMLElement)))
     return;
   const lastBlock = (() => {
     const thinking = bubble.querySelector(".workbuddian-thinking-block");
     const tools = bubble.querySelector(".workbuddian-tools-block");
-    if (thinking instanceof HTMLElement && tools instanceof HTMLElement) {
+    if ((thinking == null ? void 0 : thinking.instanceOf(HTMLElement)) && (tools == null ? void 0 : tools.instanceOf(HTMLElement))) {
       return thinking.compareDocumentPosition(tools) & Node.DOCUMENT_POSITION_FOLLOWING ? tools : thinking;
     }
-    return thinking instanceof HTMLElement ? thinking : tools instanceof HTMLElement ? tools : null;
+    return (thinking == null ? void 0 : thinking.instanceOf(HTMLElement)) ? thinking : (tools == null ? void 0 : tools.instanceOf(HTMLElement)) ? tools : null;
   })();
-  if (lastBlock instanceof HTMLElement) {
+  if (lastBlock == null ? void 0 : lastBlock.instanceOf(HTMLElement)) {
     if (markdownContainer.previousElementSibling !== lastBlock) {
       lastBlock.insertAdjacentElement("afterend", markdownContainer);
     }
@@ -7038,7 +7040,7 @@ async function renderMarkdownContent(view, bubble, content) {
   );
   markdownContainer.querySelectorAll("pre").forEach((pre) => {
     var _a;
-    if (!(pre instanceof HTMLElement))
+    if (!pre.instanceOf(HTMLElement))
       return;
     if (pre.querySelector(".workbuddian-code-copy-wrap"))
       return;
@@ -7206,21 +7208,21 @@ function parseFileChange(toolName, toolDetail) {
   if (typeof input !== "object" || input === null)
     return null;
   const obj = input;
-  const path8 = typeof obj.file_path === "string" ? obj.file_path : "";
-  if (!path8)
+  const path9 = typeof obj.file_path === "string" ? obj.file_path : "";
+  if (!path9)
     return null;
   if (toolName === "Edit") {
     const oldText = obj.old_string;
     const newText = obj.new_string;
     if (typeof oldText !== "string" || typeof newText !== "string")
       return null;
-    return { kind: "edit", path: path8, oldText, newText };
+    return { kind: "edit", path: path9, oldText, newText };
   }
   if (toolName === "Write") {
     const content = obj.content;
     if (typeof content !== "string")
       return null;
-    return { kind: "write", path: path8, newText: content };
+    return { kind: "write", path: path9, newText: content };
   }
   return null;
 }
@@ -7455,7 +7457,7 @@ var ResumeModal = class extends import_obsidian5.Modal {
     }).controlEl.querySelector("input");
     this.listEl = contentEl.createDiv({ cls: "workbuddian-resume-list" });
     this.renderList("");
-    setTimeout(() => {
+    window.setTimeout(() => {
       var _a;
       return (_a = this.filterEl) == null ? void 0 : _a.focus();
     }, 50);
@@ -7867,10 +7869,9 @@ function thumbSrc(view, absPath) {
     return cached;
   let result = "";
   try {
-    const fs8 = require("fs");
     if (fs8.statSync(absPath).size <= MAX_THUMB_SOURCE_BYTES) {
       const buf = fs8.readFileSync(absPath);
-      const ext = require("path").extname(absPath);
+      const ext = path8.extname(absPath);
       result = `data:${mimeForExt(ext)};base64,${buf.toString("base64")}`;
     }
   } catch (e) {
@@ -7881,7 +7882,6 @@ function thumbSrc(view, absPath) {
 }
 function undoEdit(change, btn) {
   try {
-    const fs8 = require("fs");
     const content = fs8.readFileSync(change.path, "utf8");
     const idx = content.indexOf(change.newText);
     if (idx === -1) {
@@ -8175,19 +8175,18 @@ function renderUsageBanner(view, percent) {
   };
 }
 function attachmentPath(f) {
-  var _a, _b, _c;
+  var _a, _b;
   const legacy = f.path;
   if (legacy)
     return legacy;
   try {
-    const electron = require("electron");
-    return (_c = (_b = (_a = electron.webUtils) == null ? void 0 : _a.getPathForFile) == null ? void 0 : _b.call(_a, f)) != null ? _c : "";
+    return (_b = (_a = import_electron.webUtils) == null ? void 0 : _a.getPathForFile(f)) != null ? _b : "";
   } catch (e) {
     return "";
   }
 }
 function openAttachmentPicker(view) {
-  const input = document.createElement("input");
+  const input = createEl("input");
   input.type = "file";
   input.multiple = true;
   input.onchange = () => {
@@ -8205,8 +8204,7 @@ async function savePastedImage(view, file, mime) {
   let ext = extForMime(mime);
   if (mime === "image/tiff") {
     try {
-      const { nativeImage } = require("electron");
-      bytes = new Uint8Array(nativeImage.createFromBuffer(Buffer.from(bytes)).toPNG());
+      bytes = new Uint8Array(import_electron.nativeImage.createFromBuffer(Buffer.from(bytes)).toPNG());
       ext = ".png";
     } catch (e) {
     }
@@ -8218,11 +8216,9 @@ async function savePastedImage(view, file, mime) {
 }
 function pasteNativeClipboardImage(view) {
   try {
-    const electron = require("electron");
-    const clip2 = electron.clipboard;
-    if (!clip2)
+    if (!import_electron.clipboard)
       return false;
-    const img = clip2.readImage();
+    const img = import_electron.clipboard.readImage();
     if (!img.isEmpty()) {
       const seq = `${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
       const p = writeImageFile(pastedDir(view), new Uint8Array(img.toPNG()), pastedImageName(seq, ".png"));
@@ -8232,7 +8228,7 @@ function pasteNativeClipboardImage(view) {
       renderAttachmentChips(view);
       return true;
     }
-    const fileUrl = clip2.read("public.file-url");
+    const fileUrl = import_electron.clipboard.read("public.file-url");
     if (fileUrl) {
       const p = decodeURIComponent(fileUrl.replace(/^file:\/\//, ""));
       if (isImagePath(p)) {
@@ -8391,9 +8387,9 @@ async function loadCustomCommands(view) {
   const cmds = [];
   const walk = async (dir) => {
     const { files, folders } = await adapter.list(dir);
-    for (const path8 of files.filter((f) => f.endsWith(".md"))) {
-      const fm = parseCommandFrontmatter(await adapter.read(path8));
-      cmds.push({ name: commandNameFromPath(path8.slice(root.length + 1)), desc: fm.description || t("input.customCommand") });
+    for (const path9 of files.filter((f) => f.endsWith(".md"))) {
+      const fm = parseCommandFrontmatter(await adapter.read(path9));
+      cmds.push({ name: commandNameFromPath(path9.slice(root.length + 1)), desc: fm.description || t("input.customCommand") });
     }
     for (const folder of folders)
       await walk(folder);
@@ -8650,7 +8646,7 @@ async function sendText(view, text2, permissionModeOverride, resend) {
     }
     const msgEl = view.streamingRow;
     const streamingBubble = msgEl.querySelector(".workbuddian-bubble");
-    if (!(streamingBubble instanceof HTMLElement)) {
+    if (!(streamingBubble == null ? void 0 : streamingBubble.instanceOf(HTMLElement))) {
       throw new Error(t("input.bubbleNotFound"));
     }
     let lastDomRender = 0;
@@ -8725,7 +8721,7 @@ async function sendText(view, text2, permissionModeOverride, resend) {
       if (firstChunk) {
         firstChunk = false;
         const thinking = bubble.querySelector(".workbuddian-thinking");
-        if (thinking instanceof HTMLElement) {
+        if (thinking == null ? void 0 : thinking.instanceOf(HTMLElement)) {
           thinking.addClass("workbuddian-thinking-fadeout");
           await new Promise((r) => window.setTimeout(r, 200));
           thinking.remove();
@@ -8735,7 +8731,7 @@ async function sendText(view, text2, permissionModeOverride, resend) {
       if (chunk.type === "thinking") {
         thinkingContent += chunk.content;
         let block = bubble.querySelector(".workbuddian-thinking-block");
-        if (!(block instanceof HTMLElement)) {
+        if (!(block == null ? void 0 : block.instanceOf(HTMLElement))) {
           block = bubble.createDiv({ cls: "workbuddian-thinking-block" });
           const header = block.createDiv({ cls: "workbuddian-thinking-header" });
           const icon = header.createSpan({ cls: "workbuddian-thinking-header-icon" });
@@ -8750,7 +8746,7 @@ async function sendText(view, text2, permissionModeOverride, resend) {
           });
         }
         const body = block.querySelector(".workbuddian-thinking-body");
-        if (body instanceof HTMLElement) {
+        if (body == null ? void 0 : body.instanceOf(HTMLElement)) {
           body.setText(thinkingContent);
         }
       } else if (chunk.type === "tool") {
@@ -8763,7 +8759,7 @@ async function sendText(view, text2, permissionModeOverride, resend) {
           }
         }
         let toolsBlock = bubble.querySelector(".workbuddian-tools-block");
-        if (!(toolsBlock instanceof HTMLElement)) {
+        if (!(toolsBlock == null ? void 0 : toolsBlock.instanceOf(HTMLElement))) {
           toolsBlock = bubble.createDiv({ cls: "workbuddian-tools-block" });
           const hdr = toolsBlock.createDiv({
             cls: "workbuddian-tools-header",
@@ -8775,7 +8771,7 @@ async function sendText(view, text2, permissionModeOverride, resend) {
           const chevron = hdr.createSpan({ cls: "workbuddian-tools-header-chevron", text: "\u25B8" });
           const toggleTools = () => {
             const list3 = toolsBlock.querySelector(".workbuddian-tools-list");
-            if (list3 instanceof HTMLElement) {
+            if (list3 == null ? void 0 : list3.instanceOf(HTMLElement)) {
               const hidden = list3.hasClass("workbuddian-hidden");
               list3.toggleClass("workbuddian-hidden", !hidden);
               chevron.textContent = hidden ? "\u25BE" : "\u25B8";
@@ -8792,7 +8788,7 @@ async function sendText(view, text2, permissionModeOverride, resend) {
           toolsBlock.createDiv({ cls: "workbuddian-tools-list workbuddian-hidden" });
         }
         const list2 = toolsBlock.querySelector(".workbuddian-tools-list");
-        if (list2 instanceof HTMLElement) {
+        if (list2 == null ? void 0 : list2.instanceOf(HTMLElement)) {
           const toolName = chunk.toolName || "";
           const toolDetail = chunk.toolDetail || "";
           const completedChange = chunk.toolStatus === "completed" ? parseFileChange(toolName, toolDetail) : null;
@@ -8929,11 +8925,11 @@ async function sendText(view, text2, permissionModeOverride, resend) {
       renderMessageActions(view, msgEl, { ...aiMsg, content: displayContent });
     }
     const thinkingPlaceholder = streamingBubble.querySelector(".workbuddian-thinking");
-    if (thinkingPlaceholder instanceof HTMLElement) {
+    if (thinkingPlaceholder == null ? void 0 : thinkingPlaceholder.instanceOf(HTMLElement)) {
       thinkingPlaceholder.remove();
     }
     const thinkingLabel = streamingBubble.querySelector(".workbuddian-thinking-header-text");
-    if (thinkingLabel instanceof HTMLElement) {
+    if (thinkingLabel == null ? void 0 : thinkingLabel.instanceOf(HTMLElement)) {
       thinkingLabel.setText(t("input.thought"));
     }
     renderContextUsage(view);
@@ -9241,7 +9237,7 @@ function renderTabs(view) {
       if (view.activeRename && tab.contains(view.activeRename.input)) {
         return;
       }
-      switchToChat(view, conv.id);
+      void switchToChat(view, conv.id);
     };
     tab.onkeydown = (e) => {
       if (!isActivationKey(e.key))
@@ -9249,7 +9245,7 @@ function renderTabs(view) {
       if (view.activeRename && tab.contains(view.activeRename.input))
         return;
       e.preventDefault();
-      switchToChat(view, conv.id);
+      void switchToChat(view, conv.id);
     };
     tab.oncontextmenu = (e) => {
       e.preventDefault();
@@ -9265,7 +9261,7 @@ function beginRenameTab(view, tab, titleSpan, convId) {
     prev.commit();
   }
   const currentTitle = titleSpan.textContent || "";
-  const input = document.createElement("input");
+  const input = createEl("input");
   input.type = "text";
   input.value = currentTitle;
   input.className = "workbuddian-tab-rename-input";
@@ -9696,11 +9692,13 @@ var WorkbuddianChatView = class extends import_obsidian9.ItemView {
       attr: { "aria-label": t("settings.model"), title: t("settings.model"), role: "button", tabindex: "0" }
     });
     updateModelButton(this, modelBtn, this.getActiveWorkspace().model);
-    modelBtn.addEventListener("click", () => openModelMenu(this, modelBtn));
+    modelBtn.addEventListener("click", () => {
+      void openModelMenu(this, modelBtn);
+    });
     modelBtn.addEventListener("keydown", (e) => {
       if (isActivationKey(e.key)) {
         e.preventDefault();
-        openModelMenu(this, modelBtn);
+        void openModelMenu(this, modelBtn);
       }
     });
     const attachBtn = leftGroup.createEl("button", {
@@ -10192,13 +10190,13 @@ async function startCodebuddyLoginServer(opts) {
     throw new Error("\u767B\u5F55\u5DF2\u53D6\u6D88");
   const timeoutMs = (_b = opts.timeoutMs) != null ? _b : DEFAULT_START_TIMEOUT_MS;
   const args = ["--serve", "--acp", "--acp-transport", "streamable-http", "--port", "0", "--host", "127.0.0.1"];
-  const { command, args: spawnArgs, shell } = loginCommand(opts.cliPath, opts.nodePath, args);
+  const { command, args: spawnArgs, shell: shell2 } = loginCommand(opts.cliPath, opts.nodePath, args);
   let child;
   try {
-    child = (0, import_child_process6.spawn)(shellCommand(command, shell), spawnArgs, {
+    child = (0, import_child_process6.spawn)(shellCommand(command, shell2), spawnArgs, {
       cwd: opts.cwd,
       env: { ...process.env },
-      shell,
+      shell: shell2,
       windowsHide: true,
       stdio: ["ignore", "pipe", "pipe"]
     });
@@ -10219,7 +10217,7 @@ async function startCodebuddyLoginServer(opts) {
       return;
     disposed = true;
     if (timer)
-      clearTimeout(timer);
+      window.clearTimeout(timer);
     (_a2 = opts.signal) == null ? void 0 : _a2.removeEventListener("abort", onAbort);
     if (child.exitCode === null && !child.killed) {
       try {
@@ -10228,7 +10226,7 @@ async function startCodebuddyLoginServer(opts) {
       }
       await Promise.race([
         exit,
-        new Promise((resolve2) => setTimeout(resolve2, 3e3))
+        new Promise((resolve2) => window.setTimeout(resolve2, 3e3))
       ]);
       if (child.exitCode === null) {
         try {
@@ -10250,7 +10248,7 @@ async function startCodebuddyLoginServer(opts) {
       void dispose();
       reject(new Error(message));
     };
-    timer = setTimeout(() => fail("CodeBuddy \u767B\u5F55\u670D\u52A1\u542F\u52A8\u8D85\u65F6\uFF0830 \u79D2\uFF09"), timeoutMs);
+    timer = window.setTimeout(() => fail("CodeBuddy \u767B\u5F55\u670D\u52A1\u542F\u52A8\u8D85\u65F6\uFF0830 \u79D2\uFF09"), timeoutMs);
     const consume = (text2) => {
       if (ready)
         return;
@@ -10260,7 +10258,7 @@ async function startCodebuddyLoginServer(opts) {
         return;
       ready = true;
       if (timer)
-        clearTimeout(timer);
+        window.clearTimeout(timer);
       exchangeLoginToken(parsed.endpoint, parsed.webUiUrl).then((authToken) => {
         resolve2({ endpoint: parsed.endpoint, url: parsed.webUiUrl, authToken, dispose });
       }, (error) => {
@@ -10392,7 +10390,7 @@ async function probeCodebuddyLogin(endpoint, cwd, authToken = "", timeoutMs = 15
   let nextId = 1;
   const settleAll = (error) => {
     for (const entry of pending.values()) {
-      clearTimeout(entry.timer);
+      window.clearTimeout(entry.timer);
       entry.reject(error);
     }
     pending.clear();
@@ -10409,7 +10407,7 @@ async function probeCodebuddyLogin(endpoint, cwd, authToken = "", timeoutMs = 15
       if (!entry)
         return;
       pending.delete(id);
-      clearTimeout(entry.timer);
+      window.clearTimeout(entry.timer);
       if (rec3.error)
         entry.reject(new Error(String((_a = rec3.error.message) != null ? _a : "acp rpc error")));
       else
@@ -10418,7 +10416,7 @@ async function probeCodebuddyLogin(endpoint, cwd, authToken = "", timeoutMs = 15
     const request2 = (method, params) => new Promise((resolve2, reject) => {
       var _a;
       const id = nextId++;
-      const timer = setTimeout(() => {
+      const timer = window.setTimeout(() => {
         pending.delete(id);
         reject(new Error(`${method} timeout`));
       }, timeoutMs);
@@ -10429,7 +10427,7 @@ async function probeCodebuddyLogin(endpoint, cwd, authToken = "", timeoutMs = 15
         if (!entry)
           return;
         pending.delete(id);
-        clearTimeout(entry.timer);
+        window.clearTimeout(entry.timer);
         reject(error);
       });
     });
@@ -10452,12 +10450,12 @@ function delay2(ms, signal) {
   if (signal == null ? void 0 : signal.aborted)
     return Promise.reject(new Error("cancelled"));
   return new Promise((resolve2, reject) => {
-    const timer = setTimeout(() => {
+    const timer = window.setTimeout(() => {
       cleanup();
       resolve2();
     }, ms);
     const onAbort = () => {
-      clearTimeout(timer);
+      window.clearTimeout(timer);
       cleanup();
       reject(new Error("cancelled"));
     };
@@ -11061,7 +11059,7 @@ var WorkbuddianSettingTab = class extends import_obsidian12.PluginSettingTab {
     new import_obsidian12.Setting(containerEl).setName(t("settings.export")).setDesc(t("settings.exportDesc")).addButton((btn) => btn.setButtonText(t("settings.exportBtn")).onClick(() => {
       const blob = new Blob([exportSettings(this.plugin.settings)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
+      const a = createEl("a");
       a.href = url;
       a.download = "workbuddian-settings.json";
       a.click();
@@ -11069,7 +11067,7 @@ var WorkbuddianSettingTab = class extends import_obsidian12.PluginSettingTab {
       new import_obsidian12.Notice(t("settings.exportDone"));
     }));
     new import_obsidian12.Setting(containerEl).setName(t("settings.import")).setDesc(t("settings.importDesc")).addButton((btn) => btn.setButtonText(t("settings.importBtn")).setWarning().onClick(() => {
-      const input = document.createElement("input");
+      const input = createEl("input");
       input.type = "file";
       input.accept = ".json,application/json";
       input.onchange = async () => {
@@ -11182,19 +11180,14 @@ var WorkbuddianSettingTab = class extends import_obsidian12.PluginSettingTab {
 };
 
 // src/features/settings/codebuddyLoginModal.ts
+var import_electron2 = require("electron");
 var import_obsidian13 = require("obsidian");
 init_i18n();
 function openExternal(url) {
-  var _a;
-  try {
-    const electron = require("electron");
-    if ((_a = electron.shell) == null ? void 0 : _a.openExternal) {
-      void electron.shell.openExternal(url);
-      return;
-    }
-  } catch (e) {
-  }
-  window.open(url, "_blank");
+  if (import_electron2.shell)
+    void import_electron2.shell.openExternal(url);
+  else
+    window.open(url, "_blank");
 }
 var CodebuddyLoginModal = class extends import_obsidian13.Modal {
   constructor(app, plugin, onClosed) {
@@ -11366,7 +11359,7 @@ var InstructionModal2 = class extends import_obsidian14.Modal {
         return;
       }
       this.close();
-      this.onSubmit(value.trim());
+      void this.onSubmit(value.trim());
     }));
   }
   onClose() {
@@ -11509,8 +11502,8 @@ var FloatingInlineEdit = class {
       if (this.el && !this.el.contains(e.target))
         this.close();
     };
-    setTimeout(() => document.addEventListener("mousedown", this.outsideClickHandler), 100);
-    setTimeout(() => input.focus(), 50);
+    window.setTimeout(() => document.addEventListener("mousedown", this.outsideClickHandler), 100);
+    window.setTimeout(() => input.focus(), 50);
     return true;
   }
   /** 调 CLI 编辑,完成后就地显示 diff 预览 */
@@ -11836,7 +11829,7 @@ var WorkbuddianPlugin = class extends import_obsidian16.Plugin {
       name: t("cmd.newChat"),
       callback: () => {
         void this.activateView();
-        setTimeout(() => {
+        window.setTimeout(() => {
           const leaf = this.app.workspace.getLeavesOfType(VIEW_TYPE_CHAT)[0];
           const view = leaf == null ? void 0 : leaf.view;
           if (view)
@@ -11849,7 +11842,7 @@ var WorkbuddianPlugin = class extends import_obsidian16.Plugin {
       name: t("cmd.editInstruction"),
       callback: () => {
         void this.activateView();
-        setTimeout(() => {
+        window.setTimeout(() => {
           const leaf = this.app.workspace.getLeavesOfType(VIEW_TYPE_CHAT)[0];
           const view = leaf == null ? void 0 : leaf.view;
           if (view)
@@ -11893,7 +11886,7 @@ var WorkbuddianPlugin = class extends import_obsidian16.Plugin {
       name: t("cmd.searchChats"),
       callback: () => {
         void this.activateView();
-        setTimeout(() => {
+        window.setTimeout(() => {
           const leaf = this.app.workspace.getLeavesOfType(VIEW_TYPE_CHAT)[0];
           const view = leaf == null ? void 0 : leaf.view;
           if (view)

@@ -105,8 +105,8 @@ function proof(ticket: Buffer, side: 'server' | 'client', endpoint: string, clie
 class BrokerConnection implements WorkbuddyBroker {
     private readonly socket: net.Socket;
     private readonly pending = new Map<number, {
-        resolve(value: unknown): void; reject(error: Error): void; timer: ReturnType<typeof setTimeout>;
-        signal?: AbortSignal; abort(): void; sent: boolean;
+        resolve(value: unknown): void; reject(error: Error): void; timer: number;
+        signal?: AbortSignal; abort: () => void; sent: boolean;
     }>();
     private readonly handshakeFrames: Record<string, unknown>[] = [];
     private waiter?: { resolve(frame: Record<string, unknown>): void; reject(error: Error): void };
@@ -134,7 +134,7 @@ class BrokerConnection implements WorkbuddyBroker {
                     this.buffer = Buffer.concat([this.buffer, part]);
                     if (end < 0) break;
                     const line = this.buffer; this.buffer = Buffer.alloc(0);
-                    if (line.length) this.receive(JSON.parse(line.toString('utf8')));
+                    if (line.length) this.receive(JSON.parse(line.toString('utf8')) as Record<string, unknown>);
                     start = end + 1;
                 }
             } catch (error) { this.close(failure((error as BrokerError).code === 'E_PAYLOAD_TOO_LARGE' ? 'E_PAYLOAD_TOO_LARGE' : 'E_PROTOCOL_ERROR')); }
@@ -142,7 +142,7 @@ class BrokerConnection implements WorkbuddyBroker {
     }
     private settle(id: number, error?: Error, result?: unknown): void {
         const entry = this.pending.get(id); if (!entry) return;
-        this.pending.delete(id); clearTimeout(entry.timer); entry.signal?.removeEventListener('abort', entry.abort);
+        this.pending.delete(id); window.clearTimeout(entry.timer); entry.signal?.removeEventListener('abort', entry.abort);
         if (error) entry.reject(error); else entry.resolve(result);
     }
     private close(error: Error, notify = true): void {
@@ -150,7 +150,7 @@ class BrokerConnection implements WorkbuddyBroker {
         this.closed = error; this.waiter?.reject(error); this.waiter = undefined;
         for (const id of this.pending.keys()) this.settle(id, error);
         this.handshakeFrames.length = 0; this.buffer.fill(0); this.buffer = Buffer.alloc(0); this.socket.destroy();
-        if (notify && this.available) { try { this.onDisconnect?.(error); } catch {} }
+        if (notify && this.available) { try { this.onDisconnect?.(error); } catch { /* 回调出错不影响关闭 */ } }
     }
     dispose(): void { this.close(failure('E_CLOSED'), false); }
     private send(frame: Record<string, unknown>): void {
@@ -196,7 +196,7 @@ class BrokerConnection implements WorkbuddyBroker {
                 this.settle(id, failure(code));
             };
             const entry = { resolve, reject, signal, sent: false, abort: () => cancel('E_CANCELLED'),
-                timer: setTimeout(() => cancel('E_TIMEOUT'), 55_000) };
+                timer: window.setTimeout(() => cancel('E_TIMEOUT'), 55_000) };
             this.pending.set(id, entry); signal?.addEventListener('abort', entry.abort, { once: true });
             if (signal?.aborted) { entry.abort(); return; }
             try { this.send({ jsonrpc: '2.0', id, method, params, ...(mode ? { mode } : {}) }); entry.sent = true; }
@@ -205,7 +205,7 @@ class BrokerConnection implements WorkbuddyBroker {
     }
     async initialize(endpoint: string, ticket: Buffer, signal?: AbortSignal): Promise<void> {
         const abort = () => this.close(failure('E_CANCELLED'), false);
-        const deadline = setTimeout(() => this.close(failure('E_HANDSHAKE_TIMEOUT'), false), 5000);
+        const deadline = window.setTimeout(() => this.close(failure('E_HANDSHAKE_TIMEOUT'), false), 5000);
         signal?.addEventListener('abort', abort, { once: true });
         try {
             if (signal?.aborted) { abort(); throw failure('E_CANCELLED'); }
@@ -239,7 +239,7 @@ class BrokerConnection implements WorkbuddyBroker {
             if (pipe?.channel !== 'c:wb.request' || !Array.isArray(pipe.methods) || !pipe.methods.includes('http.fetch')) throw failure('E_REQUEST_PIPE_UNAVAILABLE');
             if (this.closed) throw this.closed;
             this.available = true;
-        } finally { clearTimeout(deadline); signal?.removeEventListener('abort', abort); }
+        } finally { window.clearTimeout(deadline); signal?.removeEventListener('abort', abort); }
     }
     async requestFetch(params: BrokerFetchParams, signal?: AbortSignal): Promise<BrokerFetchResult> {
         if (!params || typeof params !== 'object' || Array.isArray(params)) throw failure('E_INVALID_PARAMS');

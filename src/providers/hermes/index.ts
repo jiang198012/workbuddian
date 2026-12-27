@@ -28,12 +28,12 @@ function isLocalGateway(url: string): boolean {
 }
 
 function delay(ms: number): Promise<void> {
-    return new Promise((resolve) => setTimeout(resolve, ms));
+    return new Promise((resolve) => window.setTimeout(resolve, ms));
 }
 
 function fetchTimeout(ms: number): AbortSignal {
     const c = new AbortController();
-    const timer = setTimeout(() => c.abort(), ms);
+    const timer = window.setTimeout(() => c.abort(), ms);
     (timer as unknown as { unref?: () => void }).unref?.();
     return c.signal;
 }
@@ -169,7 +169,7 @@ export class HermesProvider {
                 windowsHide: true,
             }, (err) => {
                 // 失败详情必须进日志：设置页只显示"未检测到 CLI"，无详情无法排查（v2.6.0 教训）
-                if (err) bbLog('[WB] hermes CLI 自检失败:', cli, String(err));
+                if (err) bbLog('[WB] hermes CLI 自检失败:', cli, err.message);
                 resolve(!err);
             });
         });

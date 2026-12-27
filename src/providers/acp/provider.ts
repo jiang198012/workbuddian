@@ -162,7 +162,7 @@ export class AcpProvider {
                 const result = await this.client.enqueuePrompt(async () => {
                     const discovered = await this.client.request<{
                         models?: {
-                            availableModels?: Array<{ modelId?: unknown; name?: unknown }>;
+                            availableModels?: Array<{ modelId?: string | number; name?: unknown }>;
                             currentModelId?: unknown;
                         };
                         sessionId?: unknown;
@@ -415,7 +415,7 @@ export class AcpProvider {
 
         // 单轮总超时照常计时（批准请求悬挂期间也在计）；到点 cancel + 错误卡，进程保活
         const startedAt = Date.now();
-        const timer = setTimeout(() => {
+        const timer = window.setTimeout(() => {
             void session.cancelTurn();
             push({ error: t('provider.turnTimeout') });
         }, this.timeout);
@@ -424,11 +424,11 @@ export class AcpProvider {
         try {
             promptPromise = session.prompt(text, handlers, images);
         } catch (e) {
-            clearTimeout(timer);
+            window.clearTimeout(timer);
             throw e;
         }
         promptPromise.then(({ stopReason, detail }) => {
-            clearTimeout(timer);
+            window.clearTimeout(timer);
             if (cancelledByCaller) return;
             if (stopReason === 'end_turn') {
                 this.credentialRejected = false;
@@ -452,7 +452,7 @@ export class AcpProvider {
                     : t('provider.turnFailed').replace('{reason}', stopReason) });
             }
         }, (e: Error) => {
-            clearTimeout(timer);
+            window.clearTimeout(timer);
             bbLog('[WB] 本轮失败:', String(e));
             if (e instanceof AcpStartError && e.credentialRejected) this.credentialRejected = true;
             // session busy 走本地化文案（async 函数的"同步"throw 实际都落到这个拒绝分支）
@@ -491,9 +491,9 @@ export class AcpProvider {
         const left = this.commandsSince ? this.commandsSince + COMMANDS_LOAD_MS - Date.now() : COMMANDS_LOAD_MS;
         if (left <= 0) return;
         await new Promise<void>((resolve) => {
-            const finish = () => { clearTimeout(timer); this.commandWaiters.delete(check); resolve(); };
+            const finish = () => { window.clearTimeout(timer); this.commandWaiters.delete(check); resolve(); };
             const check = () => { if (this.commands.has(name)) finish(); };
-            const timer = setTimeout(finish, left);
+            const timer = window.setTimeout(finish, left);
             this.commandWaiters.add(check);
         });
     }

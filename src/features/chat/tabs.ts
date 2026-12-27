@@ -220,14 +220,14 @@ export function renderTabs(view: WorkbuddianChatView) {
             if (view.activeRename && tab.contains(view.activeRename.input)) {
                 return;
             }
-            switchToChat(view, conv.id);
+            void switchToChat(view, conv.id);
         };
         // tabindex="0" 的 div 没有原生键盘激活行为，补上 Enter/Space 切换到该对话
         tab.onkeydown = (e: KeyboardEvent) => {
             if (!isActivationKey(e.key)) return;
             if (view.activeRename && tab.contains(view.activeRename.input)) return;
             e.preventDefault();
-            switchToChat(view, conv.id);
+            void switchToChat(view, conv.id);
         };
         tab.oncontextmenu = (e: MouseEvent) => {
             e.preventDefault();
@@ -246,7 +246,7 @@ export function beginRenameTab(view: WorkbuddianChatView, tab: HTMLElement, titl
     }
 
     const currentTitle = titleSpan.textContent || '';
-    const input = document.createElement('input');
+    const input = createEl('input');
     input.type = 'text';
     input.value = currentTitle;
     input.className = 'workbuddian-tab-rename-input';

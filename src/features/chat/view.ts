@@ -375,12 +375,12 @@ export class WorkbuddianChatView extends ItemView {
             attr: { 'aria-label': t('settings.model'), title: t('settings.model'), role: 'button', tabindex: '0' }
         });
         updateModelButton(this, modelBtn, this.getActiveWorkspace().model);
-        modelBtn.addEventListener('click', () => openModelMenu(this, modelBtn));
+        modelBtn.addEventListener('click', () => { void openModelMenu(this, modelBtn); });
         // role="button" 的 div 没有原生键盘激活行为，手动补上 Enter/Space
         modelBtn.addEventListener('keydown', (e: KeyboardEvent) => {
             if (isActivationKey(e.key)) {
                 e.preventDefault();
-                openModelMenu(this, modelBtn);
+                void openModelMenu(this, modelBtn);
             }
         });
 

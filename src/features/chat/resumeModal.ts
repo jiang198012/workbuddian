@@ -21,13 +21,13 @@ class ResumeModal extends Modal {
         this.filterEl = searchSetting.addText((text) => {
             text.setPlaceholder(t('resume.searchPlaceholder'));
             text.onChange((value) => this.renderList(value.trim()));
-        }).controlEl.querySelector('input') as HTMLInputElement;
+        }).controlEl.querySelector('input');
 
         this.listEl = contentEl.createDiv({ cls: 'workbuddian-resume-list' });
         this.renderList('');
 
         // 聚焦搜索框,方便直接输入
-        setTimeout(() => this.filterEl?.focus(), 50);
+        window.setTimeout(() => this.filterEl?.focus(), 50);
     }
 
     /** 渲染会话列表(按搜索词过滤);空串显示全部 */

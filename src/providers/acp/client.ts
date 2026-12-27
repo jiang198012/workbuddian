@@ -248,15 +248,15 @@ export class AcpClient {
         const id = this.nextId++;
         bbLog('[WB] acp 请求:', method, summarizeRpcParams(method, params));
         return new Promise<T>((resolve, reject) => {
-            const timer = setTimeout(() => {
+            const timer = window.setTimeout(() => {
                 this.pending.delete(id);
                 bbError('[WB] acp 请求超时:', method);
                 reject(new Error(`acp request timeout: ${method}`));
             }, timeoutMs);
             const settle = () => { if (loadKey) this.loadingSessions.delete(loadKey); };
             this.pending.set(id, {
-                resolve: (v) => { clearTimeout(timer); settle(); resolve(v as T); },
-                reject: (e) => { clearTimeout(timer); settle(); reject(e); },
+                resolve: (v) => { window.clearTimeout(timer); settle(); resolve(v as T); },
+                reject: (e) => { window.clearTimeout(timer); settle(); reject(e); },
             });
             this.write({ jsonrpc: '2.0', id, method, params });
         });
@@ -350,7 +350,7 @@ export class AcpClient {
     private write(msg: Record<string, unknown>): void {
         if (this.host) {
             const generation = this.generation;
-            void this.host.send(msg).catch(error => this.hostDisconnected(error, generation));
+            void this.host.send(msg).catch((error: Error) => this.hostDisconnected(error, generation));
         } else this.proc?.stdin?.write(JSON.stringify(msg) + '\n');
     }
 
@@ -445,7 +445,7 @@ export class AcpClient {
             error?: { code?: unknown; message?: string; data?: { details?: unknown; statusCode?: unknown } };
         };
         try {
-            msg = JSON.parse(line);
+            msg = JSON.parse(line) as typeof msg;
         } catch {
             bbLog('[WB] acp 非 JSON 行:', line.slice(0, 200));
             return;
@@ -495,7 +495,7 @@ export class AcpClient {
                 let statusCode: unknown;
                 if (typeof detail === 'string') {
                     try {
-                        const error = JSON.parse(detail);
+                        const error = JSON.parse(detail) as { message?: unknown; data?: { category?: unknown; statusCode?: unknown } } | null;
                         authRequired = error?.data?.category === 'auth'
                             || (typeof error?.message === 'string' && isAuthError(error.message));
                         statusCode = error?.data?.statusCode;
@@ -541,7 +541,7 @@ export class AcpClient {
         }
         const payload = (result as {
             models?: {
-                availableModels?: Array<{ modelId?: unknown; name?: unknown }>;
+                availableModels?: Array<{ modelId?: string | number; name?: unknown }>;
                 currentModelId?: unknown;
             };
         })?.models;
@@ -598,7 +598,7 @@ export class AcpClient {
             const fail = (err: AcpStartError) => {
                 if (settled) return;
                 settled = true;
-                clearTimeout(timer);
+                window.clearTimeout(timer);
                 if (this.proc === proc) {
                     this.proc = null;
                     this.failAllPending(err); // 只结束本进程的请求；旧握手失败不能清掉新进程
@@ -606,7 +606,7 @@ export class AcpClient {
                 killProcess(proc);
                 reject(err);
             };
-            const timer = setTimeout(() => {
+            const timer = window.setTimeout(() => {
                 fail(new AcpStartError('handshake-failed', `handshake timeout after ${HANDSHAKE_TIMEOUT_MS}ms`));
             }, HANDSHAKE_TIMEOUT_MS);
 
@@ -665,7 +665,7 @@ export class AcpClient {
                 if (settled) return;
                 this.profile.standard?.onInitialize(result);
                 settled = true;
-                clearTimeout(timer);
+                window.clearTimeout(timer);
                 this.handshakeDone = true;
                 resolve();
             }, (e: Error) => {

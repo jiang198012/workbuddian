@@ -18,7 +18,7 @@ import type { StreamChunk } from '../acp/events';
 /** 带超时的 AbortSignal(AbortSignal.timeout 类型不在当前 TS lib,手写等价) */
 function timeoutSignal(ms: number): AbortSignal {
     const c = new AbortController();
-    const timer = setTimeout(() => c.abort(), ms);
+    const timer = window.setTimeout(() => c.abort(), ms);
     (timer as unknown as { unref?: () => void }).unref?.(); // 不阻塞进程退出
     return c.signal;
 }
@@ -95,8 +95,8 @@ export class HermesHttpProvider {
                 signal: timeoutSignal(10_000),
             });
             if (!res.ok) return [];
-            const data = await res.json();
-            const list = (data?.data ?? []) as Array<{ id?: string }>;
+            const data = await res.json() as { data?: Array<{ id?: string }> } | null;
+            const list = data?.data ?? [];
             return list.map((m) => m.id).filter((x): x is string => typeof x === 'string');
         } catch (e) {
             bbLog('[WB] hermes 拉模型失败:', e);
@@ -119,7 +119,7 @@ export class HermesHttpProvider {
         const model = configOverride?.model ?? this.model;
         const controller = new AbortController();
         this.inFlight.set(controller, sessionKey);
-        const timer = setTimeout(() => controller.abort(), this.timeout);
+        const timer = window.setTimeout(() => controller.abort(), this.timeout);
         try {
             const res = await fetch(`${this.baseUrl}/v1/chat/completions`, {
                 method: 'POST',
@@ -169,7 +169,7 @@ export class HermesHttpProvider {
                 throw e;
             }
         } finally {
-            clearTimeout(timer);
+            window.clearTimeout(timer);
             this.inFlight.delete(controller);
         }
     }

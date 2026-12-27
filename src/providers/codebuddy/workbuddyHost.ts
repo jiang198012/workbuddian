@@ -33,7 +33,7 @@ export class WorkbuddyHostConnection {
         try { url = new URL(endpoint); }
         catch { throw new Error('Invalid WorkBuddy loopback endpoint'); }
         if (url.protocol !== 'http:' || !['127.0.0.1', '[::1]', 'localhost'].includes(url.hostname)
-            || url.username || url.password || url.pathname !== '/' || /[?\#@]/.test(endpoint)) {
+            || url.username || url.password || url.pathname !== '/' || /[?#@]/.test(endpoint)) {
             throw new Error('WorkBuddy endpoint must be an HTTP loopback root URL');
         }
         // 只允许登录探测需要的两个头，避免把任意调用方头带进宿主请求。

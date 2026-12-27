@@ -44,7 +44,7 @@ export async function startWorkbuddySidecar(
     let product: { productName?: string; dataFolderName?: string; authentication?: { id?: string }; models?: unknown; agents?: unknown };
     try {
         productPath = path.join(path.dirname(fs.realpathSync(scriptPath)), '..', 'product.json');
-        product = JSON.parse(fs.readFileSync(productPath, 'utf8'));
+        product = JSON.parse(fs.readFileSync(productPath, 'utf8')) as typeof product;
     } catch { return null; }
     if (!['WorkBuddy', 'WorkBuddy AI'].includes(product?.productName)
         && !['workbuddy-desktop', 'workbuddy-desktop-ai'].includes(product?.authentication?.id)) return null;
@@ -67,12 +67,12 @@ export async function startWorkbuddySidecar(
     const readIdentity = (requireLive = false) => {
         requireOwned(runtimeDir, 'directory');
         requireOwned(pidFile, 'file');
-        const { pid, version, controlPipeUuid } = JSON.parse(fs.readFileSync(pidFile, 'utf8'));
+        const { pid, version, controlPipeUuid } = JSON.parse(fs.readFileSync(pidFile, 'utf8')) as { pid: number; version?: unknown; controlPipeUuid?: string };
         if (!Number.isSafeInteger(pid) || pid <= 0) throw new Error();
         // 存活探测先于版本校验：进程已退出的旧版/残留 PID 文件（如 v3、无 controlPipeUuid）按宿主未运行（ESRCH）处理。
         if (requireLive) process.kill(pid, 0);
         if (version !== 6 || !/^[a-f0-9]{8}$/.test(controlPipeUuid ?? '')) throw new Error();
-        return { pid: pid as number, controlPipeUuid: controlPipeUuid as string };
+        return { pid, controlPipeUuid };
     };
     const locate = () => {
         const identity = readIdentity(true);
@@ -110,9 +110,9 @@ export async function startWorkbuddySidecar(
     let submitted = false;
     let disposing: Promise<void> | undefined;
     let cleanupFailed = false;
-    const pending = new Map<number, { resolve(value: any): void; reject(error: Error): void; timer: ReturnType<typeof setTimeout> }>();
+    const pending = new Map<number, { resolve(value: unknown): void; reject(error: Error): void; timer: number }>();
     const rejectPending = (error: Error) => {
-        for (const entry of pending.values()) { clearTimeout(entry.timer); entry.reject(error); }
+        for (const entry of pending.values()) { window.clearTimeout(entry.timer); entry.reject(error); }
         pending.clear();
     };
     const open = async () => {
@@ -127,7 +127,7 @@ export async function startWorkbuddySidecar(
         socket = client;
         client.setEncoding('utf8');
         let buffer = '';
-        client.on('data', (chunk) => {
+        client.on('data', (chunk: string) => {
             if (socket !== client) return;
             buffer += chunk;
             try {
@@ -137,13 +137,13 @@ export async function startWorkbuddySidecar(
                     const line = buffer.slice(0, newline);
                     buffer = buffer.slice(newline + 1);
                     if (!line.trim()) continue;
-                    const message = JSON.parse(line);
+                    const message = JSON.parse(line) as { jsonrpc?: unknown; id?: number; method?: unknown; error?: unknown; result?: unknown } | null;
                     // 侧车广播属于所有客户端；只处理本连接待决 RPC 的响应。
                     if (!message || message.method || message.jsonrpc !== '2.0') continue;
                     const entry = pending.get(message.id);
                     if (!entry) continue;
                     pending.delete(message.id);
-                    clearTimeout(entry.timer);
+                    window.clearTimeout(entry.timer);
                     if (message.error) entry.reject(new Error('WorkBuddy sidecar request failed'));
                     else entry.resolve(message.result);
                 }
@@ -159,19 +159,19 @@ export async function startWorkbuddySidecar(
             if (socket === client) rejectPending(new Error('WorkBuddy sidecar connection closed'));
         });
         await new Promise<void>((resolve, reject) => {
-            const timer = setTimeout(() => { client.destroy(); reject(new Error('WorkBuddy sidecar connection timed out')); }, 5_000);
-            client.once('connect', () => { clearTimeout(timer); resolve(); });
-            client.once('error', () => { clearTimeout(timer); reject(new Error('WorkBuddy sidecar connection failed')); });
-            client.once('close', () => { clearTimeout(timer); reject(new Error('WorkBuddy sidecar connection closed')); });
+            const timer = window.setTimeout(() => { client.destroy(); reject(new Error('WorkBuddy sidecar connection timed out')); }, 5_000);
+            client.once('connect', () => { window.clearTimeout(timer); resolve(); });
+            client.once('error', () => { window.clearTimeout(timer); reject(new Error('WorkBuddy sidecar connection failed')); });
+            client.once('close', () => { window.clearTimeout(timer); reject(new Error('WorkBuddy sidecar connection closed')); });
         });
     };
-    const rpc = (method: string, params: Record<string, unknown>, timeout: number): Promise<any> => new Promise((resolve, reject) => {
+    const rpc = (method: string, params: Record<string, unknown>, timeout: number): Promise<unknown> => new Promise((resolve, reject) => {
         if (!socket || socket.destroyed) { reject(new Error('WorkBuddy sidecar connection closed')); return; }
         const id = ++serial;
-        const timer = setTimeout(() => { pending.delete(id); reject(new Error(`WorkBuddy ${method} timed out`)); }, timeout);
+        const timer = window.setTimeout(() => { pending.delete(id); reject(new Error(`WorkBuddy ${method} timed out`)); }, timeout);
         pending.set(id, { resolve, reject, timer });
         socket.write(JSON.stringify({ jsonrpc: '2.0', id, method, params }) + '\n', (error) => {
-            if (error) { clearTimeout(timer); pending.delete(id); reject(new Error('WorkBuddy sidecar connection failed')); }
+            if (error) { window.clearTimeout(timer); pending.delete(id); reject(new Error('WorkBuddy sidecar connection failed')); }
         });
     });
     const dispose = (): Promise<void> => {
@@ -196,7 +196,7 @@ export async function startWorkbuddySidecar(
                     try { process.kill(pid, 0); }
                     catch (error) { if ((error as NodeJS.ErrnoException).code === 'ESRCH') break; throw new Error('WorkBuddy worker cleanup could not be confirmed'); }
                     if (Date.now() >= deadline) throw new Error('WorkBuddy worker cleanup could not be confirmed');
-                    await new Promise((resolve) => setTimeout(resolve, 50));
+                    await new Promise((resolve) => window.setTimeout(resolve, 50));
                 }
             } catch (error) {
                 // 宿主已退出/换代时 kill RPC 可能失败；只有自有 PID 明确消失才能解除清理屏障。
@@ -242,7 +242,7 @@ export async function startWorkbuddySidecar(
                 CODEBUDDY_GATEWAY_AUTH: 'password', CODEBUDDY_GATEWAY_PASSWORD: gatewayPassword,
                 CODEBUDDY_GATEWAY_DISABLE_API_DOCS: '1', DISABLE_AUTOUPDATER: '1',
             },
-        }, 195_000);
+        }, 195_000) as { sessionId?: unknown; runtimeId?: string; pid?: number; acpEndpoint?: string } | null;
         if (result?.sessionId !== ownedId || typeof result.runtimeId !== 'string' || !result.runtimeId
             || !Number.isSafeInteger(result.pid) || result.pid <= 0) throw new Error('Unexpected WorkBuddy worker identity');
         runtimeId = result.runtimeId;

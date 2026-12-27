@@ -42,7 +42,7 @@ export function reapStaleWorkers(dir: string, inUse: ReadonlySet<number>, probe:
         if (!Number.isSafeInteger(pid) || pid <= 0 || inUse.has(pid)) continue;
         let script = '';
         try {
-            const record = JSON.parse(fs.readFileSync(path.join(dir, name), 'utf8'));
+            const record = JSON.parse(fs.readFileSync(path.join(dir, name), 'utf8')) as { pid?: unknown; script?: unknown } | null;
             if (record?.pid === pid && typeof record.script === 'string') script = record.script;
         } catch { /* 损坏记录直接删除 */ }
         if (script && pid !== process.pid && probe.isAlive(pid) && isOwnWorker(probe.commandLine(pid), script)) {

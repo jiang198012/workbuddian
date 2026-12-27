@@ -48,7 +48,7 @@ export function parseMcpServers(json: string): McpServerEntry[] {
 function normalizeEnv(env: unknown): McpServerEnv[] {
     if (Array.isArray(env)) {
         return env
-            .filter((e): e is Record<string, unknown> => !!e && typeof e === 'object')
+            .filter((e): e is { name?: string; value?: string } => !!e && typeof e === 'object')
             .map((e) => ({ name: String(e.name ?? ''), value: String(e.value ?? '') }))
             .filter((e) => e.name.length > 0);
     }

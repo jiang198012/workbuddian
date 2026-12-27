@@ -48,7 +48,7 @@ export function refusalDetail(result: { _meta?: Record<string, unknown> } | unde
     if (typeof raw !== 'string' || !raw.trim()) return undefined;
     let text = raw.trim();
     try {
-        const parsed = JSON.parse(text);
+        const parsed = JSON.parse(text) as { message?: unknown } | null;
         if (parsed === null || typeof parsed === 'object') {
             text = typeof parsed?.message === 'string' ? parsed.message.trim() : '';
         }
@@ -283,7 +283,7 @@ export class AcpSession {
                         const dropped = result.stopReason === 'cancelled' && !this.turnHadContent
                             && Date.now() - startedAt < DROPPED_PROMPT_MS;
                         if (!dropped || this.cancelPending || attempt >= 5) return result;
-                        await new Promise((resolve) => setTimeout(resolve, 200));
+                        await new Promise((resolve) => window.setTimeout(resolve, 200));
                         if (this.cancelPending) return { stopReason: 'cancelled' };
                     }
                 } catch (e) {
@@ -567,9 +567,9 @@ export class AcpSession {
         }
         this.lastForkedSessionId = null;
         const sink: TurnHandlers = { onChunk: () => {}, onError: () => {} };
-        let timer: ReturnType<typeof setTimeout>;
+        let timer: number;
         const timeout = new Promise<never>((_, reject) => {
-            timer = setTimeout(() => reject(new Error('fork timeout (60s)')), 60_000);
+            timer = window.setTimeout(() => reject(new Error('fork timeout (60s)')), 60_000);
         });
         this.forkPending = true; // 回报事件可能挂在新会话 id 下，provider 据此归给本会话
         bbLog('[WB] fork 开始:', this.acpSessionId, name);
@@ -581,7 +581,7 @@ export class AcpSession {
             throw new Error(`fork failed: ${e instanceof Error ? e.message : String(e)}`);
         } finally {
             this.forkPending = false;
-            clearTimeout(timer!);
+            window.clearTimeout(timer!);
         }
         if (!this.lastForkedSessionId) {
             bbLog('[WB] fork 失败: prompt 完成但未收到 session_info_update 回报');
@@ -602,9 +602,9 @@ export class AcpSession {
     /** 点了停止、CLI 还在收尾时等它落账，紧接着的下一条才不会误报「正在响应」；超时交给 prompt 的 busy 护栏 */
     async settleCancelledTurn(timeoutMs = 10_000): Promise<void> {
         if (!this.cancelPending || !this.turnDone) return;
-        let timer: ReturnType<typeof setTimeout> | undefined;
-        await Promise.race([this.turnDone, new Promise<void>((resolve) => { timer = setTimeout(resolve, timeoutMs); })]);
-        clearTimeout(timer);
+        let timer: number | undefined;
+        await Promise.race([this.turnDone, new Promise<void>((resolve) => { timer = window.setTimeout(resolve, timeoutMs); })]);
+        window.clearTimeout(timer);
     }
 
     failTurn(message: string): void {
