@@ -18,7 +18,7 @@ project: Workbuddian
 domain: Obsidian 插件 / AI 聊天 / 本地 AI agent / Hermes Agent / CodeBuddy CLI / WorkBuddy
 audience: Obsidian 桌面端用户（Windows / macOS），中文为主
 runtime: Obsidian 1.7.2+；CodeBuddy CLI、WorkBuddy 桌面端或 Hermes Agent
-status: stable (2.8.0)
+status: stable (2.9.0)
 license: MIT
 -->
 
@@ -41,7 +41,7 @@ license: MIT
 
 | 能力 | 说明 |
 | --- | --- |
-| **两种后端** | **CodeBuddy CLI**（官方 CLI，或 WorkBuddy 桌面端内置的 CLI）与 **Hermes Agent**。两者都通过 ACP 运行，工具调用、批准卡、思考过程、上下文用量、会话分叉都可用。Hermes 使用远程 gateway，或本机 CLI 无法使用且你确认后，才会改用不弹批准卡的轻量模式 |
+| **两种后端** | **CodeBuddy CLI**（官方 CLI，或 WorkBuddy 桌面端内置的 CLI）与 **Hermes Agent**。两者都通过 ACP 运行，工具调用、批准卡、思考过程、上下文用量、会话分叉都可用。Hermes 使用远程 gateway，或本机 CLI 无法使用且你确认后，才会改用不弹批准卡的轻量模式。实验性支持 Claude Code、Kimi Code 等[其他智能体](#其他智能体acp实验性) |
 | **流式对话** | 侧栏或主编辑区的全宽面板；思考过程和工具调用卡片可折叠；完整的 Markdown 渲染 |
 | **`@` 引用** | 一条消息里同时带上笔记、任意文件、子代理和 MCP 服务器；笔记里选中的文字自动作为上下文 |
 | **`/` 命令与 Skills** | 内置命令、提示词模板、已安装的 WorkBuddy / CodeBuddy Skills 和 Vault 里的自定义命令；其他 `/命令` 原样转给 CLI |
@@ -134,6 +134,7 @@ Windows 上的 Hermes 后端尚未在维护者的测试机上实机验证（自�
 「已测试」指在 macOS 上用真实程序跑过对话、批准、停止和恢复会话，模型服务是本机模拟的，没有用真实账号；Windows 还没有测过。
 
 - 笔记内容会发给该智能体使用的模型服务，费用算在它的账号上。能否用订阅账号，以各家的条款为准。
+- Claude Code 建议登录时选 Claude Console（按 API 计费）：`claude-agent-acp` 基于 Anthropic 的 Agent SDK，而 [Anthropic 的说明](https://code.claude.com/docs/en/legal-and-compliance)要求基于它的第三方产品使用 API key。插件不提供 Claude 登录，也不读取它的登录信息。
 - 权限模式只对应到智能体自己提供的模式，没有对应的就用更严格的。如果它没有计划模式，或没有「每步询问」这类模式，插件会提示并且不发送。例如 OpenCode 默认不询问，只能选「完全访问」；它来询问时仍会弹批准卡。
 - 思考力度、自定义子代理、向用户提问暂不支持。
 
@@ -383,7 +384,7 @@ WorkBuddy 很可能以管理员身份运行，而 Obsidian 不是。完全退出
 
 ## 最新版本
 
-**2.8.0**：CodeBuddy 登录失效后可以在插件里重新登录；能找到新版 WorkBuddy 和国际版 WorkBuddy AI（国际版目前不能聊天，会说明原因）；日志窗口新增「复制诊断信息」，未登录的错误卡上可以直接登录。
+**2.9.0**：修复一个安全问题：以前批准卡可能显示成「计划已就绪」，看不到实际要执行的命令或改动，请尽快更新。批准卡现在显示完整内容。另外新增实验性的其他智能体后端，可以接入 Claude Code、Kimi Code、Qwen Code 等支持 ACP 的智能体。
 
 完整的版本记录见 [CHANGELOG.md](CHANGELOG.md)。
 

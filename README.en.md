@@ -18,7 +18,7 @@ project: Workbuddian
 domain: Obsidian plugin / AI chat / local AI agent / Hermes Agent / CodeBuddy CLI / WorkBuddy
 audience: Obsidian desktop users (Windows / macOS)
 runtime: Obsidian 1.7.2+; CodeBuddy CLI, the WorkBuddy desktop app, or Hermes Agent
-status: stable (2.8.0)
+status: stable (2.9.0)
 license: MIT
 -->
 
@@ -41,7 +41,7 @@ license: MIT
 
 | Feature | What it does |
 | --- | --- |
-| **Two backends** | The **CodeBuddy CLI** (the official CLI, or the one bundled with the WorkBuddy desktop app) and **Hermes Agent**. Both run over ACP with tool calls, approval cards, thinking, context usage and conversation forking. Hermes uses a lite mode without approval cards only with a remote gateway, or after you confirm it when the local CLI is not working |
+| **Two backends** | The **CodeBuddy CLI** (the official CLI, or the one bundled with the WorkBuddy desktop app) and **Hermes Agent**. Both run over ACP with tool calls, approval cards, thinking, context usage and conversation forking. Hermes uses a lite mode without approval cards only with a remote gateway, or after you confirm it when the local CLI is not working. [Other agents](#other-agents-acp-experimental) such as Claude Code and Kimi Code are supported experimentally |
 | **Streaming chat** | In the sidebar or a full-width panel in the main area; collapsible thinking and tool-call cards; full Markdown rendering |
 | **`@` references** | Attach notes, any file, subagents and MCP servers to one message; text selected in a note is sent as context automatically |
 | **`/` commands and Skills** | Built-in commands, prompt templates, installed WorkBuddy / CodeBuddy Skills and custom commands in your vault; any other `/command` is passed to the CLI as is |
@@ -134,6 +134,7 @@ Choose **Other agents (ACP)** as the backend and reload the plugin. Then pick a 
 "Tested" means the real program was used on macOS for chatting, approvals, stopping and resuming, with a simulated model service on the same computer and no real account. Windows has not been tested yet.
 
 - Note content goes to the model service the agent uses and is billed to its account. Whether you may use a subscription account depends on each vendor's terms.
+- For Claude Code, we suggest signing in with Claude Console (billed as API usage): `claude-agent-acp` is built on Anthropic's Agent SDK, and [Anthropic asks](https://code.claude.com/docs/en/legal-and-compliance) third-party products built on it to use an API key. The plugin does not offer Claude sign-in and does not read its credentials.
 - Permission modes map only to modes the agent itself offers, or to a stricter one. If the agent has no plan mode, or no mode that asks before each step, the plugin tells you and sends nothing. OpenCode, for example, does not ask by default, so it only works with Full access; approval cards still appear whenever it asks.
 - Reasoning effort, custom subagents and questions to the user are not supported yet.
 
@@ -383,7 +384,7 @@ Not yet; only Windows and macOS desktop are supported.
 
 ## Latest release
 
-**2.8.0**: you can sign in again from the plugin after your CodeBuddy login stops working. The plugin finds newer versions of WorkBuddy and the international edition, WorkBuddy AI (chat doesn't work with WorkBuddy AI at the moment, and the plugin explains why). The log window can copy diagnostics, and the "not signed in" error card has a sign-in button.
+**2.9.0**: fixes a security issue where an approval card could say "Plan ready" and hide the command or change it was about to run. Please update soon. Approval cards now show the full content. There is also a new experimental backend for other agents that support ACP, such as Claude Code, Kimi Code and Qwen Code.
 
 See [CHANGELOG.md](CHANGELOG.md) for the full version history.
 
