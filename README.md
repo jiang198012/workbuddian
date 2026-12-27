@@ -18,7 +18,7 @@ project: Workbuddian
 domain: Obsidian 插件 / AI 聊天 / 本地 AI agent / Hermes Agent / CodeBuddy CLI / WorkBuddy
 audience: Obsidian 桌面端用户（Windows / macOS），中文为主
 runtime: Obsidian 1.7.2+；CodeBuddy CLI 或 Hermes Agent
-status: stable (2.9.0)
+status: stable (2.9.1)
 license: MIT
 -->
 
@@ -370,7 +370,7 @@ Workbuddian 会让本机的 AI agent 读写文件、执行命令，下面说明�
 
 ## 最新版本
 
-**2.9.0**：修复一个安全问题：以前批准卡可能显示成「计划已就绪」，看不到实际要执行的命令或改动，请尽快更新。批准卡现在显示完整内容。另外新增实验性的其他智能体后端，可以接入 Claude Code、Kimi Code、Qwen Code 等支持 ACP 的智能体。
+**2.9.1**：不再使用 WorkBuddy 的账号，因为用它聊天会让 WorkBuddy 退出登录。通过 WorkBuddy 使用插件的用户，更新后请改用官方 CodeBuddy CLI、Hermes 或其他智能体，[换法见这里](#workbuddy-桌面端)。从 2.8.0 或更早的版本升级时，还会得到 2.9.0 的批准卡安全修复，请尽快更新。
 
 完整的版本记录见 [CHANGELOG.md](CHANGELOG.md)。
 

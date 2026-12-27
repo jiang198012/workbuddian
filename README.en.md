@@ -18,7 +18,7 @@ project: Workbuddian
 domain: Obsidian plugin / AI chat / local AI agent / Hermes Agent / CodeBuddy CLI / WorkBuddy
 audience: Obsidian desktop users (Windows / macOS)
 runtime: Obsidian 1.7.2+; CodeBuddy CLI or Hermes Agent
-status: stable (2.9.0)
+status: stable (2.9.1)
 license: MIT
 -->
 
@@ -370,7 +370,7 @@ Not yet; only Windows and macOS desktop are supported.
 
 ## Latest release
 
-**2.9.0**: fixes a security issue where an approval card could say "Plan ready" and hide the command or change it was about to run. Please update soon. Approval cards now show the full content. There is also a new experimental backend for other agents that support ACP, such as Claude Code, Kimi Code and Qwen Code.
+**2.9.1**: stops using the WorkBuddy account, because chatting with it signs WorkBuddy out. If you use the plugin through WorkBuddy, switch to the official CodeBuddy CLI, Hermes or another agent after updating; [here is how](#workbuddy-desktop-app). Coming from 2.8.0 or earlier, you also get the approval card security fix from 2.9.0, so please update soon.
 
 See [CHANGELOG.md](CHANGELOG.md) for the full version history.
 

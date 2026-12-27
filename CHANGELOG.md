@@ -1,5 +1,36 @@
 # Changelog
 
+## 2.9.1 — 2026-12-27
+
+**不再使用 WorkBuddy 的账号**：用它聊天，会让 WorkBuddy 在几秒后退出登录。如果你是通过 WorkBuddy 使用插件的，更新后需要改用官方 CodeBuddy CLI、Hermes 或其他智能体才能继续聊天，请尽快更新。
+
+### 变化
+
+- **插件不再连接 WorkBuddy**：只找到 WorkBuddy 自带的 CLI 时，插件不会启动它，也不会连接 WorkBuddy，国内版和国际版都一样。输入框上方、模型菜单和错误卡会说明原因和替代办法。
+- **怎样换成官方 CodeBuddy CLI**：安装 Node.js，运行 `npm i -g @tencent-ai/codebuddy-code`，再在设置里点「登录 CodeBuddy」。如果「CodeBuddy 路径」里填的是 WorkBuddy 的路径，请先清空。
+- 设置里的「自动检测」不再填入 WorkBuddy 的路径，以免挡住之后安装的官方 CLI。
+- 删除「安装 WorkBuddy 本地连接扩展」命令，它已经没有用处。以前装过的话，可以删掉 `<WorkBuddy 配置目录>/extensions/workbuddian-warmup` 文件夹。
+
+### 修复
+
+- 智能体发来的批准标题不是文字时，批准卡会原样显示内容，不再显示成 `[object Object]`。
+
+### 其他
+
+- 清理了 Obsidian 市场扫描报告的代码警告，按同一套规则从 1815 条降到 24 条，不影响功能。
+
+### 验证与限制
+
+- `npm test`：68 套件、1227 项测试通过，0 失败；`npm run build` 类型检查与生产构建通过。
+- WorkBuddy 退出登录：在 Windows 上用国内版 5.13.2 和一个真实账号测了两次。不用插件时，登录 4 分 40 秒一直有效；用 2.9.0 发一条消息，约 9 秒后被退出登录。更早的版本用的是同样的连接方式，但没有逐个测试。腾讯没有公开说明原因，也不确定是否所有账号都会这样。
+- 拦截：在 macOS 的独立 Obsidian 里，用仿真的 WorkBuddy 目录检查了提示、重新检测、模型菜单、错误卡和自动检测，WorkBuddy 的程序没有被启动过。
+- 其他后端：在 macOS 上用真实程序和本机模拟的模型服务重测，官方 CodeBuddy CLI 15 项，Claude Code、Kimi Code、Qwen Code 各 16 项，全部通过。
+- 未验证：
+  - Windows：这一版没有在 Windows 上测试过。
+  - 官方 CodeBuddy CLI 的登录和 WorkBuddy 的登录会不会互相影响。
+  - Hermes：没有用真实程序测试。
+- 除了与 WorkBuddy 有关的，2.9.0 列出的限制仍然存在。
+
 ## 2.9.0 — 2026-12-27
 
 **批准卡安全修复**：以前批准卡可能显示成「计划已就绪」，看不到实际要执行的命令或改动，请尽快更新。批准卡现在显示完整内容。另外新增实验性的后端，可以接入 Claude Code、Kimi Code、Qwen Code 等其他智能体。
