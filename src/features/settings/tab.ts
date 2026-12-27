@@ -1,6 +1,6 @@
 import { App, Notice, PluginSettingTab, Setting, type DropdownComponent, type TextAreaComponent, type TextComponent } from 'obsidian';
 import type WorkbuddianPlugin from '../../main';
-import { migrateSettings, exportSettings, parseImportedSettings, MAX_PASTED_IMAGE_KEEP } from '../../types';
+import { migrateSettings, exportSettings, parseImportedSettings, MAX_PASTED_IMAGE_KEEP, type WorkbuddianSettings } from '../../types';
 import { normalizeTextareaHeightBounds } from '../../shared/inputHeight';
 import { applyLang, t } from '../../i18n';
 import { onConfigChanged } from '../../shared/configEvents';
@@ -14,6 +14,8 @@ import { parseMcpServers, serializeMcpServers, parseClipboardServers, type McpSe
 import { discoverPlugins, pluginCommand, type CodebuddyPluginInfo } from '../../shared/codebuddyPlugins';
 import { execFile } from 'child_process';
 import { HermesProvider, isLocalHermesGateway } from '../../providers/hermes';
+import { GenericAcpProvider } from '../../providers/generic';
+import { ACP_AGENT_PRESETS } from '../../shared/acpAgents';
 import { HermesHttpProvider } from '../../providers/hermes/httpProvider';
 
 export class WorkbuddianSettingTab extends PluginSettingTab {
@@ -64,11 +66,11 @@ export class WorkbuddianSettingTab extends PluginSettingTab {
             .setName(t('backend.title'))
             .setDesc(t('backend.desc'))
             .addDropdown(dropdown => dropdown
-                .addOptions({ codebuddy: t('backend.codebuddy'), hermes: t('backend.hermes') })
+                .addOptions({ codebuddy: t('backend.codebuddy'), hermes: t('backend.hermes'), acp: t('backend.acp') })
                 .setValue(this.plugin.settings.backend)
                 .onChange(async (value) => {
-                    this.plugin.settings.backend = value as 'codebuddy' | 'hermes';
-                    // 切后端模型残留清理:hermes 不沿用 codebuddy 的模型 id,回落 auto(保证切换后有正确模型值)
+                    this.plugin.settings.backend = value as WorkbuddianSettings['backend'];
+                    // 切后端模型残留清理:其他后端不沿用 codebuddy 的模型 id,回落 auto(保证切换后有正确模型值)
                     this.plugin.settings.model = sanitizeModelForBackend(value, this.plugin.settings.model);
                     // 切到 hermes 时自动探测本机配置(key 预填；地址留空就是自动发现，不存进设置)
                     if (value === 'hermes') {
@@ -165,6 +167,36 @@ export class WorkbuddianSettingTab extends PluginSettingTab {
                     const r = await p.testConnection();
                     new Notice(r.ok ? t('hermes.testOk') : `${t('hermes.testFail')}${r.error}`);
                 }));
+        }
+
+        // 其他智能体：选预设或自己填启动命令
+        if (this.plugin.settings.backend === 'acp') {
+            const { settings, api } = this.plugin;
+            const setCommand = async (command: string) => {
+                settings.acpCommand = command.trim();
+                if (api instanceof GenericAcpProvider) api.setAgentCommand(settings.acpCommand);
+                await this.plugin.saveSettings();
+            };
+            const preset = ACP_AGENT_PRESETS.find((p) => p.command === settings.acpCommand);
+            new Setting(containerEl)
+                .setName(t('acp.agent'))
+                .setDesc(preset ? t('acp.presetDesc').replace('{install}', preset.install).replace('{login}', preset.login) : t('acp.customDesc'))
+                .addDropdown(dropdown => dropdown
+                    .addOptions({ ...Object.fromEntries(ACP_AGENT_PRESETS.map((p) => [p.command, p.tested ? p.name : p.name + t('acp.untested')])), '': t('acp.custom') })
+                    .setValue(preset?.command ?? '')
+                    .onChange(async (command) => {
+                        settings.model = 'auto'; // 各家的模型 id 不通用
+                        api.setModel('auto');
+                        await setCommand(command);
+                        this.display();
+                    }));
+            new Setting(containerEl)
+                .setName(t('acp.command'))
+                .setDesc(t('acp.commandDesc'))
+                .addText(text => text
+                    .setPlaceholder('kimi acp')
+                    .setValue(settings.acpCommand)
+                    .onChange((command) => setCommand(command)));
         }
 
         // codebuddy 专属设置(Node 路径仅 codebuddy 走 node 解释时需要;hermes 直起不消费)
@@ -264,6 +296,9 @@ export class WorkbuddianSettingTab extends PluginSettingTab {
             // hermes 的 set_config_option 收下不执行（探针实证）→ 置灰并说明
             this.thoughtDropdown?.setDisabled(true);
             thoughtSetting.setDesc(t('hermes.thoughtUnsupported'));
+        } else if (this.plugin.settings.backend === 'acp') {
+            this.thoughtDropdown?.setDisabled(true);
+            thoughtSetting.setDesc(t('acp.thoughtUnsupported'));
         }
 
         // MCP 可视化列表（单一真相仍是 mcpServersJson；下方 textarea 为原始编辑器）

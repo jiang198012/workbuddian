@@ -75,6 +75,13 @@ var init_i18n = __esm({
       "provider.cliNotFound": { zh: "\u627E\u4E0D\u5230 codebuddy CLI\u3002\u8BF7\u5B89\u88C5\u5B98\u65B9 CodeBuddy CLI\uFF08npm i -g @tencent-ai/codebuddy-code\uFF09\u6216 WorkBuddy \u684C\u9762\u7248\uFF0C\u6216\u5728\u63D2\u4EF6\u8BBE\u7F6E\u4E2D\u6307\u5B9A CodeBuddy \u8DEF\u5F84\u3002", en: "codebuddy CLI not found. Install the official CodeBuddy CLI (npm i -g @tencent-ai/codebuddy-code) or the WorkBuddy desktop app, or set the CodeBuddy path in the plugin settings." },
       "provider.cliNotFoundHermes": { zh: "\u627E\u4E0D\u5230 hermes CLI\u3002\u8BF7\u786E\u8BA4\u5DF2\u5B89\u88C5 Hermes Agent\uFF0C\u6216\u5728\u63D2\u4EF6\u8BBE\u7F6E\u4E2D\u6307\u5B9A Hermes CLI \u8DEF\u5F84\u3002", en: "hermes CLI not found. Make sure Hermes Agent is installed, or set the Hermes CLI path in the plugin settings." },
       "provider.nodeNotFound": { zh: "\u627E\u4E0D\u5230 Node.js \u6765\u8FD0\u884C codebuddy\uFF08\u8DEF\u5F84\uFF1A{path}\uFF09\u3002\u8BF7\u786E\u8BA4\u5DF2\u5B89\u88C5 Node.js\u3002", en: "Node.js not found to run codebuddy (path: {path}). Make sure Node.js is installed." },
+      "provider.agentNotSet": { zh: "\u8FD8\u6CA1\u6709\u9009\u62E9\u667A\u80FD\u4F53\u3002\u8BF7\u5728\u63D2\u4EF6\u8BBE\u7F6E\u91CC\u9009\u4E00\u4E2A\uFF0C\u6216\u586B\u5199\u542F\u52A8\u547D\u4EE4\u3002", en: "No agent selected yet. Choose one in the plugin settings, or enter a start command." },
+      "provider.agentNotFound": { zh: "\u627E\u4E0D\u5230 {cli}\u3002\u8BF7\u5148\u5B89\u88C5\uFF0C\u6216\u5728\u63D2\u4EF6\u8BBE\u7F6E\u91CC\u68C0\u67E5\u542F\u52A8\u547D\u4EE4\uFF08\u53EF\u4EE5\u586B\u5B8C\u6574\u8DEF\u5F84\uFF09\u3002", en: "{cli} not found. Install it, or check the start command in the plugin settings (a full path works too)." },
+      "provider.agentNoAcp": { zh: "{cli} \u542F\u52A8\u5931\u8D25\uFF1A\u7248\u672C\u4E0D\u652F\u6301 ACP\uFF0C\u6216\u542F\u52A8\u547D\u4EE4\u7684\u53C2\u6570\u4E0D\u5BF9\u3002{detail}", en: "{cli} failed to start: this version may not support ACP, or the start command has a wrong option. {detail}" },
+      "provider.agentNotLoggedIn": { zh: "{cli} \u8FD8\u6CA1\u6709\u767B\u5F55\u3002\u8BF7\u5148\u5728\u7EC8\u7AEF\u91CC\u6253\u5F00\u5B83\u5B8C\u6210\u767B\u5F55\uFF0C\u518D\u91CD\u65B0\u53D1\u9001\u3002\uFF08{detail}\uFF09", en: "{cli} is not signed in. Open it in a terminal, sign in, then resend. ({detail})" },
+      "provider.agentNoAsk": { zh: "{cli} \u6CA1\u6709\u63D0\u4F9B\u201C\u6BCF\u6B65\u8BE2\u95EE\u201D\u8FD9\u7C7B\u6743\u9650\u6A21\u5F0F\uFF0C\u63D2\u4EF6\u4E0D\u80FD\u4FDD\u8BC1\u5B83\u4F1A\u5148\u95EE\u4F60\uFF0C\u6240\u4EE5\u6CA1\u6709\u53D1\u9001\u3002\u53EF\u4EE5\u628A\u6743\u9650\u6539\u6210\u201C\u5B8C\u5168\u8BBF\u95EE\u201D\uFF0C\u7531\u5B83\u6309\u81EA\u5DF1\u7684\u8BBE\u7F6E\u51B3\u5B9A\uFF1B\u5B83\u6765\u8BE2\u95EE\u65F6\u4ECD\u4F1A\u5F39\u6279\u51C6\u5361\u3002", en: "{cli} does not offer a mode that asks before each step, so the plugin cannot guarantee it will ask you first and nothing was sent. You can switch the permission to Full access and let its own settings decide; approval cards still appear whenever it asks." },
+      "provider.agentNoPlan": { zh: "{cli} \u6CA1\u6709\u63D0\u4F9B\u8BA1\u5212\u6A21\u5F0F\uFF0C\u4E0D\u80FD\u4FDD\u8BC1\u53EA\u8BFB\uFF0C\u6240\u4EE5\u6CA1\u6709\u53D1\u9001\u3002\u8BF7\u6362\u4E00\u79CD\u6743\u9650\u6A21\u5F0F\u3002", en: "{cli} does not offer a plan mode, so read-only cannot be guaranteed and nothing was sent. Choose another permission mode." },
+      "provider.agentConfigFailed": { zh: "{cli} \u6CA1\u6709\u63A5\u53D7\u8BBE\u7F6E\u201C{value}\u201D\uFF0C\u6240\u4EE5\u6CA1\u6709\u53D1\u9001\uFF1A{detail}", en: '{cli} did not accept the setting "{value}", so nothing was sent: {detail}' },
       "provider.acpUnsupported": { zh: "\u5F53\u524D codebuddy CLI \u7248\u672C\u8FC7\u65E7\uFF0C\u4E0D\u652F\u6301 ACP \u6301\u4E45\u4F1A\u8BDD\u3002\u8BF7\u5347\u7EA7 WorkBuddy \u684C\u9762\u7248\u3002", en: "Your codebuddy CLI is too old for ACP persistent sessions. Please upgrade WorkBuddy." },
       "provider.notLoggedIn": { zh: "CodeBuddy \u672A\u767B\u5F55\u3002\u6253\u5F00 \u8BBE\u7F6E \u2192 CodeBuddy \u767B\u5F55 \u2192 \u70B9\u300E\u767B\u5F55 CodeBuddy\u300F\uFF0C\u5728\u6D4F\u89C8\u5668\u91CC\u5B8C\u6210\u767B\u5F55\u540E\u91CD\u8BD5\uFF1BWorkBuddy \u5185\u7F6E CLI \u9700\u4FDD\u6301\u684C\u9762\u7AEF\u767B\u5F55\u8FD0\u884C\u3002", en: "CodeBuddy is not signed in. Open Settings \u2192 CodeBuddy sign-in \u2192 \u201CSign in to CodeBuddy\u201D, finish the browser prompt, then retry. For the WorkBuddy bundled CLI, keep the desktop app logged in and running." },
       "provider.credentialUnavailable": { zh: "WorkBuddy \u5BBF\u4E3B\u51ED\u636E\u901A\u8DEF\u5F53\u524D\u4E0D\u53EF\u7528\uFF08missing-key\uFF0C\u89C1 Issue #10\uFF09\u3002\u8BF7\u786E\u8BA4\u539F\u684C\u9762\u7AEF\u5DF2\u767B\u5F55\u5E76\u4FDD\u6301\u8FD0\u884C\uFF1B\u6B64\u9519\u8BEF\u4E0D\u7B49\u4E8E\u672A\u767B\u5F55\uFF0C\u91CD\u65B0\u767B\u5F55\u4E0D\u4FDD\u8BC1\u89E3\u51B3\u3002\u63D2\u4EF6\u4E0D\u8BFB\u53D6\u3001\u590D\u5236\u6216\u89E3\u5BC6\u767B\u5F55\u51ED\u636E\uFF0C\u4E5F\u4E0D\u4F1A\u6539\u7528\u72EC\u7ACB CodeBuddy \u8D26\u53F7\u6216\u989D\u5EA6\u3002", en: "The WorkBuddy host credential channel is currently unavailable (missing-key; see Issue #10). Keep the original desktop app running and logged in. This error does not mean you are logged out; logging in again is not a guaranteed remedy. The plugin does not read, copy, or decrypt login credentials, or switch to a standalone CodeBuddy account or quota." },
@@ -93,8 +100,9 @@ var init_i18n = __esm({
       "settings.general": { zh: "\u901A\u7528", en: "General" },
       // Hermes 后端
       "backend.title": { zh: "\u540E\u7AEF", en: "Backend" },
-      "backend.desc": { zh: "\u5BF9\u8BDD\u540E\u7AEF\uFF1ACodeBuddy CLI\uFF08\u5B98\u65B9 CLI \u6216 WorkBuddy \u5185\u7F6E CLI\uFF09\u6216 Hermes Agent\u3002\u4E24\u8005\u90FD\u652F\u6301\u5DE5\u5177\u8C03\u7528\u4E0E\u6279\u51C6\u5361\uFF1BHermes \u4F7F\u7528\u8FDC\u7A0B gateway\uFF0C\u6216\u672C\u673A CLI \u65E0\u6CD5\u4F7F\u7528\u4E14\u4F60\u786E\u8BA4\u540E\uFF0C\u624D\u4F1A\u7528\u8F7B\u91CF\u6A21\u5F0F\uFF1A\u63D2\u4EF6\u4E0D\u663E\u793A\u5DE5\u5177\u8C03\u7528\uFF0C\u4E5F\u4E0D\u5F39\u6279\u51C6\u5361\uFF0C\u4F46 Hermes \u4ECD\u53EF\u80FD\u76F4\u63A5\u8BFB\u5199\u6587\u4EF6\u6216\u6267\u884C\u547D\u4EE4\u3002", en: "Chat backend: the CodeBuddy CLI (official or bundled with WorkBuddy) or Hermes Agent. Both support tool calls and approval cards. Hermes uses lite mode only with a remote gateway, or after you confirm it when the local CLI is not working: the plugin shows no tool calls or approval cards, but Hermes may still read or write files and run commands directly." },
+      "backend.desc": { zh: "\u5BF9\u8BDD\u540E\u7AEF\uFF1ACodeBuddy CLI\uFF08\u5B98\u65B9 CLI \u6216 WorkBuddy \u5185\u7F6E CLI\uFF09\u6216 Hermes Agent\u3002\u4E24\u8005\u90FD\u652F\u6301\u5DE5\u5177\u8C03\u7528\u4E0E\u6279\u51C6\u5361\uFF1BHermes \u4F7F\u7528\u8FDC\u7A0B gateway\uFF0C\u6216\u672C\u673A CLI \u65E0\u6CD5\u4F7F\u7528\u4E14\u4F60\u786E\u8BA4\u540E\uFF0C\u624D\u4F1A\u7528\u8F7B\u91CF\u6A21\u5F0F\uFF1A\u63D2\u4EF6\u4E0D\u663E\u793A\u5DE5\u5177\u8C03\u7528\uFF0C\u4E5F\u4E0D\u5F39\u6279\u51C6\u5361\uFF0C\u4F46 Hermes \u4ECD\u53EF\u80FD\u76F4\u63A5\u8BFB\u5199\u6587\u4EF6\u6216\u6267\u884C\u547D\u4EE4\u3002 \u4E5F\u53EF\u4EE5\u63A5\u5165\u5176\u4ED6\u652F\u6301 ACP \u7684\u667A\u80FD\u4F53\uFF0C\u5982 Claude Code\u3001Codex\u3001Kimi Code\uFF08\u5B9E\u9A8C\u6027\uFF09\u3002", en: "Chat backend: the CodeBuddy CLI (official or bundled with WorkBuddy) or Hermes Agent. Both support tool calls and approval cards. Hermes uses lite mode only with a remote gateway, or after you confirm it when the local CLI is not working: the plugin shows no tool calls or approval cards, but Hermes may still read or write files and run commands directly. Other ACP agents such as Claude Code, Codex and Kimi Code also work (experimental)." },
       "backend.codebuddy": { zh: "CodeBuddy CLI", en: "CodeBuddy CLI" },
+      "backend.acp": { zh: "\u5176\u4ED6\u667A\u80FD\u4F53\uFF08ACP\uFF09", en: "Other agents (ACP)" },
       "backend.hermes": { zh: "Hermes Agent", en: "Hermes Agent" },
       "hermes.gatewayUrl": { zh: "Gateway \u5730\u5740", en: "Gateway URL" },
       "hermes.gatewayUrlDesc": { zh: "\u7559\u7A7A\u65F6\u4F7F\u7528\u672C\u673A Hermes \u914D\u7F6E\u91CC\u7684\u5730\u5740\uFF1B\u53EA\u5728\u8FDE\u63A5\u5176\u4ED6\u7535\u8111\u4E0A\u7684 gateway \u65F6\u586B\u5199", en: "Leave empty to use the address from your local Hermes config; fill in only to connect to a gateway on another computer" },
@@ -104,6 +112,14 @@ var init_i18n = __esm({
       "hermes.testOk": { zh: "\u8FDE\u63A5\u6210\u529F", en: "Connected" },
       "hermes.testFail": { zh: "\u8FDE\u63A5\u5931\u8D25:", en: "Connection failed: " },
       "hermes.forkUnsupported": { zh: "Hermes \u8F7B\u91CF\u6A21\u5F0F\u4E0D\u652F\u6301\u4F1A\u8BDD\u5206\u53C9", en: "Hermes lite mode does not support forking" },
+      "acp.agent": { zh: "\u667A\u80FD\u4F53", en: "Agent" },
+      "acp.untested": { zh: "\uFF08\u672A\u9A8C\u8BC1\uFF09", en: " (untested)" },
+      "acp.custom": { zh: "\u81EA\u5B9A\u4E49\u547D\u4EE4", en: "Custom command" },
+      "acp.presetDesc": { zh: "\u5B9E\u9A8C\u6027\u3002\u9996\u6B21\u4F7F\u7528\u524D\uFF0C\u5148\u5728\u7EC8\u7AEF\u8FD0\u884C {install} \u5B89\u88C5\uFF0C\u518D\u8FD0\u884C {login} \u767B\u5F55\u6216\u914D\u7F6E\u3002\u7B14\u8BB0\u5185\u5BB9\u4F1A\u53D1\u7ED9\u5B83\u4F7F\u7528\u7684\u6A21\u578B\u670D\u52A1\uFF0C\u8D39\u7528\u7B97\u5728\u5B83\u7684\u8D26\u53F7\u4E0A\u3002", en: "Experimental. Before first use, install it in a terminal with {install}, then sign in or set it up with {login}. Note content goes to the model service it uses, billed to its account." },
+      "acp.customDesc": { zh: "\u5B9E\u9A8C\u6027\u3002\u586B\u5199\u4EFB\u4F55\u652F\u6301 ACP\uFF08stdio\uFF09\u7684\u667A\u80FD\u4F53\u7684\u542F\u52A8\u547D\u4EE4\u3002\u7B14\u8BB0\u5185\u5BB9\u4F1A\u53D1\u7ED9\u5B83\u4F7F\u7528\u7684\u6A21\u578B\u670D\u52A1\uFF0C\u8D39\u7528\u7B97\u5728\u5B83\u7684\u8D26\u53F7\u4E0A\u3002", en: "Experimental. Enter the start command of any agent that supports ACP over stdio. Note content goes to the model service it uses, billed to its account." },
+      "acp.command": { zh: "\u542F\u52A8\u547D\u4EE4", en: "Start command" },
+      "acp.commandDesc": { zh: "\u547D\u4EE4\u540D\u6216\u5B8C\u6574\u8DEF\u5F84\uFF0C\u540E\u9762\u53EF\u4EE5\u8DDF\u53C2\u6570\uFF1B\u8DEF\u5F84\u91CC\u6709\u7A7A\u683C\u65F6\u52A0\u5F15\u53F7\u3002\u627E\u4E0D\u5230\u547D\u4EE4\u65F6\uFF0C\u586B\u5B8C\u6574\u8DEF\u5F84\u3002", en: "A command name or full path, with optional arguments. Quote paths that contain spaces. If the command is not found, enter its full path." },
+      "acp.thoughtUnsupported": { zh: "\u5176\u4ED6\u667A\u80FD\u4F53\u6682\u65F6\u4F7F\u7528\u81EA\u5DF1\u7684\u601D\u8003\u529B\u5EA6\u8BBE\u7F6E", en: "Other agents use their own reasoning effort setting for now" },
       "hermes.needRestart": { zh: "\u5207\u6362\u540E\u7AEF\u9700\u91CD\u8F7D\u63D2\u4EF6\u751F\u6548(Cmd+R)", en: "Backend switch takes effect after reload (Cmd+R)" },
       "hermes.mode": { zh: "\u8FD0\u884C\u6A21\u5F0F", en: "Run mode" },
       "hermes.modeProbing": { zh: "\u6B63\u5728\u68C0\u6D4B\u8FD0\u884C\u6A21\u5F0F\u2026", en: "Detecting run mode\u2026" },
@@ -300,6 +316,7 @@ var init_i18n = __esm({
       "tool.output": { zh: "\u8F93\u51FA", en: "Output" },
       "tool.agentOutput": { zh: "\u5B50\u4EE3\u7406\u8F93\u51FA", en: "Subagent output" },
       "tool.outputToggle": { zh: "\u5C55\u5F00\u6216\u6298\u53E0\u547D\u4EE4\u8F93\u51FA", en: "Expand or collapse command output" },
+      "approval.clipped": { zh: "\u2026\uFF08\u8FD8\u6709 {count} \u4E2A\u5B57\u7B26\u6CA1\u6709\u663E\u793A\uFF09", en: "\u2026 ({count} more characters not shown)" },
       "approval.title": { zh: "\u5DE5\u5177\u6279\u51C6", en: "Tool approval" },
       "approval.allow": { zh: "\u5141\u8BB8", en: "Allow" },
       "approval.alwaysAllow": { zh: "\u603B\u662F\u5141\u8BB8", en: "Always allow" },
@@ -308,7 +325,6 @@ var init_i18n = __esm({
       "approval.execute": { zh: "\u6309\u6B64\u6267\u884C", en: "Execute" },
       "approval.alwaysExecute": { zh: "\u603B\u662F\u6267\u884C", en: "Always execute" },
       "approval.cancel": { zh: "\u53D6\u6D88", en: "Cancel" },
-      "approval.writeLines": { zh: "\u5199\u5165 {path}\uFF08{count} \u884C\uFF09", en: "Write {path} ({count} lines)" },
       "approval.resolvedAllow": { zh: "\u5DF2\u5141\u8BB8", en: "Allowed" },
       "approval.resolvedAlways": { zh: "\u5DF2\u603B\u662F\u5141\u8BB8", en: "Always allowed" },
       "approval.resolvedReject": { zh: "\u5DF2\u62D2\u7EDD", en: "Rejected" },
@@ -873,23 +889,23 @@ function codebuddyCandidates() {
   const appData = env("APPDATA");
   const pf = env("ProgramFiles") || "C:\\Program Files";
   const pf86 = env("ProgramFiles(x86)") || "C:\\Program Files (x86)";
-  const list = [];
+  const list2 = [];
   if (appData)
-    list.push(path2.join(appData, "npm", "codebuddy.cmd"), path2.join(appData, "npm", "codebuddy"));
-  list.push(
+    list2.push(path2.join(appData, "npm", "codebuddy.cmd"), path2.join(appData, "npm", "codebuddy"));
+  list2.push(
     path2.join(pf, "nodejs", "codebuddy.cmd"),
     path2.join(pf, "nodejs", "node_modules", ".bin", "codebuddy.cmd"),
     path2.join(pf86, "nodejs", "node_modules", ".bin", "codebuddy.cmd")
   );
   if (lad)
-    list.push(...workbuddyWindowsCandidates(path2.join(lad, "Programs")));
-  list.push(...workbuddyWindowsCandidates(pf), ...workbuddyWindowsCandidates(pf86));
+    list2.push(...workbuddyWindowsCandidates(path2.join(lad, "Programs")));
+  list2.push(...workbuddyWindowsCandidates(pf), ...workbuddyWindowsCandidates(pf86));
   for (const drive of ["C:", "D:", "E:"]) {
     for (const dir of ["Program Files", "Program Files (x86)"]) {
-      list.push(...workbuddyWindowsCandidates(`${drive}\\${dir}`));
+      list2.push(...workbuddyWindowsCandidates(`${drive}\\${dir}`));
     }
   }
-  return list;
+  return list2;
 }
 function resolveCodebuddyPath(customPath) {
   var _a, _b;
@@ -988,6 +1004,32 @@ function resolveHermesPath(customPath) {
   }
   const onPath = findOnPath(isWin() ? ["hermes.exe", "hermes.cmd", "hermes"] : ["hermes"]);
   return onPath != null ? onPath : "hermes";
+}
+function resolveAgentCommand(command) {
+  var _a, _b;
+  const name = command.trim().replace(/^~(?=[\\/])/, home());
+  if (!name || /[\\/]/.test(name))
+    return name;
+  const files = isWin() && !path2.extname(name) ? [`${name}.exe`, `${name}.cmd`] : [name];
+  const nvm = path2.join(home(), ".nvm", "versions", "node");
+  let versions = [];
+  try {
+    versions = fs2.readdirSync(nvm).sort((a, b) => b.localeCompare(a, void 0, { numeric: true }));
+  } catch (e) {
+  }
+  const dirs = [
+    ...nodeCandidates().filter(Boolean).map((p) => path2.dirname(p)),
+    ...versions.map((v) => path2.join(nvm, v, "bin")),
+    ...[path2.join(home(), ".local", "share", "fnm"), path2.join(home(), "Library", "Application Support", "fnm")].map((dir) => path2.join(dir, "aliases", "default", "bin")),
+    path2.join(env("APPDATA"), "fnm", "aliases", "default"),
+    path2.join(home(), ".bun", "bin"),
+    path2.join(home(), ".opencode", "bin")
+  ];
+  return (_b = (_a = findOnPath(files)) != null ? _a : firstHit(dirs.flatMap((dir) => files.map((file) => path2.join(dir, file))))) != null ? _b : name;
+}
+function agentEnv(scriptPath, nodePath) {
+  const dirs = [scriptPath, nodePath || resolveAgentCommand("node")].filter((p) => path2.isAbsolute(p)).map((p) => path2.dirname(p));
+  return { ...process.env, PATH: [...new Set(dirs), env("PATH")].join(isWin() ? ";" : ":") };
 }
 var WRAPPER_EXTS = /* @__PURE__ */ new Set([".cmd", ".exe", ".bat"]);
 function isWindowsWrapper(scriptPath) {
@@ -2774,6 +2816,8 @@ var AcpClient = class {
     /** session/load 在途窗口：hermes 无回放 meta 标记，回放事件只能靠"load 响应到达前的窗口"判别 */
     this.loadingSessions = /* @__PURE__ */ new Set();
     // session/prompt 串行队列
+    /** agent 请求的 id 可以是字符串，界面层只认数字：用负数代替，应答时换回来 */
+    this.wireIds = /* @__PURE__ */ new Map();
     this.promptQueued = 0;
     // 队列中未落账的 prompt 数（>0 时后续 prompt 记排队日志）
     /** prompt 挂死兜底（provider 轮级超时 + 宽限）：CLI 连 cancel 都不应答时由此断链，队列才能放行后续 prompt */
@@ -2827,7 +2871,7 @@ var AcpClient = class {
       return Promise.resolve();
     this.disposed = false;
     const generation = this.generation;
-    const start = this.profile.id === "codebuddy" && cwd ? this.startWorkbuddy(cwd, generation) : this.spawnAndHandshake();
+    const start = this.profile.id === "codebuddy" && cwd ? this.startWorkbuddy(cwd, generation) : this.spawnAndHandshake(this.profile.standard ? cwd : "");
     this.startPromise = start.then(
       () => {
         if (this.generation === generation)
@@ -2916,13 +2960,19 @@ var AcpClient = class {
       bbLog("[WB] acp respond \u65F6\u8FDE\u63A5\u4E0D\u5728:", requestId);
       return;
     }
-    this.write({ jsonrpc: "2.0", id: requestId, result });
+    this.write({ jsonrpc: "2.0", id: this.takeWireId(requestId), result });
   }
   /** 对 agent→client 请求的错误应答（未支持的方法）：防止 CLI 干等响应把 prompt 挂死 */
   respondError(requestId, message) {
     if (!this.running)
       return;
-    this.write({ jsonrpc: "2.0", id: requestId, error: { code: -32601, message } });
+    this.write({ jsonrpc: "2.0", id: this.takeWireId(requestId), error: { code: -32601, message } });
+  }
+  takeWireId(requestId) {
+    var _a;
+    const id = (_a = this.wireIds.get(requestId)) != null ? _a : requestId;
+    this.wireIds.delete(requestId);
+    return id;
   }
   /** 登录状态变化后强制重启 CLI；已握手过则通知 provider 将会话标记 stale */
   restart() {
@@ -3105,6 +3155,11 @@ var AcpClient = class {
       bbLog("[WB] acp \u975E JSON \u884C:", line.slice(0, 200));
       return;
     }
+    if (typeof msg.method === "string" && typeof msg.id === "string") {
+      const alias = -this.nextId++;
+      this.wireIds.set(alias, msg.id);
+      msg.id = alias;
+    }
     if (typeof msg.method === "string" && msg.id !== void 0) {
       if (msg.method === "session/request_permission" && typeof msg.id === "number") {
         this.events.onPermissionRequest(msg.id, msg.params);
@@ -3124,7 +3179,7 @@ var AcpClient = class {
       if (msg.error) {
         const details = (_a = msg.error.data) == null ? void 0 : _a.details;
         const message = (typeof details === "string" && details.trim() ? details : msg.error.message) || "acp rpc error";
-        p.reject(this.profile.id === "codebuddy" && isAuthError(message) ? this.authError(message, (_b = msg.error.data) == null ? void 0 : _b.statusCode) : new Error(message));
+        p.reject(this.profile.id === "codebuddy" && isAuthError(message) ? this.authError(message, (_b = msg.error.data) == null ? void 0 : _b.statusCode) : this.profile.standard && (msg.error.code === -32e3 || isAuthError(message)) ? new AcpStartError("auth-required", message) : new Error(message));
         return;
       }
       const result = msg.result;
@@ -3160,9 +3215,9 @@ var AcpClient = class {
   }
   handleNotification(method, params) {
     if (method === "session/update") {
-      const rec = params && typeof params === "object" ? params : {};
-      const sessionId = typeof rec.sessionId === "string" ? rec.sessionId : "";
-      const update = rec.update;
+      const rec3 = params && typeof params === "object" ? params : {};
+      const sessionId = typeof rec3.sessionId === "string" ? rec3.sessionId : "";
+      const update = rec3.update;
       if (sessionId && update)
         this.events.onSessionUpdate(sessionId, update);
       return;
@@ -3170,6 +3225,12 @@ var AcpClient = class {
     this.events.onAgentNotification(method, params);
   }
   reportModels(result) {
+    if (this.profile.standard) {
+      const catalog = this.profile.standard.readModels(result);
+      if (catalog)
+        this.events.onModels(catalog.models, catalog.currentModelId);
+      return;
+    }
     const payload = result == null ? void 0 : result.models;
     const models = payload == null ? void 0 : payload.availableModels;
     const currentModelId = typeof (payload == null ? void 0 : payload.currentModelId) === "string" && payload.currentModelId ? payload.currentModelId : void 0;
@@ -3193,10 +3254,16 @@ var AcpClient = class {
       }
       const extraArgs = needsWindowsShell(this.scriptPath) ? shellExtraArgs(this.extraArgs) : this.extraArgs;
       const acpArgs = [...this.profile.acpArgs, ...extraArgs];
-      const { command, args, shell } = this.profile.spawnViaNode ? buildSpawnCommand(this.scriptPath, this.nodePath, acpArgs) : { command: this.scriptPath, args: acpArgs, shell: needsWindowsShell(this.scriptPath) };
+      const directArgs = needsWindowsShell(this.scriptPath) ? acpArgs.map((a) => /[\s&|<>^()]/.test(a) ? `"${a}"` : a) : acpArgs;
+      const { command, args, shell } = this.profile.spawnViaNode ? buildSpawnCommand(this.scriptPath, this.nodePath, acpArgs) : { command: this.scriptPath, args: directArgs, shell: needsWindowsShell(this.scriptPath) };
       let proc;
       try {
-        proc = (0, import_child_process4.spawn)(shellCommand(command, shell), args, { shell, windowsHide: true, ...cwd ? { cwd } : {} });
+        proc = (0, import_child_process4.spawn)(shellCommand(command, shell), args, {
+          shell,
+          windowsHide: true,
+          ...cwd ? { cwd } : {},
+          ...this.profile.standard ? { env: agentEnv(this.scriptPath, this.nodePath) } : {}
+        });
       } catch (e) {
         reject(new AcpStartError("cli-not-found", String(e)));
         return;
@@ -3274,9 +3341,11 @@ var AcpClient = class {
       this.request("initialize", {
         protocolVersion: 1,
         clientCapabilities: this.clientCapabilities(this.profile.supportsQuestions)
-      }).then(() => {
+      }).then((result) => {
+        var _a;
         if (settled)
           return;
+        (_a = this.profile.standard) == null ? void 0 : _a.onInitialize(result);
         settled = true;
         clearTimeout(timer);
         this.handshakeDone = true;
@@ -3366,6 +3435,13 @@ function mapToolCallUpdate(update, snapshot, profile = ACP_DEFAULT_PROFILE) {
     const rawOutput = update.rawOutput;
     if ((rawOutput == null ? void 0 : rawOutput.type) === "text" && typeof rawOutput.text === "string") {
       chunk.toolOutput = rawOutput.text;
+    } else if (profile.standard && Array.isArray(update.content)) {
+      const texts = update.content.map((c) => {
+        var _a2;
+        return (_a2 = c == null ? void 0 : c.content) == null ? void 0 : _a2.text;
+      }).filter((text2) => typeof text2 === "string");
+      if (texts.length)
+        chunk.toolOutput = texts.join("\n").replace(/^```\w*\n([\s\S]*?)\n?```$/, "$1");
     }
     return chunk;
   }
@@ -3437,23 +3513,14 @@ function buildAskAnswers(questions, drafts) {
 }
 
 // src/providers/acp/permission.ts
+init_i18n();
 function asRecord2(v) {
   return v && typeof v === "object" && !Array.isArray(v) ? v : {};
 }
-function summarize(rawInput) {
-  try {
-    const s = JSON.stringify(rawInput);
-    return s.length > 200 ? s.slice(0, 197) + "..." : s;
-  } catch (e) {
-    return "";
-  }
-}
-function buildDetail(toolName, rawInput, isPlan) {
-  if (isPlan)
-    return { kind: "plan" };
+function buildDetail(toolName, rawInput) {
   const path8 = typeof rawInput.file_path === "string" ? rawInput.file_path : typeof rawInput.path === "string" ? rawInput.path : "";
   if ((toolName === "Write" || toolName === "write_file") && typeof rawInput.content === "string") {
-    return { kind: "write", path: path8, lines: rawInput.content.split("\n").length };
+    return { kind: "edit", path: path8, oldText: "", newText: rawInput.content };
   }
   if (toolName === "Edit" || toolName === "MultiEdit") {
     return {
@@ -3466,10 +3533,62 @@ function buildDetail(toolName, rawInput, isPlan) {
   if ((toolName === "Bash" || toolName === "Shell") && typeof rawInput.command === "string") {
     return { kind: "bash", command: rawInput.command };
   }
-  return { kind: "generic", summary: summarize(rawInput) };
+  return null;
+}
+function clip(text2, max) {
+  return text2.length <= max ? text2 : text2.slice(0, max) + t("approval.clipped").replace("{count}", String(text2.length - max));
+}
+var items = (v) => Array.isArray(v) ? v.map(asRecord2) : [];
+var joinLines = (values) => [...new Set(values.filter((s) => typeof s === "string" && !!s))].join("\n");
+var rawText = (v) => v === void 0 || v === null || JSON.stringify(v) === "{}" ? "" : JSON.stringify(v);
+function describeContent(content) {
+  const diff = (d) => [
+    d.path,
+    ...typeof d.oldText === "string" ? [`- ${d.oldText}`] : [],
+    ...typeof d.newText === "string" ? [`+ ${d.newText}`] : []
+  ].join("\n");
+  return [
+    clip(joinLines(content.filter((c) => c.type === "diff").map(diff)), 8e3),
+    clip(joinLines(content.filter((c) => c.type !== "diff").map((c) => {
+      var _a, _b;
+      return (_b = asRecord2(c.content).text) != null ? _b : JSON.stringify((_a = c.content) != null ? _a : c);
+    })), 2e3)
+  ];
+}
+function describeToolCall(toolCall) {
+  const content = items(toolCall.content);
+  return [
+    clip(rawText(toolCall.rawInput), 8e3),
+    clip(joinLines([...items(toolCall.locations), ...content].map((x) => x.path)), 2e3),
+    ...describeContent(content)
+  ].filter(Boolean).join("\n");
+}
+function completeDetail(detail, toolName, toolCall, diffFromArgs) {
+  var _a;
+  if (!detail)
+    return { kind: "generic", summary: describeToolCall(toolCall) };
+  const shown = detail.kind === "bash" ? { command: detail.command } : {
+    file_path: detail.path,
+    path: detail.path,
+    old_string: detail.oldText,
+    new_string: detail.newText,
+    content: detail.newText
+  };
+  const raw = toolCall.rawInput;
+  const rest = raw && typeof raw === "object" && !Array.isArray(raw) ? Object.fromEntries(Object.entries(raw).filter(([key, value]) => !(key in shown && shown[key] === value) || key === "content" && !value)) : raw;
+  const extra = joinLines([
+    toolCall.title !== toolName ? clip(String((_a = toolCall.title) != null ? _a : ""), 500) : "",
+    clip(rawText(rest), 8e3),
+    clip(joinLines(items(toolCall.locations).map((l) => l.path).filter((path8) => path8 !== shown.path)), 2e3),
+    ...describeContent(items(toolCall.content).filter((c) => {
+      var _a2;
+      return !(detail.kind === "edit" && c.type === "diff" && c.path === detail.path && (diffFromArgs || ((_a2 = c.oldText) != null ? _a2 : "") === detail.oldText && c.newText === detail.newText));
+    }))
+  ]);
+  return extra ? { ...detail, extra } : detail;
 }
 function mapPermissionRequest(requestId, params, profile = ACP_DEFAULT_PROFILE) {
-  var _a, _b;
+  var _a, _b, _c;
   const p = asRecord2(params);
   const toolCall = asRecord2(p.toolCall);
   const meta = asRecord2(toolCall._meta);
@@ -3477,15 +3596,18 @@ function mapPermissionRequest(requestId, params, profile = ACP_DEFAULT_PROFILE) 
   const rawInput = (_a = norm.rawInput) != null ? _a : asRecord2(toolCall.rawInput);
   const metaName = meta["codebuddy.ai/toolName"];
   const rawToolName = typeof rawInput.toolName === "string" ? rawInput.toolName : "";
-  const toolName = (_b = norm.toolName) != null ? _b : typeof metaName === "string" && metaName ? metaName === "DeferExecuteTool" && rawToolName ? rawToolName : metaName : rawToolName || (typeof toolCall.title === "string" ? toolCall.title : "tool");
-  const isPlan = rawToolName === "ExitPlanMode" || toolName === "ExitPlanMode";
+  const title = typeof toolCall.title === "string" && toolCall.title ? toolCall.title : "tool";
+  const cliToolName = profile.standard || typeof metaName !== "string" ? "" : metaName === "DeferExecuteTool" && rawToolName ? rawToolName : metaName;
+  const toolName = (_b = norm.toolName) != null ? _b : cliToolName || title;
+  const isPlan = cliToolName === "ExitPlanMode";
   const isQuestion = profile.supportsQuestions && toolName === "AskUserQuestion";
+  const original = profile.standard ? toolCall : { ...toolCall, rawInput: (_c = norm.rawInput) != null ? _c : toolCall.rawInput };
   const options = (Array.isArray(p.options) ? p.options : []).map((o) => {
-    const rec = asRecord2(o);
+    const rec3 = asRecord2(o);
     return {
-      optionId: typeof rec.optionId === "string" ? rec.optionId : "",
-      kind: typeof rec.kind === "string" ? rec.kind : "",
-      label: typeof rec.name === "string" ? rec.name : ""
+      optionId: typeof rec3.optionId === "string" ? rec3.optionId : "",
+      kind: typeof rec3.kind === "string" ? rec3.kind : "",
+      label: typeof rec3.name === "string" ? rec3.name : ""
     };
   }).filter((o) => o.optionId);
   return {
@@ -3496,13 +3618,19 @@ function mapPermissionRequest(requestId, params, profile = ACP_DEFAULT_PROFILE) 
       kind: "question",
       toolCallId: typeof toolCall.toolCallId === "string" ? toolCall.toolCallId : "",
       questions: parseAskQuestions(rawInput)
-    } : buildDetail(toolName, rawInput, isPlan),
+    } : isPlan ? { kind: "plan" } : completeDetail(buildDetail(toolName, rawInput), toolName, original, !profile.standard),
     options,
     isPlanApproval: isPlan
   };
 }
 function buildPermissionResult(optionId) {
   return { outcome: { outcome: "selected", optionId } };
+}
+var APPROVAL_KINDS = ["allow_once", "allow_always", "reject"];
+function approvalButtons(options) {
+  const labels = { allow_once: t("approval.allow"), allow_always: t("approval.alwaysAllow"), reject: t("approval.reject") };
+  const buttons = APPROVAL_KINDS.flatMap((kind) => options.filter((o) => o.kind.startsWith(kind)).map((o) => ({ kind, optionId: o.optionId, label: o.label ? `${labels[kind]}: ${o.label}` : labels[kind] })));
+  return buttons.some((b) => b.kind === "reject") ? buttons : [...buttons, { kind: "reject", optionId: "reject", label: labels.reject }];
 }
 function pickOptionId(options, kindPrefix) {
   const hit = options.find((o) => kindPrefix === "allow_once" ? o.kind === "allow_once" : o.kind.startsWith(kindPrefix));
@@ -3565,6 +3693,8 @@ var AcpSession = class {
     // toolCallId → 最新 rawInput 快照（替换式，traffic 实证快照语义）
     this.toolNames = /* @__PURE__ */ new Map();
     // toolCallId → toolName（update 缺 _meta 时兜底）
+    /** toolCallId → 智能体发来的原始字段（标准 ACP 的后续事件和批准请求可以只带变化的部分） */
+    this.rawToolCalls = /* @__PURE__ */ new Map();
     this.lastForkedSessionId = null;
     // ensureLoaded 记录，prompt 前再激活重放用
     /** 在飞 Agent 调用的 toolCallId → 累积的中继文本（窗口内文本=子代理中继，WB-RT-007），结束时挂为该行输出块 */
@@ -3577,6 +3707,8 @@ var AcpSession = class {
     // 排队/在飞轮次被取消：到队首直接作废，不再占用 CLI
     this.configOverride = {};
     this.completedMessageIds = /* @__PURE__ */ new Set();
+    /** 最近一次应用配置时，智能体没有对话里存的模型，已改用它的默认模型（只用于标准 ACP） */
+    this.modelDropped = false;
     this.turnMessageIds = /* @__PURE__ */ new Set();
   }
   /** 是否处于轮次内（有活跃 handlers）：轮外的 config 更新由 provider 旁路直推，不经本对象（WB-007） */
@@ -3601,7 +3733,9 @@ var AcpSession = class {
     this.lastVaultPath = vaultPath;
     const mcpServers = (_a = mcpServersOverride != null ? mcpServersOverride : this.config.mcpServers) != null ? _a : [];
     try {
-      if (!this.acpSessionId) {
+      if (this.profile.standard) {
+        await this.openStandard(this.profile.standard, vaultPath != null ? vaultPath : "", mcpServers);
+      } else if (!this.acpSessionId) {
         const candidate = (_b = this.lookup.getAcpSessionId(this.key)) != null ? _b : this.key;
         this.loadingAcpSessionId = candidate;
         const loaded = await this.client.request(
@@ -3630,12 +3764,31 @@ var AcpSession = class {
       this.status = "idle";
     }
   }
+  /** 标准 ACP：恢复成功可以什么都不返回，报错才算失败；不支持恢复或恢复失败就新建 */
+  async openStandard(standard, cwd, mcpServers) {
+    var _a;
+    const stored = (_a = this.acpSessionId) != null ? _a : this.lookup.getAcpSessionId(this.key);
+    if (stored && standard.restoreMethod) {
+      this.loadingAcpSessionId = stored;
+      try {
+        standard.onSession(stored, await this.client.request(standard.restoreMethod, { sessionId: stored, cwd, mcpServers }));
+        this.acpSessionId = stored;
+        return;
+      } catch (e) {
+        bbLog("[WB] \u6062\u590D\u4F1A\u8BDD\u5931\u8D25\uFF0C\u6539\u4E3A\u65B0\u5EFA\uFF08\u667A\u80FD\u4F53\u4E0D\u8BB0\u5F97\u4E4B\u524D\u7684\u5185\u5BB9\uFF09:", e);
+      }
+    }
+    const result = await this.client.request("session/new", { cwd, mcpServers });
+    standard.onSession(result.sessionId, result);
+    this.acpSessionId = result.sessionId;
+    this.lookup.setAcpSessionId(this.key, result.sessionId);
+  }
   /** provider setModel/setPermissionMode 时对已加载会话逐一应用（按会话设置，双面板泄漏在协议层绝迹） */
   async applyRemoteConfig() {
     var _a, _b;
-    if (!this.acpSessionId)
+    if (!this.acpSessionId || this.profile.standard && this.needsReload)
       return;
-    if (this.activation.current !== this.acpSessionId) {
+    if (!this.profile.standard && this.activation.current !== this.acpSessionId) {
       await this.client.request("session/load", {
         sessionId: this.acpSessionId,
         cwd: (_a = this.lastVaultPath) != null ? _a : "",
@@ -3650,6 +3803,10 @@ var AcpSession = class {
     if (!sessionId)
       return;
     const config = { ...this.config, ...this.configOverride };
+    if (this.profile.standard) {
+      this.modelDropped = await this.profile.standard.applyConfig(this.client, sessionId, config);
+      return;
+    }
     try {
       if (config.model && config.model !== config.currentModel) {
         await this.profile.applyRemoteModel(this.client, sessionId, config.model);
@@ -3700,8 +3857,9 @@ var AcpSession = class {
         this.handlers = handlers;
         this.toolInputs.clear();
         this.toolNames.clear();
+        this.rawToolCalls.clear();
         this.agentRelays.clear();
-        if (this.activation.current !== acpId) {
+        if (!this.profile.standard && this.activation.current !== acpId) {
           bbLog("[WB] prompt \u524D\u91CD\u65B0\u6FC0\u6D3B\u4F1A\u8BDD:", acpId);
           this.status = "loading";
           try {
@@ -3758,7 +3916,7 @@ var AcpSession = class {
     }
   }
   handleUpdate(update) {
-    var _a, _b, _c, _d, _e, _f, _g;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n;
     const meta = update._meta;
     const rawMessageId = update.messageId || (meta == null ? void 0 : meta["codebuddy.ai/messageId"]);
     const messageId = this.profile.id === "codebuddy" && update.sessionUpdate === "agent_message_chunk" && typeof rawMessageId === "string" && rawMessageId ? rawMessageId : null;
@@ -3779,20 +3937,37 @@ var AcpSession = class {
       return;
     if (["agent_message_chunk", "agent_thought_chunk", "tool_call"].includes(String(update.sessionUpdate)))
       this.turnHadContent = true;
+    if (this.profile.standard && typeof update.toolCallId === "string") {
+      const toolCallId = update.toolCallId;
+      const known = (_a = this.rawToolCalls.get(toolCallId)) != null ? _a : {};
+      update = { ...update, kind: (_b = update.kind) != null ? _b : known.kind };
+      const { title, kind, content, locations } = update;
+      const rawInput = (_d = (_c = update.rawInput) != null ? _c : known.rawInput) != null ? _d : this.profile.normalizeToolCall(update).rawInput;
+      this.rawToolCalls.set(toolCallId, {
+        title: title != null ? title : known.title,
+        kind,
+        rawInput,
+        content: content != null ? content : known.content,
+        locations: locations != null ? locations : known.locations
+      });
+    }
     if (update.sessionUpdate === "tool_call_update") {
       const id = typeof update.toolCallId === "string" ? update.toolCallId : "";
       if (!id)
         return;
-      if (update.rawInput !== void 0) {
-        const norm = this.profile.normalizeToolCall(update);
-        this.toolInputs.set(id, (_a = norm.rawInput) != null ? _a : update.rawInput);
+      const norm = this.profile.normalizeToolCall(update);
+      if (norm.rawInput || update.rawInput !== void 0) {
+        this.toolInputs.set(id, (_e = norm.rawInput) != null ? _e : update.rawInput);
       }
       const chunk2 = mapToolCallUpdate(update, this.toolInputs.get(id), this.profile);
       if (chunk2) {
-        if (!update._meta && this.toolNames.has(id))
+        if (this.profile.standard) {
+          chunk2.toolName = (_g = (_f = norm.toolName) != null ? _f : this.toolNames.get(id)) != null ? _g : chunk2.toolName;
+          this.toolNames.set(id, (_h = chunk2.toolName) != null ? _h : "tool");
+        } else if (!update._meta && this.toolNames.has(id))
           chunk2.toolName = this.toolNames.get(id);
         if (update.status === "completed") {
-          bbLog("[WB] \u5DE5\u5177\u5B8C\u6210:", (_b = chunk2.toolName) != null ? _b : "?", "| \u5FEB\u7167:", this.toolInputs.has(id) ? "\u6709" : "\u65E0");
+          bbLog("[WB] \u5DE5\u5177\u5B8C\u6210:", (_i = chunk2.toolName) != null ? _i : "?", "| \u5FEB\u7167:", this.toolInputs.has(id) ? "\u6709" : "\u65E0");
           const relay = this.agentRelays.get(id);
           if (relay)
             chunk2.toolOutput = relay;
@@ -3806,12 +3981,12 @@ var AcpSession = class {
     const usage = mapUsageUpdate(update);
     if (usage) {
       this.lastUsage = usage;
-      (_c = handlers.onUsage) == null ? void 0 : _c.call(handlers, usage.used, usage.size);
+      (_j = handlers.onUsage) == null ? void 0 : _j.call(handlers, usage.used, usage.size);
       return;
     }
     const config = mapConfigUpdate(update);
     if (config) {
-      (_d = handlers.onConfigUpdate) == null ? void 0 : _d.call(handlers, config);
+      (_k = handlers.onConfigUpdate) == null ? void 0 : _k.call(handlers, config);
       return;
     }
     const chunk = mapSessionUpdate(update, this.profile);
@@ -3822,10 +3997,10 @@ var AcpSession = class {
         this.turnMessageIds.add(messageId);
       }
       if (chunk.type === "tool" && typeof update.toolCallId === "string") {
-        this.toolNames.set(update.toolCallId, (_e = chunk.toolName) != null ? _e : "tool");
+        this.toolNames.set(update.toolCallId, (_l = chunk.toolName) != null ? _l : "tool");
         this.toolInputs.set(
           update.toolCallId,
-          (_g = (_f = this.profile.normalizeToolCall(update).rawInput) != null ? _f : update.rawInput) != null ? _g : {}
+          (_n = (_m = this.profile.normalizeToolCall(update).rawInput) != null ? _m : update.rawInput) != null ? _n : {}
         );
         if (chunk.toolName === "Agent")
           this.agentRelays.set(update.toolCallId, "");
@@ -3846,9 +4021,17 @@ var AcpSession = class {
       this.completedMessageIds.delete(this.completedMessageIds.values().next().value);
     }
   }
+  /** 标准 ACP 的批准请求可以只带变化的字段：缺的用同一次工具调用之前的原始字段补上，不能用整理过的 */
+  withKnownFields(params) {
+    const p = params;
+    if (!this.profile.standard || !(p == null ? void 0 : p.toolCall))
+      return params;
+    const sent = Object.fromEntries(Object.entries(p.toolCall).filter(([, value]) => value !== void 0 && value !== null && JSON.stringify(value) !== "{}"));
+    return { ...p, toolCall: { ...this.rawToolCalls.get(String(p.toolCall.toolCallId)), ...sent } };
+  }
   handlePermissionRequest(requestId, params) {
-    var _a, _b, _c;
-    const data = mapPermissionRequest(requestId, params, this.profile);
+    var _a, _b, _c, _d, _e, _f;
+    const data = mapPermissionRequest(requestId, this.withKnownFields(params), this.profile);
     const toolCall = params == null ? void 0 : params.toolCall;
     const tc = toolCall && typeof toolCall === "object" && !Array.isArray(toolCall) ? toolCall : {};
     const toolCallId = typeof tc.toolCallId === "string" ? tc.toolCallId : "";
@@ -3870,12 +4053,12 @@ var AcpSession = class {
       return;
     }
     if (!(handlers == null ? void 0 : handlers.onPermissionRequest)) {
-      this.client.respond(requestId, buildPermissionResult((_b = pickOptionId(data.options, "reject")) != null ? _b : "reject"));
+      this.client.respond(requestId, this.permissionResult((_b = pickOptionId(data.options, "reject")) != null ? _b : "reject", data.options));
       this.stopAfterReject();
       return;
     }
-    if (((_c = this.configOverride.mode) != null ? _c : this.config.mode) === "bypassPermissions") {
-      const allowAlways = pickOptionId(data.options, "allow_always");
+    if (((_c = this.configOverride.mode) != null ? _c : this.config.mode) === "bypassPermissions" && ((_f = (_e = this.profile.standard) == null ? void 0 : _e.canBypass((_d = this.acpSessionId) != null ? _d : "")) != null ? _f : true)) {
+      const allowAlways = this.profile.standard && pickOptionId(data.options, "allow_once") ? void 0 : pickOptionId(data.options, "allow_always");
       if (allowAlways) {
         this.client.respond(requestId, buildPermissionResult(allowAlways));
         return;
@@ -3890,6 +4073,10 @@ var AcpSession = class {
     this.status = "awaitingPermission";
     handlers.onPermissionRequest(data);
   }
+  /** 标准 ACP 只能回智能体给过的选项；没有拒绝选项时按协议回 cancelled */
+  permissionResult(optionId, options) {
+    return this.profile.standard && !options.some((o) => o.optionId === optionId) ? { outcome: { outcome: "cancelled" } } : buildPermissionResult(optionId);
+  }
   hasPendingPermission(requestId) {
     return this.pendingPermissions.has(requestId);
   }
@@ -3898,7 +4085,7 @@ var AcpSession = class {
     if (!data)
       return false;
     this.pendingPermissions.delete(requestId);
-    this.client.respond(requestId, buildPermissionResult(optionId));
+    this.client.respond(requestId, this.permissionResult(optionId, data.options));
     if (this.status === "awaitingPermission")
       this.status = "prompting";
     const answered = data.options.find((o) => o.optionId === optionId);
@@ -3950,7 +4137,7 @@ var AcpSession = class {
   rejectPendingPermissions() {
     var _a;
     for (const [requestId, data] of this.pendingPermissions) {
-      this.client.respond(requestId, buildPermissionResult((_a = pickOptionId(data.options, "reject")) != null ? _a : "reject"));
+      this.client.respond(requestId, this.permissionResult((_a = pickOptionId(data.options, "reject")) != null ? _a : "reject", data.options));
     }
     this.pendingPermissions.clear();
     if (this.status === "awaitingPermission")
@@ -4058,11 +4245,11 @@ var SessionRegistry = class {
 };
 
 // src/shared/mcpServers.ts
-function pickRemote(rec) {
-  if (typeof rec.url !== "string" || !rec.url)
+function pickRemote(rec3) {
+  if (typeof rec3.url !== "string" || !rec3.url)
     return void 0;
-  const { name: _n, disabled: _d, command: _c, args: _a, env: _e, ...rest } = rec;
-  return { ...rest, url: rec.url };
+  const { name: _n, disabled: _d, command: _c, args: _a, env: _e, ...rest } = rec3;
+  return { ...rest, url: rec3.url };
 }
 function parseMcpServers(json) {
   let raw;
@@ -4077,16 +4264,16 @@ function parseMcpServers(json) {
   for (const item of raw) {
     if (!item || typeof item !== "object")
       continue;
-    const rec = item;
-    if (typeof rec.name !== "string" || !rec.name)
+    const rec3 = item;
+    if (typeof rec3.name !== "string" || !rec3.name)
       continue;
     out.push({
-      name: rec.name,
-      command: typeof rec.command === "string" ? rec.command : "",
-      args: Array.isArray(rec.args) ? rec.args.filter((a) => typeof a === "string") : [],
-      env: normalizeEnv(rec.env),
-      disabled: rec.disabled === true ? true : void 0,
-      ...pickRemote(rec) ? { remote: pickRemote(rec) } : {}
+      name: rec3.name,
+      command: typeof rec3.command === "string" ? rec3.command : "",
+      args: Array.isArray(rec3.args) ? rec3.args.filter((a) => typeof a === "string") : [],
+      env: normalizeEnv(rec3.env),
+      disabled: rec3.disabled === true ? true : void 0,
+      ...pickRemote(rec3) ? { remote: pickRemote(rec3) } : {}
     });
   }
   return out;
@@ -4135,9 +4322,9 @@ function parseClipboardServers(text2) {
     return [];
   }
   if (raw && typeof raw === "object" && !Array.isArray(raw)) {
-    const rec = raw;
-    if (rec.mcpServers && typeof rec.mcpServers === "object" && !Array.isArray(rec.mcpServers)) {
-      return Object.entries(rec.mcpServers).map(([name, cfg]) => {
+    const rec3 = raw;
+    if (rec3.mcpServers && typeof rec3.mcpServers === "object" && !Array.isArray(rec3.mcpServers)) {
+      return Object.entries(rec3.mcpServers).map(([name, cfg]) => {
         const c = cfg && typeof cfg === "object" ? cfg : {};
         return {
           name,
@@ -4345,8 +4532,9 @@ var AcpProvider = class {
         const result = await this.client.enqueuePrompt(async () => {
           var _a2;
           const discovered = await this.client.request("session/new", { cwd, mcpServers: (_a2 = this.config.mcpServers) != null ? _a2 : [] });
-          for (const session of this.registry.all())
-            session.markStale();
+          if (!this.profile.standard)
+            for (const session of this.registry.all())
+              session.markStale();
           return discovered;
         }).catch((e) => {
           if (e instanceof AcpStartError)
@@ -4354,6 +4542,14 @@ var AcpProvider = class {
           throw e;
         });
         this.setConnection({ status: "ok" });
+        if (this.profile.standard) {
+          this.modelDiscoveryComplete = true;
+          if (this.profile.standard.canClose) {
+            void this.client.request("session/close", { sessionId: result.sessionId }).catch(() => {
+            });
+          }
+          return;
+        }
         const raw = (_a = result == null ? void 0 : result.models) == null ? void 0 : _a.availableModels;
         const currentModelId = typeof ((_b = result == null ? void 0 : result.models) == null ? void 0 : _b.currentModelId) === "string" && result.models.currentModelId ? result.models.currentModelId : void 0;
         const models = Array.isArray(raw) ? raw.filter((m) => (m == null ? void 0 : m.modelId) != null && String(m.modelId) !== "").map((m) => ({
@@ -4364,7 +4560,7 @@ var AcpProvider = class {
           throw new Error("Empty model catalog");
         this.onModels(models, currentModelId);
       } catch (e) {
-        throw new Error(t("model.catalogUnavailable"));
+        throw new Error(this.profile.standard ? this.startErrorMessage(e) : t("model.catalogUnavailable"));
       } finally {
         this.modelRefreshPromise = null;
       }
@@ -4517,11 +4713,14 @@ var AcpProvider = class {
           return;
         }
         await this.client.enqueuePrompt(async () => {
+          var _a2, _b;
           if (preflightCancelled)
             return;
           const mcpOverride = this.resolveMcpForMessage(mcpNames);
           await session.ensureLoaded(vaultPath, mcpOverride, configOverride);
           this.setConnection({ status: "ok" });
+          if (session.modelDropped)
+            (_b = (_a2 = this.callbacks.get(sessionId)) == null ? void 0 : _a2.onConfigUpdate) == null ? void 0 : _b.call(_a2, { model: "auto" });
         }).catch((e) => {
           if (e instanceof AcpStartError)
             this.noteStartFailure(e);
@@ -4646,10 +4845,10 @@ var AcpProvider = class {
       }
     }
   }
-  noteCommands(list) {
-    if (!Array.isArray(list))
+  noteCommands(list2) {
+    if (!Array.isArray(list2))
       return;
-    this.commands = new Set(list.map((c) => c == null ? void 0 : c.name).filter((n) => typeof n === "string"));
+    this.commands = new Set(list2.map((c) => c == null ? void 0 : c.name).filter((n) => typeof n === "string"));
     if (!this.commandsSince)
       this.commandsSince = Date.now();
     for (const check of [...this.commandWaiters])
@@ -4700,7 +4899,7 @@ var AcpProvider = class {
     }
     const kind = update.sessionUpdate;
     const isStreamPayload = kind === "agent_message_chunk" || kind === "agent_thought_chunk" || kind === "tool_call" || kind === "tool_call_update";
-    if (isStreamPayload) {
+    if (isStreamPayload && !this.profile.standard) {
       const inFlight = this.registry.all().filter((s) => s.inTurn);
       if (inFlight.length === 1 && inFlight[0] !== target) {
         bbLog("[WB] \u4E8B\u4EF6\u8BEF\u6807\u7EA0\u504F:", kind, acpSessionId, "\u2192", (_a = inFlight[0].acpSessionId) != null ? _a : "?");
@@ -4728,6 +4927,8 @@ var AcpProvider = class {
    * 下一条消息经 session/load 恢复上下文（CLI 会话持久化在盘上）。
    */
   restartAfterDeadTurn(sessionKey) {
+    if (this.profile.standard)
+      return;
     bbError("[WB] \u96F6 chunk \u843D\u8D26\uFF0CCLI \u72B6\u6001\u673A\u7591\u4F3C\u5361\u6B7B\uFF0C\u91CD\u542F\u8FDB\u7A0B\u81EA\u6108:", sessionKey);
     for (const s of this.registry.all())
       s.markStale();
@@ -4739,7 +4940,7 @@ var AcpProvider = class {
     if (session) {
       session.handlePermissionRequest(requestId, params);
     } else {
-      this.client.respond(requestId, { outcome: { outcome: "selected", optionId: "reject" } });
+      this.client.respond(requestId, { outcome: this.profile.standard ? { outcome: "cancelled" } : { outcome: "selected", optionId: "reject" } });
     }
   }
   handleProcessExit(code, signal) {
@@ -4757,10 +4958,20 @@ var AcpProvider = class {
   }
   /** 面向用户的后端 CLI 名称（Hermes 后端不能显示成 codebuddy） */
   get cliLabel() {
-    return this.profile.id === "hermes" ? "Hermes CLI" : "codebuddy CLI";
+    var _a, _b;
+    return (_b = (_a = this.profile.standard) == null ? void 0 : _a.label) != null ? _b : this.profile.id === "hermes" ? "Hermes CLI" : "codebuddy CLI";
   }
   startErrorMessage(e) {
     if (e instanceof AcpStartError) {
+      const agentText = this.profile.standard && {
+        "cli-not-found": "provider.agentNotFound",
+        "acp-unsupported": "provider.agentNoAcp",
+        "auth-required": "provider.agentNotLoggedIn"
+      }[e.tier];
+      if (this.profile.standard && !this.client.getScriptPath())
+        return t("provider.agentNotSet");
+      if (agentText)
+        return t(agentText).replace("{cli}", this.cliLabel).replace("{detail}", e.message);
       const byTier = {
         "cli-not-found": t(this.profile.id === "hermes" ? "provider.cliNotFoundHermes" : "provider.cliNotFound"),
         "acp-unsupported": t("provider.acpUnsupported"),
@@ -4983,9 +5194,9 @@ var HERMES_PROFILE = {
   normalizeToolCall(update) {
     const ri = update.rawInput;
     if (ri && typeof ri === "object" && !Array.isArray(ri) && "arguments" in ri) {
-      const rec = ri;
-      const args = rec.arguments && typeof rec.arguments === "object" && !Array.isArray(rec.arguments) ? rec.arguments : {};
-      return { toolName: typeof rec.tool === "string" ? rec.tool : void 0, rawInput: args };
+      const rec3 = ri;
+      const args = rec3.arguments && typeof rec3.arguments === "object" && !Array.isArray(rec3.arguments) ? rec3.arguments : {};
+      return { toolName: typeof rec3.tool === "string" ? rec3.tool : void 0, rawInput: args };
     }
     return {};
   }
@@ -5095,8 +5306,8 @@ var HermesHttpProvider = class {
       if (!res.ok)
         return [];
       const data = await res.json();
-      const list = (_d = data == null ? void 0 : data.data) != null ? _d : [];
-      return list.map((m) => m.id).filter((x) => typeof x === "string");
+      const list2 = (_d = data == null ? void 0 : data.data) != null ? _d : [];
+      return list2.map((m) => m.id).filter((x) => typeof x === "string");
     } catch (e) {
       bbLog("[WB] hermes \u62C9\u6A21\u578B\u5931\u8D25:", e);
       return [];
@@ -5593,6 +5804,229 @@ var HermesProvider = class {
   }
 };
 
+// src/shared/acpAgents.ts
+var ACP_AGENT_PRESETS = [
+  { name: "Claude Code", command: "claude-agent-acp", install: "npm i -g @agentclientprotocol/claude-agent-acp", login: "claude", tested: true },
+  { name: "Codex", command: "codex-acp", install: "npm i -g @agentclientprotocol/codex-acp", login: "codex login" },
+  { name: "Kimi Code", command: "kimi acp", install: "npm i -g @moonshot-ai/kimi-code", login: "kimi", tested: true },
+  { name: "Qwen Code", command: "qwen --acp", install: "npm i -g @qwen-code/qwen-code", login: "qwen", tested: true },
+  { name: "OpenCode", command: "opencode acp", install: "npm i -g opencode-ai", login: "opencode auth login" },
+  { name: "DeepSeek Harness", command: "dsh --profile acp", install: "npm i -g @deepseek-ai/dsh", login: "dsh web" }
+];
+function splitCommandLine(line) {
+  var _a;
+  return ((_a = line.match(/"[^"]*"|'[^']*'|\S+/g)) != null ? _a : []).map((part) => part.replace(/^(["'])(.*)\1$/, "$2"));
+}
+function acpAgentName(line) {
+  var _a;
+  const preset = ACP_AGENT_PRESETS.find((p) => p.command === line.trim());
+  if (preset)
+    return preset.name;
+  const command = (_a = splitCommandLine(line)[0]) != null ? _a : "";
+  return command.split(/[\\/]/).pop().replace(/\.(exe|cmd|bat)$/i, "") || "ACP";
+}
+
+// src/providers/acp/standard.ts
+init_i18n();
+var rec = (v) => v && typeof v === "object" && !Array.isArray(v) ? v : {};
+var str = (v) => typeof v === "string" ? v : "";
+var list = (v) => Array.isArray(v) ? v.map(rec) : [];
+function readSelector(result, kind) {
+  var _a;
+  const r = rec(result);
+  const options = list(r.configOptions).filter((o) => Array.isArray(o.options));
+  const option = (_a = options.find((o) => o.category === kind)) != null ? _a : options.find((o) => o.id === kind);
+  if (option) {
+    return {
+      current: str(option.currentValue),
+      choices: list(option.options).flatMap((o) => Array.isArray(o.options) ? list(o.options) : [o]).map((o) => ({ id: str(o.value), name: str(o.name) })).filter((c) => c.id),
+      request: (value) => ["session/set_config_option", { configId: option.id, value }]
+    };
+  }
+  const old = kind === "mode" ? rec(r.modes) : rec(r.models);
+  const choices = (kind === "mode" ? list(old.availableModes).map((m) => ({ id: str(m.id), name: str(m.name) })) : list(old.availableModels).map((m) => ({ id: str(m.modelId), name: str(m.name) }))).filter((c) => c.id);
+  if (!choices.length)
+    return null;
+  return {
+    current: str(kind === "mode" ? old.currentModeId : old.currentModelId),
+    choices,
+    request: (value) => kind === "mode" ? ["session/set_mode", { modeId: value }] : ["session/set_model", { modelId: value }]
+  };
+}
+var MODE_IDS = {
+  default: ["default", "ask", "read-only"],
+  acceptEdits: ["acceptEdits", "auto-edit", "workspace-write"],
+  plan: ["plan"],
+  bypassPermissions: ["bypassPermissions", "yolo", "agent-full-access"]
+};
+function pickMode(mode, selector, initial) {
+  var _a, _b;
+  const ids = selector.choices.map((c) => c.id);
+  const first = (wanted) => wanted.find((id) => ids.includes(id));
+  if (mode === "plan")
+    return first(MODE_IDS.plan);
+  if (mode === "bypassPermissions")
+    return (_a = first(MODE_IDS.bypassPermissions)) != null ? _a : [initial, ...ids].find((id) => id && !MODE_IDS.plan.includes(id));
+  return (_b = first(MODE_IDS[mode])) != null ? _b : first(MODE_IDS.default);
+}
+var StandardAcp = class {
+  constructor() {
+    /** 提示里显示的智能体名字 */
+    this.label = "ACP";
+    this.restoreMethod = null;
+    this.canClose = false;
+    this.sessions = /* @__PURE__ */ new Map();
+    this.last = null;
+  }
+  onInitialize(result) {
+    const capabilities = rec(rec(result).agentCapabilities);
+    const session = rec(capabilities.sessionCapabilities);
+    this.restoreMethod = capabilities.loadSession === true ? "session/load" : session.resume ? "session/resume" : null;
+    this.canClose = !!session.close;
+    this.sessions.clear();
+    this.last = null;
+  }
+  /**
+   * 新建或恢复会话后调用；恢复时可以不返回选项，这时沿用同一个智能体之前报的。
+   * shortcut: 进程刚重启、恢复又不返回选项时，会当成没有询问模式而拦下；真遇到这种智能体，再先建临时会话读取选项
+   */
+  onSession(sessionId, result) {
+    var _a, _b, _c, _d, _e, _f, _g, _h;
+    const mode = (_c = (_b = readSelector(result, "mode")) != null ? _b : (_a = this.last) == null ? void 0 : _a.mode) != null ? _c : null;
+    const model = (_f = (_e = readSelector(result, "model")) != null ? _e : (_d = this.last) == null ? void 0 : _d.model) != null ? _f : null;
+    const state = { mode, model: model && { ...model }, initialMode: (_g = mode == null ? void 0 : mode.current) != null ? _g : "", initialModel: (_h = model == null ? void 0 : model.current) != null ? _h : "" };
+    this.sessions.set(sessionId, state);
+    this.last = state;
+  }
+  readModels(result) {
+    const selector = readSelector(result, "model");
+    if (!(selector == null ? void 0 : selector.choices.length))
+      return null;
+    return {
+      models: selector.choices.map(({ id, name }) => name ? { id, name } : { id }),
+      ...selector.current ? { currentModelId: selector.current } : {}
+    };
+  }
+  /** 恢复时没报模式的会话，用同一个智能体在别的会话里报的 */
+  modeOf(sessionId) {
+    var _a, _b, _c, _d;
+    return (_d = (_c = (_a = this.sessions.get(sessionId)) == null ? void 0 : _a.mode) != null ? _c : (_b = this.last) == null ? void 0 : _b.mode) != null ? _d : null;
+  }
+  /** 智能体有真正的完全访问模式，才能替用户自动允许；否则它来询问说明它的配置要求确认 */
+  canBypass(sessionId) {
+    var _a;
+    return !!((_a = this.modeOf(sessionId)) == null ? void 0 : _a.choices.some((c) => MODE_IDS.bypassPermissions.includes(c.id)));
+  }
+  /** 返回 true 表示智能体没有这个模型，已改用它的默认模型 */
+  async applyConfig(client, sessionId, config) {
+    var _a;
+    const state = this.sessions.get(sessionId);
+    if (config.mode) {
+      const selector = this.modeOf(sessionId);
+      const target2 = selector ? pickMode(config.mode, selector, (_a = state == null ? void 0 : state.initialMode) != null ? _a : "") : void 0;
+      if (selector && target2)
+        await this.set(client, sessionId, selector, target2);
+      else if (config.mode !== "bypassPermissions") {
+        throw new Error(t(config.mode === "plan" ? "provider.agentNoPlan" : "provider.agentNoAsk").replace("{cli}", this.label));
+      }
+    }
+    const wanted = config.model && config.model !== "auto" ? config.model : "";
+    const model = state == null ? void 0 : state.model;
+    const known = !!(model == null ? void 0 : model.choices.some((c) => c.id === wanted));
+    const target = known ? wanted : state == null ? void 0 : state.initialModel;
+    if (model && target && target !== model.current) {
+      await this.set(client, sessionId, model, target);
+      model.current = target;
+    }
+    return !!wanted && !known;
+  }
+  /** 失败必须报错：否则会带着旧的（可能更宽松的）权限或别的模型继续 */
+  async set(client, sessionId, selector, value) {
+    const [method, params] = selector.request(value);
+    try {
+      await client.request(method, { sessionId, ...params });
+    } catch (e) {
+      throw new Error(t("provider.agentConfigFailed").replace("{cli}", this.label).replace("{value}", value).replace("{detail}", e instanceof Error ? e.message : String(e)));
+    }
+  }
+};
+
+// src/providers/generic/profile.ts
+var rec2 = (v) => v && typeof v === "object" && !Array.isArray(v) ? v : {};
+function inputOf(update) {
+  if (update.rawInput !== void 0 || update.sessionUpdate !== "tool_call" || !Array.isArray(update.content))
+    return rec2(update.rawInput);
+  const { text: text2 } = rec2(rec2(update.content[0]).content);
+  try {
+    return rec2(JSON.parse(String(text2)));
+  } catch (e) {
+    return {};
+  }
+}
+var normalizeToolCall = (update) => {
+  var _a;
+  const diffs = (Array.isArray(update.content) ? update.content.map(rec2) : []).filter((c) => c.type === "diff");
+  if (diffs.length > 1)
+    return { rawInput: { files: diffs.map((d) => d.path) } };
+  const { path: path8, oldText, newText } = (_a = diffs[0]) != null ? _a : {};
+  if (typeof path8 === "string" && typeof newText === "string") {
+    return typeof oldText === "string" ? { toolName: "Edit", rawInput: { file_path: path8, old_string: oldText, new_string: newText } } : { toolName: "Write", rawInput: { file_path: path8, content: newText } };
+  }
+  const input = inputOf(update);
+  const { command } = input;
+  const text2 = Array.isArray(command) ? command.map((a) => /\s/.test(String(a)) ? JSON.stringify(a) : a).join(" ") : command;
+  return update.kind === "execute" && typeof text2 === "string" && text2 ? { toolName: "Bash", rawInput: { ...input, command: text2 } } : update.rawInput === void 0 && Object.keys(input).length ? { rawInput: input } : {};
+};
+function createGenericProfile() {
+  return {
+    id: "acp",
+    resolveCliPath: resolveAgentCommand,
+    acpArgs: [],
+    spawnViaNode: false,
+    fallbackModels: ["auto"],
+    // 权限和模型都由 standard 按智能体报出来的选项设置，这三项不会用到
+    mapOutgoingMode: (mode) => mode,
+    mapIncomingMode: () => void 0,
+    applyRemoteModel: async () => {
+    },
+    supportsThoughtLevel: false,
+    supportsQuestions: false,
+    isReplayUpdate: () => false,
+    toolNameMetaKeys: [],
+    forkMode: "native-rpc",
+    normalizeToolCall,
+    standard: new StandardAcp()
+  };
+}
+
+// src/providers/generic/index.ts
+var GenericAcpProvider = class extends AcpProvider {
+  constructor(timeout) {
+    super(createGenericProfile(), timeout);
+    this.agent = this.profile;
+  }
+  get agentName() {
+    return this.agent.standard.label;
+  }
+  setAgentCommand(line) {
+    const [command = "", ...args] = splitCommandLine(line);
+    const argsChanged = args.join("\n") !== this.agent.acpArgs.join("\n");
+    this.agent.standard.label = acpAgentName(line);
+    this.agent.acpArgs = args;
+    this.client.setCliPath(command);
+    if (argsChanged)
+      this.restartProcess();
+  }
+  setNodePath(path8) {
+    this.client.setNodePath(path8);
+  }
+  /** 只有 CodeBuddy 用得到；main.ts 会对所有后端调用 */
+  setCodebuddyPath(_path) {
+  }
+  setCustomAgentsJson(_json) {
+  }
+};
+
 // src/shared/cliOptions.ts
 var MODEL_OPTIONS = {
   hy3: "hy3",
@@ -5636,7 +6070,7 @@ var MODEL_ORDER = [
   "hy3"
 ];
 function sanitizeModelForBackend(backend, model) {
-  if (backend !== "hermes")
+  if (backend === "codebuddy")
     return model;
   if (!model || model === "auto")
     return "auto";
@@ -5735,7 +6169,7 @@ function getErrorMessage(error) {
   }
   return t("common.unknownError");
 }
-var CURRENT_SETTINGS_VERSION = 15;
+var CURRENT_SETTINGS_VERSION = 16;
 var DEFAULT_CONTEXT_WINDOW_SIZE = 2e5;
 var DEFAULT_PASTED_IMAGE_KEEP = 20;
 var MAX_PASTED_IMAGE_KEEP = 500;
@@ -5757,6 +6191,7 @@ var DEFAULT_SETTINGS = {
   thoughtLevel: "enabled",
   autoTitle: true,
   backend: "codebuddy",
+  acpCommand: "",
   hermesGatewayUrl: "",
   hermesApiKey: "",
   hermesCliPath: "",
@@ -5800,8 +6235,9 @@ var FIELD_RULES = [
   { key: "autoTitle", read: (s) => getBoolean(s, "autoTitle") },
   { key: "backend", read: (s) => {
     const v = getString(s, "backend");
-    return v === "hermes" ? "hermes" : v === "codebuddy" ? "codebuddy" : void 0;
+    return v === "hermes" || v === "codebuddy" || v === "acp" ? v : void 0;
   } },
+  { key: "acpCommand", read: (s) => getString(s, "acpCommand") },
   { key: "hermesGatewayUrl", read: (s) => getString(s, "hermesGatewayUrl") },
   { key: "hermesApiKey", read: (s) => getString(s, "hermesApiKey") },
   { key: "hermesCliPath", read: (s) => getString(s, "hermesCliPath") },
@@ -6790,8 +7226,8 @@ function parseFileChange(toolName, toolDetail) {
 
 // src/shared/lineDiff.ts
 function lineDiff(oldText, newText) {
-  const a = oldText.split("\n");
-  const b = newText.split("\n");
+  const a = oldText ? oldText.split("\n") : [];
+  const b = newText ? newText.split("\n") : [];
   const m = a.length, n = b.length;
   const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
   for (let i2 = m - 1; i2 >= 0; i2--) {
@@ -7086,9 +7522,9 @@ var ExternalAccessModal = class extends import_obsidian6.Modal {
   onOpen() {
     this.titleEl.setText(t("external.title"));
     this.contentEl.createDiv({ cls: "workbuddian-external-access-desc", text: t("external.desc") });
-    const list = this.contentEl.createEl("ul", { cls: "workbuddian-external-access-list" });
+    const list2 = this.contentEl.createEl("ul", { cls: "workbuddian-external-access-list" });
     for (const p of this.paths)
-      list.createEl("li", { text: p });
+      list2.createEl("li", { text: p });
     new import_obsidian6.Setting(this.contentEl).addButton((b) => b.setButtonText(t("external.allowOnce")).setCta().onClick(() => {
       this.decide("once");
       this.close();
@@ -7494,18 +7930,19 @@ async function renderApprovalCard(view, container, data, onResolved) {
     { label: t("approval.alwaysAllow"), kind: "allow_always", resolved: t("approval.resolvedAlways") },
     { label: t("approval.reject"), kind: "reject", resolved: t("approval.resolvedReject") }
   ];
+  const buttons = view.api instanceof GenericAcpProvider ? approvalButtons(data.options).map((b) => ({ ...defs.find((d) => d.kind === b.kind), ...b })) : defs.filter((d) => d.kind === "reject" || pickOptionId(data.options, d.kind)).map((d) => {
+    var _a2;
+    return { ...d, optionId: (_a2 = pickOptionId(data.options, d.kind)) != null ? _a2 : rejectId };
+  });
   let responded = false;
-  for (const def of defs) {
+  for (const def of buttons) {
     const btn = actions.createEl("button", { text: def.label, cls: def.cta ? "mod-cta" : "" });
     btn.onclick = () => {
       if (responded)
         return;
-      const optionId = pickOptionId(data.options, def.kind);
-      if (!optionId)
-        return;
       responded = true;
       view.pendingApprovals.delete(data.requestId);
-      view.api.respondPermission(data.requestId, optionId);
+      view.api.respondPermission(data.requestId, def.optionId);
       onResolved == null ? void 0 : onResolved(def.kind);
       card.removeClass("workbuddian-approval-card-pending");
       actions.empty();
@@ -7613,13 +8050,17 @@ function renderQuestionCard(view, container, data, questions) {
   card.scrollIntoView({ block: "nearest" });
 }
 function renderApprovalDetail(body, detail) {
+  renderApprovalMain(body, detail);
+  if ("extra" in detail && detail.extra)
+    body.createDiv({ cls: "workbuddian-approval-card-text", text: detail.extra });
+}
+function renderApprovalMain(body, detail) {
   switch (detail.kind) {
-    case "write":
-      body.setText(t("approval.writeLines").replace("{path}", detail.path).replace("{count}", String(detail.lines)));
-      return;
     case "edit": {
       body.createDiv({ cls: "workbuddian-approval-card-path", text: detail.path });
       const diffEl = body.createDiv({ cls: "workbuddian-tool-diff-body" });
+      if (!detail.oldText)
+        diffEl.addClass("workbuddian-approval-card-text");
       renderDiffRows(diffEl, lineDiff(detail.oldText, detail.newText));
       return;
     }
@@ -7627,6 +8068,7 @@ function renderApprovalDetail(body, detail) {
       body.createEl("pre", { cls: "workbuddian-approval-card-cmd", text: detail.command });
       return;
     case "generic":
+      body.addClass("workbuddian-approval-card-text");
       body.setText(detail.summary);
       return;
     default:
@@ -7776,10 +8218,10 @@ async function savePastedImage(view, file, mime) {
 function pasteNativeClipboardImage(view) {
   try {
     const electron = require("electron");
-    const clip = electron.clipboard;
-    if (!clip)
+    const clip2 = electron.clipboard;
+    if (!clip2)
       return false;
-    const img = clip.readImage();
+    const img = clip2.readImage();
     if (!img.isEmpty()) {
       const seq = `${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
       const p = writeImageFile(pastedDir(view), new Uint8Array(img.toPNG()), pastedImageName(seq, ".png"));
@@ -7789,7 +8231,7 @@ function pasteNativeClipboardImage(view) {
       renderAttachmentChips(view);
       return true;
     }
-    const fileUrl = clip.read("public.file-url");
+    const fileUrl = clip2.read("public.file-url");
     if (fileUrl) {
       const p = decodeURIComponent(fileUrl.replace(/^file:\/\//, ""));
       if (isImagePath(p)) {
@@ -7808,8 +8250,8 @@ async function handlePaste(view, e) {
   var _a, _b, _c, _d, _e, _f;
   if (isRichTextPaste((_b = (_a = e.clipboardData) == null ? void 0 : _a.getData("text/plain")) != null ? _b : "", (_d = (_c = e.clipboardData) == null ? void 0 : _c.getData("text/html")) != null ? _d : ""))
     return;
-  const items = Array.from((_f = (_e = e.clipboardData) == null ? void 0 : _e.items) != null ? _f : []);
-  const images = items.filter((it) => it.kind === "file" && it.type.startsWith("image/"));
+  const items2 = Array.from((_f = (_e = e.clipboardData) == null ? void 0 : _e.items) != null ? _f : []);
+  const images = items2.filter((it) => it.kind === "file" && it.type.startsWith("image/"));
   if (images.length === 0) {
     if (pasteNativeClipboardImage(view))
       e.preventDefault();
@@ -7879,18 +8321,16 @@ function updateModelButton(view, btn, id) {
   btn.setAttribute("data-model-id", id || "auto");
 }
 async function openModelMenu(view, btn) {
-  let catalogFailed = false;
-  if (view.api instanceof CodebuddyProvider || view.api instanceof HermesProvider) {
-    try {
-      await view.api.refreshAvailableModels(view.vaultPath);
-    } catch (e) {
-      catalogFailed = true;
-      new import_obsidian7.Notice(t("model.catalogUnavailable"));
-    }
+  let catalogError = "";
+  try {
+    await view.api.refreshAvailableModels(view.vaultPath);
+  } catch (e) {
+    catalogError = view.api instanceof GenericAcpProvider && e instanceof Error ? e.message : t("model.catalogUnavailable");
+    new import_obsidian7.Notice(catalogError);
   }
   const menu = new import_obsidian7.Menu();
-  if (catalogFailed)
-    menu.addItem((item) => item.setTitle(t("model.catalogUnavailable")).setDisabled(true));
+  if (catalogError)
+    menu.addItem((item) => item.setTitle(catalogError).setDisabled(true));
   const workspace = view.getActiveWorkspace();
   updateModelButton(view, btn, workspace.model);
   const availableModels = view.api.getAvailableModels();
@@ -8029,17 +8469,17 @@ async function handleKeydown(view, e) {
     return;
   }
   if (!view.atSuggestEl.hasClass("workbuddian-hidden")) {
-    const items = suggestItems(view);
-    if (items.length > 0) {
+    const items2 = suggestItems(view);
+    if (items2.length > 0) {
       if ((e.key === "ArrowDown" || e.key === "ArrowUp") && !e.isComposing && e.keyCode !== 229) {
         e.preventDefault();
-        highlightSuggest(view, nextSuggestIndex(view.suggestIndex, items.length, e.key === "ArrowDown" ? 1 : -1));
+        highlightSuggest(view, nextSuggestIndex(view.suggestIndex, items2.length, e.key === "ArrowDown" ? 1 : -1));
         return;
       }
       if (shouldSendMessage(e)) {
         e.preventDefault();
-        const idx = view.suggestIndex >= 0 && view.suggestIndex < items.length ? view.suggestIndex : 0;
-        items[idx].click();
+        const idx = view.suggestIndex >= 0 && view.suggestIndex < items2.length ? view.suggestIndex : 0;
+        items2[idx].click();
         return;
       }
     }
@@ -8333,10 +8773,10 @@ async function sendText(view, text2, permissionModeOverride, resend) {
           hdr.createSpan({ cls: "workbuddian-tools-header-text", text: t("input.toolCall") });
           const chevron = hdr.createSpan({ cls: "workbuddian-tools-header-chevron", text: "\u25B8" });
           const toggleTools = () => {
-            const list2 = toolsBlock.querySelector(".workbuddian-tools-list");
-            if (list2 instanceof HTMLElement) {
-              const hidden = list2.hasClass("workbuddian-hidden");
-              list2.toggleClass("workbuddian-hidden", !hidden);
+            const list3 = toolsBlock.querySelector(".workbuddian-tools-list");
+            if (list3 instanceof HTMLElement) {
+              const hidden = list3.hasClass("workbuddian-hidden");
+              list3.toggleClass("workbuddian-hidden", !hidden);
               chevron.textContent = hidden ? "\u25BE" : "\u25B8";
               hdr.setAttribute("aria-expanded", hidden ? "true" : "false");
             }
@@ -8350,8 +8790,8 @@ async function sendText(view, text2, permissionModeOverride, resend) {
           });
           toolsBlock.createDiv({ cls: "workbuddian-tools-list workbuddian-hidden" });
         }
-        const list = toolsBlock.querySelector(".workbuddian-tools-list");
-        if (list instanceof HTMLElement) {
+        const list2 = toolsBlock.querySelector(".workbuddian-tools-list");
+        if (list2 instanceof HTMLElement) {
           const toolName = chunk.toolName || "";
           const toolDetail = chunk.toolDetail || "";
           const completedChange = chunk.toolStatus === "completed" ? parseFileChange(toolName, toolDetail) : null;
@@ -8364,7 +8804,7 @@ async function sendText(view, text2, permissionModeOverride, resend) {
             row = toolRows.get(chunk.toolCallId);
             (_f = row.querySelector(".workbuddian-tool-call-text")) == null ? void 0 : _f.setText(rowText);
           } else {
-            row = list.createDiv({ cls: "workbuddian-tool-call" });
+            row = list2.createDiv({ cls: "workbuddian-tool-call" });
             const icon = row.createSpan({ cls: "workbuddian-tool-call-icon" });
             (0, import_obsidian7.setIcon)(icon, toolIconName(toolName));
             row.createSpan({ cls: "workbuddian-tool-call-text", text: rowText });
@@ -8372,7 +8812,7 @@ async function sendText(view, text2, permissionModeOverride, resend) {
               toolRows.set(chunk.toolCallId, row);
           }
           (_g = toolsBlock.querySelector(".workbuddian-tools-header-text")) == null ? void 0 : _g.setText(toolsHeaderText(
-            Array.from(list.querySelectorAll(".workbuddian-tool-call-text"), (el) => {
+            Array.from(list2.querySelectorAll(".workbuddian-tool-call-text"), (el) => {
               var _a2;
               return (_a2 = el.textContent) != null ? _a2 : "";
             })
@@ -8381,8 +8821,8 @@ async function sendText(view, text2, permissionModeOverride, resend) {
             row.dataset.diffRendered = "1";
             const change = view.vaultPath && !isAbsolutePath(completedChange.path) ? { ...completedChange, path: `${view.vaultPath.replace(/[\\/]$/, "")}/${completedChange.path}` } : completedChange;
             const diffLines = change.kind === "write" ? lineDiff("", change.newText) : lineDiff(change.oldText, change.newText);
-            const diffBlock = list.createDiv({ cls: "workbuddian-tool-diff" });
-            list.insertBefore(diffBlock, row.nextSibling);
+            const diffBlock = list2.createDiv({ cls: "workbuddian-tool-diff" });
+            list2.insertBefore(diffBlock, row.nextSibling);
             const diffHeader = diffBlock.createDiv({
               cls: "workbuddian-tool-diff-header",
               attr: { role: "button", tabindex: "0", "aria-expanded": "false", "aria-label": t("tool.diffToggle") }
@@ -8423,7 +8863,7 @@ async function sendText(view, text2, permissionModeOverride, resend) {
           const outputTitle = toolName === "Agent" ? t("tool.agentOutput") : t("tool.output");
           if (chunk.toolStatus === "completed" && chunk.toolOutput && (toolName === "Bash" || toolName === "Shell" || toolName === "Agent") && row.dataset.bashRendered !== "1") {
             row.dataset.bashRendered = "1";
-            const bashBlock = list.createDiv({ cls: "workbuddian-bash-block" });
+            const bashBlock = list2.createDiv({ cls: "workbuddian-bash-block" });
             const bashHeader = bashBlock.createDiv({
               cls: "workbuddian-tool-diff-header",
               attr: { role: "button", tabindex: "0", "aria-expanded": "true", "aria-label": t("tool.outputToggle") }
@@ -8445,7 +8885,7 @@ async function sendText(view, text2, permissionModeOverride, resend) {
                 toggleBash();
               }
             });
-            list.insertBefore(bashBlock, row.nextSibling);
+            list2.insertBefore(bashBlock, row.nextSibling);
           }
         }
       } else if (chunk.type === "text") {
@@ -9960,8 +10400,8 @@ async function probeCodebuddyLogin(endpoint, cwd, authToken = "", timeoutMs = 15
     const extraHeaders = authToken ? { Authorization: `Bearer ${authToken}`, "x-codebuddy-web-ui": "1" } : {};
     connection = await WorkbuddyHostConnection.connect(endpoint, (message) => {
       var _a;
-      const rec = message;
-      const id = typeof rec.id === "number" ? rec.id : null;
+      const rec3 = message;
+      const id = typeof rec3.id === "number" ? rec3.id : null;
       if (id === null)
         return;
       const entry = pending.get(id);
@@ -9969,10 +10409,10 @@ async function probeCodebuddyLogin(endpoint, cwd, authToken = "", timeoutMs = 15
         return;
       pending.delete(id);
       clearTimeout(entry.timer);
-      if (rec.error)
-        entry.reject(new Error(String((_a = rec.error.message) != null ? _a : "acp rpc error")));
+      if (rec3.error)
+        entry.reject(new Error(String((_a = rec3.error.message) != null ? _a : "acp rpc error")));
       else
-        entry.resolve(rec.result);
+        entry.resolve(rec3.result);
     }, (error) => settleAll(error), extraHeaders);
     const request2 = (method, params) => new Promise((resolve2, reject) => {
       var _a;
@@ -10112,13 +10552,15 @@ var LogModal = class extends import_obsidian10.Modal {
     var _a;
     const { api, manifest, settings } = this.plugin;
     const hermes = api instanceof HermesProvider;
-    const cli = hermes ? resolveHermesPath(settings.hermesCliPath) : resolveCodebuddyPath(settings.codebuddyPath);
+    const agent = api instanceof GenericAcpProvider;
+    const cli = hermes ? resolveHermesPath(settings.hermesCliPath) : agent ? api.getScriptPath() : resolveCodebuddyPath(settings.codebuddyPath);
     const connection = api.connection;
     return formatDiagnostics({
       Workbuddian: manifest.version,
       Obsidian: import_obsidian10.apiVersion,
       OS: `${process.platform} ${(0, import_os3.release)()} ${process.arch}`,
-      Backend: hermes ? `hermes (${api.mode})` : `codebuddy (${codebuddyLoginSupport(cli)})`,
+      // 只写名字：启动参数里可能有密钥
+      Backend: hermes ? `hermes (${api.mode})` : agent ? `acp (${api.agentName})` : `codebuddy (${codebuddyLoginSupport(cli)})`,
       CLI: `${cli || "not found"} ${cliPackageVersion(cli)}`.trim(),
       // 能建会话不等于登录有效，所以被拒绝时要写明（#21）
       Connection: !hermes && api.credentialRejected ? "sign-in rejected by the server (401)" : connection.status === "failed" ? `failed (${(_a = connection.tier) != null ? _a : "unknown reason"})` : connection.status
@@ -10193,7 +10635,7 @@ var McpServerModal = class extends import_obsidian11.Modal {
 // src/shared/codebuddyPlugins.ts
 var import_fs4 = require("fs");
 var import_path5 = require("path");
-function str(d, key) {
+function str2(d, key) {
   const v = d[key];
   return typeof v === "string" ? v : "";
 }
@@ -10224,11 +10666,11 @@ function discoverPlugins(pluginsRoot = codebuddyPluginsRoot()) {
       }
       if (!raw || typeof raw !== "object")
         continue;
-      const rec = raw;
-      const name = str(rec, "name") || pdir;
+      const rec3 = raw;
+      const name = str2(rec3, "name") || pdir;
       out.push({
         name,
-        description: str(rec, "description"),
+        description: str2(rec3, "description"),
         marketplace: market,
         dir: (0, import_path5.join)(pluginsDir, pdir)
       });
@@ -10267,7 +10709,7 @@ var WorkbuddianSettingTab = class extends import_obsidian12.PluginSettingTab {
     }));
   }
   display() {
-    var _a;
+    var _a, _b;
     const { containerEl } = this;
     containerEl.empty();
     new import_obsidian12.Setting(containerEl).setName(t("settings.general")).setHeading();
@@ -10280,7 +10722,7 @@ var WorkbuddianSettingTab = class extends import_obsidian12.PluginSettingTab {
       new import_obsidian12.Notice(t("settings.langReload"));
     }));
     new import_obsidian12.Setting(containerEl).setName(t("settings.conn")).setHeading();
-    new import_obsidian12.Setting(containerEl).setName(t("backend.title")).setDesc(t("backend.desc")).addDropdown((dropdown) => dropdown.addOptions({ codebuddy: t("backend.codebuddy"), hermes: t("backend.hermes") }).setValue(this.plugin.settings.backend).onChange(async (value) => {
+    new import_obsidian12.Setting(containerEl).setName(t("backend.title")).setDesc(t("backend.desc")).addDropdown((dropdown) => dropdown.addOptions({ codebuddy: t("backend.codebuddy"), hermes: t("backend.hermes"), acp: t("backend.acp") }).setValue(this.plugin.settings.backend).onChange(async (value) => {
       this.plugin.settings.backend = value;
       this.plugin.settings.model = sanitizeModelForBackend(value, this.plugin.settings.model);
       if (value === "hermes") {
@@ -10353,6 +10795,26 @@ var WorkbuddianSettingTab = class extends import_obsidian12.PluginSettingTab {
         new import_obsidian12.Notice(r.ok ? t("hermes.testOk") : `${t("hermes.testFail")}${r.error}`);
       }));
     }
+    if (this.plugin.settings.backend === "acp") {
+      const { settings, api } = this.plugin;
+      const setCommand = async (command) => {
+        settings.acpCommand = command.trim();
+        if (api instanceof GenericAcpProvider)
+          api.setAgentCommand(settings.acpCommand);
+        await this.plugin.saveSettings();
+      };
+      const preset = ACP_AGENT_PRESETS.find((p) => p.command === settings.acpCommand);
+      new import_obsidian12.Setting(containerEl).setName(t("acp.agent")).setDesc(preset ? t("acp.presetDesc").replace("{install}", preset.install).replace("{login}", preset.login) : t("acp.customDesc")).addDropdown((dropdown) => {
+        var _a2;
+        return dropdown.addOptions({ ...Object.fromEntries(ACP_AGENT_PRESETS.map((p) => [p.command, p.tested ? p.name : p.name + t("acp.untested")])), "": t("acp.custom") }).setValue((_a2 = preset == null ? void 0 : preset.command) != null ? _a2 : "").onChange(async (command) => {
+          settings.model = "auto";
+          api.setModel("auto");
+          await setCommand(command);
+          this.display();
+        });
+      });
+      new import_obsidian12.Setting(containerEl).setName(t("acp.command")).setDesc(t("acp.commandDesc")).addText((text2) => text2.setPlaceholder("kimi acp").setValue(settings.acpCommand).onChange((command) => setCommand(command)));
+    }
     if (this.plugin.settings.backend === "codebuddy") {
       let pathInput;
       new import_obsidian12.Setting(containerEl).setName(t("settings.path")).setDesc(t("settings.pathDesc")).addText((text2) => {
@@ -10417,6 +10879,9 @@ var WorkbuddianSettingTab = class extends import_obsidian12.PluginSettingTab {
     if (this.plugin.settings.backend === "hermes") {
       (_a = this.thoughtDropdown) == null ? void 0 : _a.setDisabled(true);
       thoughtSetting.setDesc(t("hermes.thoughtUnsupported"));
+    } else if (this.plugin.settings.backend === "acp") {
+      (_b = this.thoughtDropdown) == null ? void 0 : _b.setDisabled(true);
+      thoughtSetting.setDesc(t("acp.thoughtUnsupported"));
     }
     let mcpTextarea = null;
     const mcpListEl = containerEl.createDiv({ cls: "workbuddian-mcp-list" });
@@ -10428,11 +10893,11 @@ var WorkbuddianSettingTab = class extends import_obsidian12.PluginSettingTab {
       renderMcpList();
     };
     const renderMcpList = () => {
-      var _a2, _b;
+      var _a2, _b2;
       mcpListEl.empty();
       const servers = parseMcpServers(this.plugin.settings.mcpServersJson);
       for (const server of servers) {
-        new import_obsidian12.Setting(mcpListEl).setName(server.name + (server.disabled ? ` (${t("mcp.fieldEnabled")}\u2715)` : "")).setDesc((_b = (_a2 = server.remote) == null ? void 0 : _a2.url) != null ? _b : [server.command, ...server.args].join(" ")).addToggle((tg) => tg.setValue(!server.disabled).onChange(async () => {
+        new import_obsidian12.Setting(mcpListEl).setName(server.name + (server.disabled ? ` (${t("mcp.fieldEnabled")}\u2715)` : "")).setDesc((_b2 = (_a2 = server.remote) == null ? void 0 : _a2.url) != null ? _b2 : [server.command, ...server.args].join(" ")).addToggle((tg) => tg.setValue(!server.disabled).onChange(async () => {
           server.disabled = server.disabled ? void 0 : true;
           await persistMcp(servers);
         })).addExtraButton((btn) => btn.setIcon("pencil").onClick(() => {
@@ -10648,8 +11113,8 @@ var WorkbuddianSettingTab = class extends import_obsidian12.PluginSettingTab {
     const renderList = (filter) => {
       listEl.empty();
       const q = filter.trim().toLowerCase();
-      for (const [market, list] of byMarket) {
-        const filtered = q ? list.filter((p) => p.name.toLowerCase().includes(q)) : list;
+      for (const [market, list2] of byMarket) {
+        const filtered = q ? list2.filter((p) => p.name.toLowerCase().includes(q)) : list2;
         if (!filtered.length)
           continue;
         const sectionEl = listEl.createDiv({ cls: "workbuddian-plugin-market" });
@@ -11189,7 +11654,7 @@ var SetupHint = class {
   }
   currentIssue() {
     const state = this.options.connection();
-    if (state.status !== "failed")
+    if (state.status !== "failed" || this.options.backend === "acp")
       return null;
     return this.options.backend === "hermes" ? "hermes" : codebuddySetupIssue(state.tier, this.options.cli());
   }
@@ -11232,10 +11697,10 @@ var WorkbuddianPlugin = class extends import_obsidian16.Plugin {
       applyLang(this.settings.language);
       registerWorkbuddianIcon();
       applyPrimaryColor(this.settings.primaryColor);
-      this.api = this.settings.backend === "hermes" ? new HermesProvider() : new CodebuddyProvider();
+      this.api = this.settings.backend === "hermes" ? new HermesProvider() : this.settings.backend === "acp" ? new GenericAcpProvider() : new CodebuddyProvider();
       this.setupHint = new SetupHint({
         version: this.manifest.version,
-        backend: this.api instanceof HermesProvider ? "hermes" : "codebuddy",
+        backend: this.settings.backend,
         storage: window.localStorage,
         connection: () => this.api.connection,
         cli: () => codebuddyLoginSupport(this.api.getScriptPath()),
@@ -11244,7 +11709,7 @@ var WorkbuddianPlugin = class extends import_obsidian16.Plugin {
       this.register(this.api.onConnectionChange(() => this.setupHint.update()));
       this.applySettingsToApi();
       this.registerDomEvent(window, "pagehide", () => {
-        if (this.api instanceof CodebuddyProvider)
+        if (!(this.api instanceof HermesProvider))
           this.api.killOwnedWorkersNow();
       });
       if (this.api instanceof CodebuddyProvider) {
@@ -11524,6 +11989,8 @@ var WorkbuddianPlugin = class extends import_obsidian16.Plugin {
     this.api.setMcpServersJson(this.settings.mcpServersJson);
     this.api.setCustomAgentsJson(this.settings.customAgentsJson);
     this.api.setThoughtLevel(this.settings.thoughtLevel);
+    if (this.api instanceof GenericAcpProvider)
+      this.api.setAgentCommand(this.settings.acpCommand);
     if (this.api instanceof HermesProvider) {
       const discovered = discoverHermes();
       const gatewayUrl = gatewaySetting(this.settings.hermesGatewayUrl, discovered);

@@ -17,11 +17,11 @@ import { parseFileChange, type FileEdit, type FileWrite } from '../../shared/too
 import { lineDiff, type DiffLine } from '../../shared/lineDiff';
 import { toolIconName, toolsHeaderText } from '../../shared/toolSummary';
 import { renderDiffRows } from '../../shared/diffRows';
-import { pickOptionId, type PermissionCardData, type PermissionDetail } from '../../providers/acp/permission';
+import { approvalButtons, pickOptionId, type PermissionCardData, type PermissionDetail } from '../../providers/acp/permission';
 import { extForMime, mimeForExt, pastedImageName, isImagePath, isRichTextPaste, writeImageFile, pruneImages } from '../../shared/imageStore';
 import { parseInstructionInput } from '../../shared/instruction';
 import { CodebuddyProvider } from '../../providers/codebuddy';
-import { HermesProvider } from '../../providers/hermes';
+import { GenericAcpProvider } from '../../providers/generic';
 import { AcpStartFailure } from '../../providers/acp/provider';
 import { openInstructionModal } from './instructionModal';
 import { openResumeModal } from './resumeModal';
@@ -300,7 +300,7 @@ function undoEdit(change: FileEdit, btn: HTMLButtonElement) {
 }
 
 /**
- * ACP 权限请求 → 气泡内批准卡（复用 v1.5.0 卡片样式体系）：Write→路径+行数、Edit→路径+diff 预览、
+ * ACP 权限请求 → 气泡内批准卡（复用 v1.5.0 卡片样式体系）：Write→路径+全文、Edit→路径+diff 预览、
  * Bash→命令全文；DeferExecuteTool 特化为「计划已就绪」。点击即 respondPermission 应答 CLI；
  * 卡片应答后留存供回看（批准历史），悬挂卡在面板关闭/切会话/卸载时由 view 统一答 reject。
  */
@@ -340,16 +340,19 @@ async function renderApprovalCard(
             { label: t('approval.alwaysAllow'), kind: 'allow_always', resolved: t('approval.resolvedAlways') },
             { label: t('approval.reject'), kind: 'reject', resolved: t('approval.resolvedReject') },
         ];
+    // 智能体没给的选项不显示；拒绝必须始终可用。通用智能体按它自己的选项显示
+    const buttons = view.api instanceof GenericAcpProvider
+        ? approvalButtons(data.options).map((b) => ({ ...defs.find((d) => d.kind === b.kind)!, ...b }))
+        : defs.filter((d) => d.kind === 'reject' || pickOptionId(data.options, d.kind))
+            .map((d) => ({ ...d, optionId: pickOptionId(data.options, d.kind) ?? rejectId }));
     let responded = false;
-    for (const def of defs) {
+    for (const def of buttons) {
         const btn = actions.createEl('button', { text: def.label, cls: def.cta ? 'mod-cta' : '' });
         btn.onclick = () => {
             if (responded) return;
-            const optionId = pickOptionId(data.options, def.kind);
-            if (!optionId) return;
             responded = true;
             view.pendingApprovals.delete(data.requestId);
-            view.api.respondPermission(data.requestId, optionId);
+            view.api.respondPermission(data.requestId, def.optionId);
             onResolved?.(def.kind);
             card.removeClass('workbuddian-approval-card-pending');
             actions.empty();
@@ -465,13 +468,16 @@ function renderQuestionCard(
 }
 
 function renderApprovalDetail(body: HTMLElement, detail: PermissionDetail): void {
+    renderApprovalMain(body, detail);
+    if ('extra' in detail && detail.extra) body.createDiv({ cls: 'workbuddian-approval-card-text', text: detail.extra });
+}
+
+function renderApprovalMain(body: HTMLElement, detail: PermissionDetail): void {
     switch (detail.kind) {
-        case 'write':
-            body.setText(t('approval.writeLines').replace('{path}', detail.path).replace('{count}', String(detail.lines)));
-            return;
         case 'edit': {
             body.createDiv({ cls: 'workbuddian-approval-card-path', text: detail.path });
             const diffEl = body.createDiv({ cls: 'workbuddian-tool-diff-body' });
+            if (!detail.oldText) diffEl.addClass('workbuddian-approval-card-text'); // 整篇新增可能很长，在卡片里滚动
             renderDiffRows(diffEl, lineDiff(detail.oldText, detail.newText));
             return;
         }
@@ -479,6 +485,7 @@ function renderApprovalDetail(body: HTMLElement, detail: PermissionDetail): void
             body.createEl('pre', { cls: 'workbuddian-approval-card-cmd', text: detail.command });
             return;
         case 'generic':
+            body.addClass('workbuddian-approval-card-text');
             body.setText(detail.summary);
             return;
         default:
@@ -790,13 +797,15 @@ export function updateModelButton(view: WorkbuddianChatView, btn: HTMLElement, i
 
 /** 弹出模型选择菜单（供悬停/点击触发），选中后写设置 + 灌 CLI + 更新按钮文字 + 持久化 */
 export async function openModelMenu(view: WorkbuddianChatView, btn: HTMLElement) {
-    let catalogFailed = false;
-    if (view.api instanceof CodebuddyProvider || view.api instanceof HermesProvider) {
-        try { await view.api.refreshAvailableModels(view.vaultPath); }
-        catch { catalogFailed = true; new Notice(t('model.catalogUnavailable')); }
+    let catalogError = '';
+    try { await view.api.refreshAvailableModels(view.vaultPath); }
+    catch (e) {
+        // 通用智能体的报错写明了原因（没装、没登录等）
+        catalogError = view.api instanceof GenericAcpProvider && e instanceof Error ? e.message : t('model.catalogUnavailable');
+        new Notice(catalogError);
     }
     const menu = new Menu();
-    if (catalogFailed) menu.addItem(item => item.setTitle(t('model.catalogUnavailable')).setDisabled(true));
+    if (catalogError) menu.addItem(item => item.setTitle(catalogError).setDisabled(true));
     const workspace = view.getActiveWorkspace();
     updateModelButton(view, btn, workspace.model);
     const availableModels = view.api.getAvailableModels();

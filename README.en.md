@@ -80,8 +80,9 @@ You can also view it on the web: [community.obsidian.md/plugins/workbuddian](htt
 | Official CodeBuddy CLI (recommended) | The full CodeBuddy feature set | Your own CodeBuddy account | Node.js |
 | WorkBuddy desktop app (Chinese edition; the international edition doesn't work at the moment, [see below](#workbuddy-desktop-app)) | You already use WorkBuddy and don't want another CLI | The account and quota signed in to the desktop app | The desktop app signed in and running |
 | Hermes Agent | You run Hermes Agent on this computer | The model provider configured in Hermes | A local hermes CLI, or a reachable Hermes gateway |
+| Other agents (ACP, experimental) | You already use Claude Code, Kimi Code, Qwen Code or similar | The agent's own account | The agent, installed and signed in |
 
-Pick CodeBuddy or Hermes under **Settings → Workbuddian → Backend Connection → Backend**. The first two options are both the CodeBuddy backend; they only differ in which CLI is used. After switching the backend, reload the plugin for it to take effect: press Cmd/Ctrl + R to reload Obsidian, or disable and re-enable Workbuddian under Community plugins.
+Pick CodeBuddy, Hermes or Other agents (ACP) under **Settings → Workbuddian → Backend Connection → Backend**. The first two options are both the CodeBuddy backend; they only differ in which CLI is used. After switching the backend, reload the plugin for it to take effect: press Cmd/Ctrl + R to reload Obsidian, or disable and re-enable Workbuddian under Community plugins.
 
 ### Official CodeBuddy CLI
 
@@ -116,6 +117,25 @@ Keep in mind:
    - **HTTP lite**: the plugin shows only the conversation, with no tool calls or approval cards. It is used when the gateway URL points to another machine; a notice bar appears at the top of the chat panel. If the local CLI fails its self-check or does not start, the plugin **does not switch automatically**: your next message tries ACP again. If lite mode is reachable, the top of the panel asks you, and it switches only when you click "Switch to lite mode". That choice ends when you reload the plugin or change the Hermes CLI path or gateway URL. **In lite mode, Hermes can still use its tools on the gateway side, and may read or write files or run commands without asking.** The plugin cannot see or block this; to restrict it, change Hermes's own configuration.
 
 The Hermes backend on Windows has not been verified on real hardware by the maintainer yet (self-check, whether background processes open a window, where `gateway.pid` lives, and so on); see the [CHANGELOG](CHANGELOG.md).
+
+### Other agents (ACP, experimental)
+
+Choose **Other agents (ACP)** as the backend and reload the plugin. Then pick a preset, or enter the start command of any agent that supports ACP over stdio. The plugin does not install agents or sign you in; do that in a terminal first:
+
+| Agent | Start command | Install | Status |
+| --- | --- | --- | --- |
+| Claude Code | `claude-agent-acp` | `npm i -g @agentclientprotocol/claude-agent-acp`, plus Claude Code | Tested |
+| Kimi Code | `kimi acp` | `npm i -g @moonshot-ai/kimi-code` | Tested |
+| Qwen Code | `qwen --acp` | `npm i -g @qwen-code/qwen-code` | Tested |
+| Codex | `codex-acp` | `npm i -g @agentclientprotocol/codex-acp` | Untested |
+| OpenCode | `opencode acp` | `npm i -g opencode-ai` | Untested |
+| DeepSeek Harness | `dsh --profile acp` | `npm i -g @deepseek-ai/dsh` | Untested |
+
+"Tested" means the real program was used on macOS for chatting, approvals, stopping and resuming, with a simulated model service on the same computer and no real account. Windows has not been tested yet.
+
+- Note content goes to the model service the agent uses and is billed to its account. Whether you may use a subscription account depends on each vendor's terms.
+- Permission modes map only to modes the agent itself offers, or to a stricter one. If the agent has no plan mode, or no mode that asks before each step, the plugin tells you and sends nothing. OpenCode, for example, does not ask by default, so it only works with Full access; approval cards still appear whenever it asks.
+- Reasoning effort, custom subagents and questions to the user are not supported yet.
 
 ### Send your first message
 

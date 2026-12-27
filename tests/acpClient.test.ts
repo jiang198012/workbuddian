@@ -1,6 +1,7 @@
 import { execFile, spawn, spawnSync } from 'child_process';
 import { AcpClient, buildSpawnCommand, classifyHandshakeFailure, isAuthError, type AcpClientEvents } from '../src/providers/acp/client';
 import { HERMES_PROFILE } from '../src/providers/hermes/profile';
+import { createGenericProfile } from '../src/providers/generic/profile';
 import { ACP_DEFAULT_PROFILE } from '../src/providers/acp/profile';
 
 jest.mock('child_process');
@@ -1235,5 +1236,77 @@ describe('AcpClient WorkBuddy hosted transport', () => {
         await client.ensureStarted('/vault');
         expect(startHost).toHaveBeenCalledTimes(2);
         client.dispose();
+    });
+});
+
+describe('标准 ACP 智能体（通用后端）', () => {
+    async function startGeneric(cwd?: string) {
+        const fakeProc = createFakeProc();
+        mockedSpawn.mockReturnValue(fakeProc.proc as any);
+        const events: AcpClientEvents = {
+            onSessionUpdate: jest.fn(), onPermissionRequest: jest.fn(), onAgentNotification: jest.fn(), onModels: jest.fn(), onExit: jest.fn(),
+        };
+        const profile = createGenericProfile();
+        profile.acpArgs = ['acp', '--name', 'a b'];
+        const client = new AcpClient(events, profile);
+        client.setCliPath('/opt/x/agent');
+        client.setNodePath('/n/bin/node');
+        const started = client.ensureStarted(cwd);
+        fakeProc.emitJson({ jsonrpc: '2.0', id: 1, result: { agentCapabilities: { loadSession: true } } });
+        await started;
+        return { ...fakeProc, client, events, profile, sent: () => fakeProc.stdinWrites.map((l) => JSON.parse(l)) };
+    }
+
+    it('在 Vault 目录启动，PATH 带上智能体和 Node 的目录，并记下握手能力', async () => {
+        const s = await startGeneric('/vault');
+        const [command, args, options] = mockedSpawn.mock.calls[0] as any;
+        expect([command, args, options.cwd, options.shell]).toEqual(['/opt/x/agent', ['acp', '--name', 'a b'], '/vault', false]);
+        expect(options.env.PATH.startsWith('/opt/x:/n/bin:')).toBe(true);
+        expect(s.profile.standard.restoreMethod).toBe('session/load');
+    });
+
+    it('Windows 上经 .cmd 启动时，带空格和特殊符号的参数要加引号', () => {
+        const platform = Object.getOwnPropertyDescriptor(process, 'platform')!;
+        Object.defineProperty(process, 'platform', { value: 'win32' });
+        try {
+            mockedSpawn.mockReturnValue(createFakeProc().proc as any);
+            const profile = createGenericProfile();
+            profile.acpArgs = ['acp', 'a b', 'x&y'];
+            const client = new AcpClient(makeClient().events, profile);
+            client.setCliPath('C:\\Program Files\\n\\kimi.cmd');
+            void client.ensureStarted('C:\\vault').catch(() => {});
+            const [command, args, options] = mockedSpawn.mock.calls[0] as any;
+            expect([command, args, options.shell]).toEqual(['"C:\\Program Files\\n\\kimi.cmd"', ['acp', '"a b"', '"x&y"'], true]);
+            client.dispose();
+        } finally { Object.defineProperty(process, 'platform', platform); }
+    });
+
+    it('权限请求的 id 是字符串时原样应答', async () => {
+        const s = await startGeneric();
+        s.emitJson({ jsonrpc: '2.0', id: 'req-9', method: 'session/request_permission', params: { sessionId: 'x' } });
+        const [localId] = (s.events.onPermissionRequest as jest.Mock).mock.calls[0];
+        expect(typeof localId).toBe('number');
+        s.client.respond(localId, { ok: 1 });
+        s.emitJson({ jsonrpc: '2.0', id: 'req-10', method: 'fs/read_text_file', params: {} });
+        expect(s.sent().slice(-2)).toEqual([
+            { jsonrpc: '2.0', id: 'req-9', result: { ok: 1 } },
+            { jsonrpc: '2.0', id: 'req-10', error: { code: -32601, message: 'client does not support fs/read_text_file' } },
+        ]);
+    });
+
+    it('错误码 -32000 表示要登录', async () => {
+        const s = await startGeneric();
+        const p = s.client.request('session/new', {});
+        s.emitJson({ jsonrpc: '2.0', id: 2, error: { code: -32000, message: 'Sign in first' } });
+        await expect(p).rejects.toMatchObject({ tier: 'auth-required' });
+    });
+
+    it('从 configOptions 读取模型列表', async () => {
+        const s = await startGeneric();
+        const p = s.client.request('session/new', {});
+        s.emitJson({ jsonrpc: '2.0', id: 2, result: { sessionId: 'x', models: { availableModels: [{ modelId: 'old' }] },
+            configOptions: [{ id: 'model', category: 'model', currentValue: 'a', options: [{ value: 'a', name: 'A' }] }] } });
+        await p;
+        expect(s.events.onModels).toHaveBeenCalledWith([{ id: 'a', name: 'A' }], 'a');
     });
 });

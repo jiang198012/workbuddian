@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-Workbuddian is a **desktop-only Obsidian community plugin** (`isDesktopOnly: true`, Obsidian ≥ 1.7.2) that embeds a local AI agent CLI as a chat agent inside a vault. There are two backends: **CodeBuddy** (the official CLI, or the one bundled with the WorkBuddy desktop app) and **Hermes Agent**. Its UI references Claudian (MIT). Windows + macOS only; Linux is unsupported. Logs are prefixed `[WB]`.
+Workbuddian is a **desktop-only Obsidian community plugin** (`isDesktopOnly: true`, Obsidian ≥ 1.7.2) that embeds a local AI agent CLI as a chat agent inside a vault. There are three backends: **CodeBuddy** (the official CLI, or the one bundled with the WorkBuddy desktop app), **Hermes Agent**, and an experimental generic one for any other ACP agent. Its UI references Claudian (MIT). Windows + macOS only; Linux is unsupported. Logs are prefixed `[WB]`.
 
 ## Commands
 
@@ -35,6 +35,8 @@ Layered, single-responsibility modules under `src/`. The flow of a message: `fea
 - **`providers/codebuddy/` — CodeBuddy and WorkBuddy.** `CodebuddyProvider` is a thin subclass of `AcpProvider`. The official CLI runs over stdio. WorkBuddy's bundled CLI needs the desktop app's account, so `workbuddySidecar.ts` and `workbuddyNative.ts` start it through the running app instead. That route depends on WorkBuddy internals: test it against a real, signed-in WorkBuddy, because mocks cannot show when a new version breaks it.
 
 - **`providers/hermes/` — Hermes Agent.** `HermesProvider` chooses between local ACP (`HermesAcpProvider`) and an HTTP lite mode (`HermesHttpProvider`). Lite mode has no approval cards, so with a local gateway it is used only after the user confirms; never switch to it automatically.
+
+- **`providers/generic/` — any other ACP agent.** `GenericAcpProvider` runs the user's start command (presets in `shared/acpAgents.ts`). Its profile sets `standard` (`providers/acp/standard.ts`), which makes the engine follow the ACP spec strictly: restore only by the advertised method, never reload a live session, and set modes and models only from what the agent advertises. CodeBuddy and Hermes must not use `standard`; they depend on the engine's workarounds. A missing permission mode may only fall back to a stricter one; if the agent offers no plan mode, or no mode known to ask, the send must be blocked unless the user chose Full access. Approval cards for these agents must show every argument, and must not take their name or type from arguments, which the model writes.
 
 - **`utils/cliPath.ts` — cross-platform auto-discovery.** `resolveCodebuddyPath()` and `findNodeExecutable()` probe a long list of Windows/macOS install locations (npm global, PATH, Homebrew, nvm/volta, WorkBuddy's bundled CLI and Node). The official CodeBuddy CLI always wins over WorkBuddy's. When nothing is found, the CLI path is `''` (reported as not installed), while Node falls back to the bare string `'node'` so the OS resolves it via PATH. This is pure Node (`fs`/`path`/`process`) with no Obsidian imports.
 

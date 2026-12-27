@@ -165,14 +165,23 @@ export class AcpProvider {
                             availableModels?: Array<{ modelId?: unknown; name?: unknown }>;
                             currentModelId?: unknown;
                         };
+                        sessionId?: unknown;
                     }>('session/new', { cwd, mcpServers: this.config.mcpServers ?? [] });
-                    for (const session of this.registry.all()) session.markStale();
+                    if (!this.profile.standard) for (const session of this.registry.all()) session.markStale();
                     return discovered;
                 }).catch((e) => {
                     if (e instanceof AcpStartError) this.noteStartFailure(e); // 其他错误（如超时）说明不了有没有登录
                     throw e;
                 });
                 this.setConnection({ status: 'ok' }); // 能建会话就说明已登录，模型列表为空也一样
+                if (this.profile.standard) {
+                    // 模型列表已经在收到应答时读过；没有列表的智能体只显示 auto
+                    this.modelDiscoveryComplete = true;
+                    if (this.profile.standard.canClose) {
+                        void this.client.request('session/close', { sessionId: result.sessionId }).catch(() => { /* 只是清理 */ });
+                    }
+                    return;
+                }
                 const raw = result?.models?.availableModels;
                 const currentModelId = typeof result?.models?.currentModelId === 'string' && result.models.currentModelId
                     ? result.models.currentModelId : undefined;
@@ -184,8 +193,8 @@ export class AcpProvider {
                     : [];
                 if (!models.length) throw new Error('Empty model catalog');
                 this.onModels(models, currentModelId);
-            } catch {
-                throw new Error(t('model.catalogUnavailable'));
+            } catch (e) {
+                throw new Error(this.profile.standard ? this.startErrorMessage(e) : t('model.catalogUnavailable'));
             } finally {
                 this.modelRefreshPromise = null;
             }
@@ -351,6 +360,7 @@ export class AcpProvider {
                     const mcpOverride = this.resolveMcpForMessage(mcpNames);
                     await session.ensureLoaded(vaultPath, mcpOverride, configOverride);
                     this.setConnection({ status: 'ok' });
+                    if (session.modelDropped) this.callbacks.get(sessionId)?.onConfigUpdate?.({ model: 'auto' });
                 }).catch((e) => {
                     if (e instanceof AcpStartError) this.noteStartFailure(e);
                     throw e;
@@ -510,7 +520,8 @@ export class AcpProvider {
         const kind = update.sessionUpdate;
         const isStreamPayload = kind === 'agent_message_chunk' || kind === 'agent_thought_chunk'
             || kind === 'tool_call' || kind === 'tool_call_update';
-        if (isStreamPayload) {
+        // 标准 ACP 的事件归属是准确的：别的会话（如子智能体）的内容不能混进来
+        if (isStreamPayload && !this.profile.standard) {
             const inFlight = this.registry.all().filter((s) => s.inTurn);
             if (inFlight.length === 1 && inFlight[0] !== target) {
                 bbLog('[WB] 事件误标纠偏:', kind, acpSessionId, '→', inFlight[0].acpSessionId ?? '?');
@@ -541,6 +552,7 @@ export class AcpProvider {
      * 下一条消息经 session/load 恢复上下文（CLI 会话持久化在盘上）。
      */
     private restartAfterDeadTurn(sessionKey: string): void {
+        if (this.profile.standard) return; // 这是 CodeBuddy 的故障特征；别的智能体可以正常结束而没有输出
         bbError('[WB] 零 chunk 落账，CLI 状态机疑似卡死，重启进程自愈:', sessionKey);
         for (const s of this.registry.all()) s.markStale();
         this.client.dispose();
@@ -553,7 +565,7 @@ export class AcpProvider {
             session.handlePermissionRequest(requestId, params);
         } else {
             // 找不到归属会话：安全兜底统一拒绝
-            this.client.respond(requestId, { outcome: { outcome: 'selected', optionId: 'reject' } });
+            this.client.respond(requestId, { outcome: this.profile.standard ? { outcome: 'cancelled' } : { outcome: 'selected', optionId: 'reject' } });
         }
     }
 
@@ -572,10 +584,17 @@ export class AcpProvider {
     }
 
     /** 面向用户的后端 CLI 名称（Hermes 后端不能显示成 codebuddy） */
-    private get cliLabel(): string { return this.profile.id === 'hermes' ? 'Hermes CLI' : 'codebuddy CLI'; }
+    private get cliLabel(): string {
+        return this.profile.standard?.label ?? (this.profile.id === 'hermes' ? 'Hermes CLI' : 'codebuddy CLI');
+    }
 
     private startErrorMessage(e: unknown): string {
         if (e instanceof AcpStartError) {
+            const agentText = this.profile.standard && {
+                'cli-not-found': 'provider.agentNotFound', 'acp-unsupported': 'provider.agentNoAcp', 'auth-required': 'provider.agentNotLoggedIn',
+            }[e.tier as string];
+            if (this.profile.standard && !this.client.getScriptPath()) return t('provider.agentNotSet');
+            if (agentText) return t(agentText).replace('{cli}', this.cliLabel).replace('{detail}', e.message);
             const byTier: Record<AcpStartTier, string> = {
                 'cli-not-found': t(this.profile.id === 'hermes' ? 'provider.cliNotFoundHermes' : 'provider.cliNotFound'),
                 'acp-unsupported': t('provider.acpUnsupported'),

@@ -80,8 +80,9 @@ license: MIT
 | 官方 CodeBuddy CLI（推荐） | 想用 CodeBuddy 的完整能力 | 你自己的 CodeBuddy 账号 | Node.js |
 | WorkBuddy 桌面端（国内版；国际版目前不可用，[见说明](#workbuddy-桌面端)） | 已经在用 WorkBuddy，不想另装 CLI | 沿用桌面端登录的账号与额度 | 桌面端保持登录并运行 |
 | Hermes Agent | 已在本机部署 Hermes Agent | Hermes 里配置的模型服务 | 本机 hermes CLI，或可访问的 Hermes gateway |
+| 其他智能体（ACP，实验性） | 已经在用 Claude Code、Kimi Code、Qwen Code 等 | 该智能体自己的账号 | 已安装并登录的智能体 |
 
-在 **设置 → Workbuddian → 后端连接 → 后端** 里选择 CodeBuddy 或 Hermes。前两种都属于 CodeBuddy 后端，区别只在用哪个 CLI。切换后端后需要重载插件才生效：按 Cmd/Ctrl + R 重新加载 Obsidian，或在第三方插件里关闭再启用 Workbuddian。
+在 **设置 → Workbuddian → 后端连接 → 后端** 里选择 CodeBuddy、Hermes 或其他智能体（ACP）。前两种都属于 CodeBuddy 后端，区别只在用哪个 CLI。切换后端后需要重载插件才生效：按 Cmd/Ctrl + R 重新加载 Obsidian，或在第三方插件里关闭再启用 Workbuddian。
 
 ### 官方 CodeBuddy CLI
 
@@ -116,6 +117,25 @@ license: MIT
    - **HTTP 轻量版**：插件只显示对话内容，不显示工具调用，也不弹批准卡。填了非本机的 gateway 地址时使用，聊天面板顶部会显示提示条。本机 CLI 自检或启动失败时**不会自动切换**：下次发送会继续尝试 ACP；如果轻量版连得上，面板顶部会询问你，点「改用轻量模式」才切换。这次确认在重新加载插件，或修改 Hermes CLI 路径、Gateway 地址后失效。**使用轻量版时 Hermes 仍能在 gateway 那一端使用工具，可能不经确认直接读写文件或执行命令**；插件看不到也拦不住，需要限制时请调整 Hermes 的配置。
 
 Windows 上的 Hermes 后端尚未在维护者的测试机上实机验证（自检、后台进程是否弹窗、`gateway.pid` 的位置等），详见 [CHANGELOG](CHANGELOG.md)。
+
+### 其他智能体（ACP，实验性）
+
+后端选 **其他智能体（ACP）** 并重新加载插件，再选一个预设，或自己填写任何支持 ACP（stdio）的智能体的启动命令。插件不会替你安装或登录，需要先在终端里完成：
+
+| 智能体 | 启动命令 | 安装 | 验证情况 |
+| --- | --- | --- | --- |
+| Claude Code | `claude-agent-acp` | `npm i -g @agentclientprotocol/claude-agent-acp`，另需 Claude Code | 已测试 |
+| Kimi Code | `kimi acp` | `npm i -g @moonshot-ai/kimi-code` | 已测试 |
+| Qwen Code | `qwen --acp` | `npm i -g @qwen-code/qwen-code` | 已测试 |
+| Codex | `codex-acp` | `npm i -g @agentclientprotocol/codex-acp` | 未验证 |
+| OpenCode | `opencode acp` | `npm i -g opencode-ai` | 未验证 |
+| DeepSeek Harness | `dsh --profile acp` | `npm i -g @deepseek-ai/dsh` | 未验证 |
+
+「已测试」指在 macOS 上用真实程序跑过对话、批准、停止和恢复会话，模型服务是本机模拟的，没有用真实账号；Windows 还没有测过。
+
+- 笔记内容会发给该智能体使用的模型服务，费用算在它的账号上。能否用订阅账号，以各家的条款为准。
+- 权限模式只对应到智能体自己提供的模式，没有对应的就用更严格的。如果它没有计划模式，或没有「每步询问」这类模式，插件会提示并且不发送。例如 OpenCode 默认不询问，只能选「完全访问」；它来询问时仍会弹批准卡。
+- 思考力度、自定义子代理、向用户提问暂不支持。
 
 ### 发送第一条消息
 

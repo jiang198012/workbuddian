@@ -3,8 +3,9 @@ import {
     mapSessionUpdate, mapToolCallUpdate, mapUsageUpdate, mapConfigUpdate, type AcpUpdate,
 } from './events';
 import { ACP_DEFAULT_PROFILE, type AcpBackendProfile } from './profile';
+import type { StandardAcp } from './standard';
 import {
-    mapPermissionRequest, buildPermissionResult, pickOptionId, type PermissionCardData,
+    mapPermissionRequest, buildPermissionResult, pickOptionId, type PermissionCardData, type PermissionOptionData,
 } from './permission';
 import { appendTextChunk } from '../../shared/responseFinalize';
 import type { PermissionMode } from '../../shared/cliOptions';
@@ -81,6 +82,8 @@ export class AcpSession {
     private pendingPermissions = new Map<number, PermissionCardData>();
     private toolInputs = new Map<string, unknown>(); // toolCallId → 最新 rawInput 快照（替换式，traffic 实证快照语义）
     private toolNames = new Map<string, string>(); // toolCallId → toolName（update 缺 _meta 时兜底）
+    /** toolCallId → 智能体发来的原始字段（标准 ACP 的后续事件和批准请求可以只带变化的部分） */
+    private rawToolCalls = new Map<string, Record<string, unknown>>();
     private lastForkedSessionId: string | null = null; // /branch 分叉后 CLI 经 session_info_update 回报的新会话 id
     private lastVaultPath: string | undefined; // ensureLoaded 记录，prompt 前再激活重放用
     /** 在飞 Agent 调用的 toolCallId → 累积的中继文本（窗口内文本=子代理中继，WB-RT-007），结束时挂为该行输出块 */
@@ -90,6 +93,8 @@ export class AcpSession {
     private cancelPending = false; // 排队/在飞轮次被取消：到队首直接作废，不再占用 CLI
     private configOverride: SessionConfigOverride = {};
     private completedMessageIds = new Set<string>();
+    /** 最近一次应用配置时，智能体没有对话里存的模型，已改用它的默认模型（只用于标准 ACP） */
+    modelDropped = false;
     private turnMessageIds = new Set<string>();
 
     constructor(
@@ -126,7 +131,9 @@ export class AcpSession {
         // R10 context-saving MCP:本次加载优先用调用方按需过滤的服务器（@mcp 激活才注入），否则回退全局配置
         const mcpServers = mcpServersOverride ?? this.config.mcpServers ?? [];
         try {
-            if (!this.acpSessionId) {
+            if (this.profile.standard) {
+                await this.openStandard(this.profile.standard, vaultPath ?? '', mcpServers);
+            } else if (!this.acpSessionId) {
                 // 懒加载链：插件存的 acpSessionId → 先试 v1 uuid（--session-id 时代 CLI 侧可能真存着）→ session/new 回写
                 const candidate = this.lookup.getAcpSessionId(this.key) ?? this.key;
                 this.loadingAcpSessionId = candidate;
@@ -157,12 +164,29 @@ export class AcpSession {
         }
     }
 
+    /** 标准 ACP：恢复成功可以什么都不返回，报错才算失败；不支持恢复或恢复失败就新建 */
+    private async openStandard(standard: StandardAcp, cwd: string, mcpServers: unknown[]): Promise<void> {
+        const stored = this.acpSessionId ?? this.lookup.getAcpSessionId(this.key);
+        if (stored && standard.restoreMethod) {
+            this.loadingAcpSessionId = stored;
+            try {
+                standard.onSession(stored, await this.client.request(standard.restoreMethod, { sessionId: stored, cwd, mcpServers }));
+                this.acpSessionId = stored;
+                return;
+            } catch (e) { bbLog('[WB] 恢复会话失败，改为新建（智能体不记得之前的内容）:', e); }
+        }
+        const result = await this.client.request<{ sessionId: string }>('session/new', { cwd, mcpServers });
+        standard.onSession(result.sessionId, result);
+        this.acpSessionId = result.sessionId;
+        this.lookup.setAcpSessionId(this.key, result.sessionId);
+    }
+
     /** provider setModel/setPermissionMode 时对已加载会话逐一应用（按会话设置，双面板泄漏在协议层绝迹） */
     async applyRemoteConfig(): Promise<void> {
-        if (!this.acpSessionId) return;
+        if (!this.acpSessionId || (this.profile.standard && this.needsReload)) return;
         // set_mode/set_config_option 可能同样跟随 CLI 活动会话指针（与 prompt 同病）：
         // 目标会话不是活动会话时先重发 load 激活，再灌配置（WB-RT-006/F3 完全访问仍弹卡的嫌疑路径）
-        if (this.activation.current !== this.acpSessionId) {
+        if (!this.profile.standard && this.activation.current !== this.acpSessionId) {
             await this.client.request('session/load', {
                 sessionId: this.acpSessionId, cwd: this.lastVaultPath ?? '', mcpServers: this.config.mcpServers ?? [],
             });
@@ -175,6 +199,10 @@ export class AcpSession {
         const sessionId = this.acpSessionId;
         if (!sessionId) return;
         const config = { ...this.config, ...this.configOverride };
+        if (this.profile.standard) {
+            this.modelDropped = await this.profile.standard.applyConfig(this.client, sessionId, config);
+            return;
+        }
         try {
             // 选择“当前已生效的模型”时不要重发 set_model：Hermes 对同模型 set_model
             // 后首个 prompt 会 admitted_turn_failed（2026-10-30 本机实证）。
@@ -222,11 +250,13 @@ export class AcpSession {
                 this.handlers = handlers;
                 this.toolInputs.clear();
                 this.toolNames.clear();
+                this.rawToolCalls.clear();
                 this.agentRelays.clear();
                 // CLI 的流式事件与模型上下文跟随"最近 new/load 的会话"而非 prompt 的 sessionId
                 //（acp-probe reactivate2/titlefix 实证）：到队首才再激活，排队期间指针不会被抢走。
                 // 不激活则本轮事件被打到别的会话名下、模型用错上下文（WB-RT-001/005）
-                if (this.activation.current !== acpId) {
+                // 标准 ACP 按 sessionId 分开管理会话，不需要也不能重复载入
+                if (!this.profile.standard && this.activation.current !== acpId) {
                     bbLog('[WB] prompt 前重新激活会话:', acpId);
                     this.status = 'loading'; // 回放事件经 handleUpdate 的 loading 守卫丢弃
                     try {
@@ -305,18 +335,33 @@ export class AcpSession {
         const handlers = this.handlers;
         if (!handlers) return;
         if (['agent_message_chunk', 'agent_thought_chunk', 'tool_call'].includes(String(update.sessionUpdate))) this.turnHadContent = true;
+        if (this.profile.standard && typeof update.toolCallId === 'string') {
+            const toolCallId = update.toolCallId;
+            const known = this.rawToolCalls.get(toolCallId) ?? {};
+            update = { ...update, kind: update.kind ?? known.kind };
+            const { title, kind, content, locations } = update;
+            // 参数也可能只写在首条事件的文字里，这时用解析出来的
+            const rawInput = update.rawInput ?? known.rawInput ?? this.profile.normalizeToolCall(update).rawInput;
+            this.rawToolCalls.set(toolCallId, {
+                title: title ?? known.title, kind, rawInput, content: content ?? known.content, locations: locations ?? known.locations,
+            });
+        }
         if (update.sessionUpdate === 'tool_call_update') {
             const id = typeof update.toolCallId === 'string' ? update.toolCallId : '';
             if (!id) return;
             // 只在事件自带 rawInput 时更新快照：不带 rawInput 的更新（常见于 completed）不能冲掉已累积的数据，
             // 否则完成态丢失路径/diff 数据源（WB-003）
-            if (update.rawInput !== undefined) {
-                const norm = this.profile.normalizeToolCall(update);
+            const norm = this.profile.normalizeToolCall(update);
+            if (norm.rawInput || update.rawInput !== undefined) {
                 this.toolInputs.set(id, norm.rawInput ?? update.rawInput); // 快照替换，非合并
             }
             const chunk = mapToolCallUpdate(update, this.toolInputs.get(id), this.profile);
             if (chunk) {
-                if (!update._meta && this.toolNames.has(id)) chunk.toolName = this.toolNames.get(id)!;
+                if (this.profile.standard) {
+                    // 标准 ACP 的更新只带有变化的字段，没带名字时沿用原来的
+                    chunk.toolName = norm.toolName ?? this.toolNames.get(id) ?? chunk.toolName;
+                    this.toolNames.set(id, chunk.toolName ?? 'tool');
+                } else if (!update._meta && this.toolNames.has(id)) chunk.toolName = this.toolNames.get(id)!;
                 if (update.status === 'completed') {
                     // 诊断：完成态是否有 diff 数据源（WB-RT-003/004 若再失败先看这行）
                     bbLog('[WB] 工具完成:', chunk.toolName ?? '?', '| 快照:', this.toolInputs.has(id) ? '有' : '无');
@@ -376,8 +421,17 @@ export class AcpSession {
         }
     }
 
+    /** 标准 ACP 的批准请求可以只带变化的字段：缺的用同一次工具调用之前的原始字段补上，不能用整理过的 */
+    private withKnownFields(params: unknown): unknown {
+        const p = params as { toolCall?: Record<string, unknown> } | undefined;
+        if (!this.profile.standard || !p?.toolCall) return params;
+        const sent = Object.fromEntries(Object.entries(p.toolCall).filter(([, value]) => value !== undefined && value !== null
+            && JSON.stringify(value) !== '{}')); // 空参数等于没带
+        return { ...p, toolCall: { ...this.rawToolCalls.get(String(p.toolCall.toolCallId)), ...sent } };
+    }
+
     handlePermissionRequest(requestId: number, params: unknown): void {
-        const data = mapPermissionRequest(requestId, params, this.profile);
+        const data = mapPermissionRequest(requestId, this.withKnownFields(params), this.profile);
         // 批准卡是 default 模式下 rawInput 最可靠的来源：按 toolCallId 水合快照与工具名，
         // completed 事件（常不带 rawInput）据此出 diff/撤销（WB-003）
         const toolCall = (params as { toolCall?: unknown } | undefined)?.toolCall;
@@ -404,7 +458,7 @@ export class AcpSession {
         }
         if (!handlers?.onPermissionRequest) {
             // 未注册批准回调（含 sendText 之外的调用方）：安全兜底统一拒绝，不悬挂
-            this.client.respond(requestId, buildPermissionResult(pickOptionId(data.options, 'reject') ?? 'reject'));
+            this.client.respond(requestId, this.permissionResult(pickOptionId(data.options, 'reject') ?? 'reject', data.options));
             this.stopAfterReject();
             return;
         }
@@ -412,8 +466,11 @@ export class AcpSession {
         // （历史 WB-R2-001：完全访问仍弹 Write/Edit 批准卡）。这里兜底自动选 allow_always，
         // 不再弹卡；rawInput 快照已在上方采集，diff/撤销数据不受影响。
         // 按本会话实际生效的权限判断：全局是完全访问、会话选了默认或计划模式时，必须照常询问
-        if ((this.configOverride.mode ?? this.config.mode) === 'bypassPermissions') {
-            const allowAlways = pickOptionId(data.options, 'allow_always');
+        if ((this.configOverride.mode ?? this.config.mode) === 'bypassPermissions'
+            && (this.profile.standard?.canBypass(this.acpSessionId ?? '') ?? true)) {
+            // 通用智能体可能把“总是允许”写成永久规则，只在没有“允许一次”时才用
+            const allowAlways = this.profile.standard && pickOptionId(data.options, 'allow_once')
+                ? undefined : pickOptionId(data.options, 'allow_always');
             if (allowAlways) {
                 this.client.respond(requestId, buildPermissionResult(allowAlways));
                 return;
@@ -429,13 +486,19 @@ export class AcpSession {
         handlers.onPermissionRequest(data);
     }
 
+    /** 标准 ACP 只能回智能体给过的选项；没有拒绝选项时按协议回 cancelled */
+    private permissionResult(optionId: string, options: PermissionOptionData[]): unknown {
+        return this.profile.standard && !options.some((o) => o.optionId === optionId)
+            ? { outcome: { outcome: 'cancelled' } } : buildPermissionResult(optionId);
+    }
+
     hasPendingPermission(requestId: number): boolean { return this.pendingPermissions.has(requestId); }
 
     respondPermission(requestId: number, optionId: string): boolean {
         const data = this.pendingPermissions.get(requestId);
         if (!data) return false;
         this.pendingPermissions.delete(requestId);
-        this.client.respond(requestId, buildPermissionResult(optionId));
+        this.client.respond(requestId, this.permissionResult(optionId, data.options));
         if (this.status === 'awaitingPermission') this.status = 'prompting';
         const answered = data.options.find((o) => o.optionId === optionId);
         if (!answered?.kind.startsWith('allow')) this.stopAfterReject();
@@ -483,7 +546,7 @@ export class AcpSession {
 
     rejectPendingPermissions(): void {
         for (const [requestId, data] of this.pendingPermissions) {
-            this.client.respond(requestId, buildPermissionResult(pickOptionId(data.options, 'reject') ?? 'reject'));
+            this.client.respond(requestId, this.permissionResult(pickOptionId(data.options, 'reject') ?? 'reject', data.options));
         }
         this.pendingPermissions.clear();
         if (this.status === 'awaitingPermission') this.status = 'prompting';

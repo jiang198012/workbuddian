@@ -18,6 +18,11 @@ describe('lineDiff', () => {
             { type: 'equal', text: 'a' }, { type: 'add', text: 'b' },
         ]);
     });
+    it('treats empty text as no lines, not as one blank line', () => {
+        expect(lineDiff('', 'a')).toEqual([{ type: 'add', text: 'a' }]);
+        expect(lineDiff('a', '')).toEqual([{ type: 'remove', text: 'a' }]);
+        expect(lineDiff('', '')).toEqual([]);
+    });
     it('detects a pure removal', () => {
         expect(lineDiff('a\nb', 'a')).toEqual([
             { type: 'equal', text: 'a' }, { type: 'remove', text: 'b' },

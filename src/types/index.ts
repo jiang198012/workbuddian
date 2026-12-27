@@ -119,8 +119,10 @@ export interface WorkbuddianSettings {
     autoTitle: boolean;
     /** 已授权"总是允许读取"的 vault 外附件绝对路径（逐项精确匹配） */
     allowedExternalPaths: string[];
-    /** 后端:codebuddy(本地 CLI)或 hermes(本地 gateway) */
-    backend: 'codebuddy' | 'hermes';
+    /** 后端:codebuddy(本地 CLI)、hermes(本地 gateway)或 acp(其他 ACP 智能体) */
+    backend: 'codebuddy' | 'hermes' | 'acp';
+    /** acp 后端的启动命令，如 `kimi acp` */
+    acpCommand: string;
     /** Hermes gateway 地址(空=默认 http://127.0.0.1:8642) */
     hermesGatewayUrl: string;
     /** Hermes API key(API_SERVER_KEY) */
@@ -136,7 +138,7 @@ export interface WorkbuddianSettings {
     version: number;
 }
 
-const CURRENT_SETTINGS_VERSION = 15;
+const CURRENT_SETTINGS_VERSION = 16;
 export const DEFAULT_CONTEXT_WINDOW_SIZE = 200000;
 const DEFAULT_PASTED_IMAGE_KEEP = 20;
 /** 粘贴图保留数量上限；0 表示不限制 */
@@ -160,6 +162,7 @@ export const DEFAULT_SETTINGS: WorkbuddianSettings = {
     thoughtLevel: 'enabled',
     autoTitle: true,
     backend: 'codebuddy',
+    acpCommand: '',
     hermesGatewayUrl: '',
     hermesApiKey: '',
     hermesCliPath: '',
@@ -202,7 +205,8 @@ const FIELD_RULES: FieldRule[] = [
     { key: 'customAgentsJson', read: (s) => getString(s, 'customAgentsJson') },
     { key: 'thoughtLevel', read: (s) => getString(s, 'thoughtLevel') },
     { key: 'autoTitle', read: (s) => getBoolean(s, 'autoTitle') },
-    { key: 'backend', read: (s) => { const v = getString(s, 'backend'); return v === 'hermes' ? 'hermes' : v === 'codebuddy' ? 'codebuddy' : undefined; } },
+    { key: 'backend', read: (s) => { const v = getString(s, 'backend'); return v === 'hermes' || v === 'codebuddy' || v === 'acp' ? v : undefined; } },
+    { key: 'acpCommand', read: (s) => getString(s, 'acpCommand') },
     { key: 'hermesGatewayUrl', read: (s) => getString(s, 'hermesGatewayUrl') },
     { key: 'hermesApiKey', read: (s) => getString(s, 'hermesApiKey') },
     { key: 'hermesCliPath', read: (s) => getString(s, 'hermesCliPath') },

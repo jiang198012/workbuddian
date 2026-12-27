@@ -2,6 +2,7 @@ import { homedir, release } from 'os';
 import { apiVersion, App, Modal, Notice, Setting } from 'obsidian';
 import type WorkbuddianPlugin from '../../main';
 import { HermesProvider } from '../../providers/hermes';
+import { GenericAcpProvider } from '../../providers/generic';
 import { codebuddyLoginSupport } from '../../shared/codebuddyLogin';
 import { formatDiagnostics } from '../../shared/diagnostics';
 import { getLogs, clearLogs } from '../../shared/logBuffer';
@@ -53,13 +54,16 @@ export class LogModal extends Modal {
     private diagnostics(): string {
         const { api, manifest, settings } = this.plugin;
         const hermes = api instanceof HermesProvider;
-        const cli = hermes ? resolveHermesPath(settings.hermesCliPath) : resolveCodebuddyPath(settings.codebuddyPath);
+        const agent = api instanceof GenericAcpProvider;
+        const cli = hermes ? resolveHermesPath(settings.hermesCliPath)
+            : agent ? api.getScriptPath() : resolveCodebuddyPath(settings.codebuddyPath);
         const connection = api.connection;
         return formatDiagnostics({
             Workbuddian: manifest.version,
             Obsidian: apiVersion,
             OS: `${process.platform} ${release()} ${process.arch}`,
-            Backend: hermes ? `hermes (${api.mode})` : `codebuddy (${codebuddyLoginSupport(cli)})`,
+            // 只写名字：启动参数里可能有密钥
+            Backend: hermes ? `hermes (${api.mode})` : agent ? `acp (${api.agentName})` : `codebuddy (${codebuddyLoginSupport(cli)})`,
             CLI: `${cli || 'not found'} ${cliPackageVersion(cli)}`.trim(),
             // 能建会话不等于登录有效，所以被拒绝时要写明（#21）
             Connection: !hermes && api.credentialRejected ? 'sign-in rejected by the server (401)'

@@ -16,7 +16,7 @@ export function codebuddySetupIssue(tier: AcpStartTier | undefined, cli: Codebud
 
 export interface SetupHintOptions {
     version: string;
-    backend: 'codebuddy' | 'hermes';
+    backend: 'codebuddy' | 'hermes' | 'acp';
     /**
      * 用 localStorage：登录状态属于这台电脑，不能随库同步或导出。
      * App.saveLocalStorage 要 Obsidian 1.8.7，高于插件支持的最低版本。
@@ -90,7 +90,7 @@ export class SetupHint {
 
     private currentIssue(): SetupIssue | null {
         const state = this.options.connection();
-        if (state.status !== 'failed') return null;
+        if (state.status !== 'failed' || this.options.backend === 'acp') return null; // 通用智能体的原因直接写在错误卡上
         return this.options.backend === 'hermes' ? 'hermes' : codebuddySetupIssue(state.tier, this.options.cli());
     }
 

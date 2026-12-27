@@ -5,8 +5,7 @@
  * 复用现有 inline-edit 的 buildEditPrompt/lineDiff/renderDiffRows,只是交互从弹窗改浮动。
  */
 import { Editor, Notice, setIcon } from 'obsidian';
-import type { CodebuddyProvider } from '../../providers/codebuddy';
-import type { HermesProvider } from '../../providers/hermes';
+import type { ChatProvider } from '../../providers';
 import { lineDiff } from '../../shared/lineDiff';
 import { renderDiffRows } from '../../shared/diffRows';
 import { buildEditPrompt } from '../../shared/editPrompt';
@@ -24,7 +23,7 @@ function getCMView(editor: Editor): CMView | null {
     return cm && typeof cm.coordsAtPos === 'function' ? cm : null;
 }
 
-async function collectEditResult(api: CodebuddyProvider | HermesProvider, sessionId: string, prompt: string, vaultPath?: string): Promise<string> {
+async function collectEditResult(api: ChatProvider, sessionId: string, prompt: string, vaultPath?: string): Promise<string> {
     let text = '';
     for await (const chunk of api.sendMessage(sessionId, prompt, vaultPath)) {
         if (chunk.type === 'text') text += chunk.content;
@@ -43,7 +42,7 @@ export class FloatingInlineEdit {
     private savedSel: { from: { line: number; ch: number }; to: { line: number; ch: number }; text: string } | null = null;
 
     constructor(
-        private api: CodebuddyProvider | HermesProvider,
+        private api: ChatProvider,
         private editor: Editor,
         private vaultPath?: string,
         savedSel?: { from: { line: number; ch: number }; to: { line: number; ch: number }; text: string } | null,

@@ -1,13 +1,12 @@
 import { App, Editor, Modal, Notice, Setting } from 'obsidian';
-import { CodebuddyProvider } from '../../providers/codebuddy';
-import { HermesProvider } from '../../providers/hermes';
+import type { ChatProvider } from '../../providers';
 import { lineDiff, type DiffLine } from '../../shared/lineDiff';
 import { renderDiffRows } from '../../shared/diffRows';
 import { buildEditPrompt } from '../../shared/editPrompt';
 import { replaceOriginalRange } from '../../shared/editRange';
 import { t } from '../../i18n';
 
-async function collectEditResult(api: CodebuddyProvider | HermesProvider, sessionId: string, prompt: string, vaultPath?: string): Promise<string> {
+async function collectEditResult(api: ChatProvider, sessionId: string, prompt: string, vaultPath?: string): Promise<string> {
     let text = '';
     for await (const chunk of api.sendMessage(sessionId, prompt, vaultPath)) {
         if (chunk.type === 'text') text += chunk.content;
@@ -51,7 +50,7 @@ class DiffModal extends Modal {
     }
 }
 
-export function runInlineEdit(app: App, api: CodebuddyProvider | HermesProvider, editor: Editor, vaultPath?: string) {
+export function runInlineEdit(app: App, api: ChatProvider, editor: Editor, vaultPath?: string) {
     const selection = editor.getSelection();
     if (!selection.trim()) { new Notice(t('inline.selectFirst')); return; }
     const from = editor.getCursor('from');

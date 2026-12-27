@@ -2,6 +2,8 @@ import { Notice, Plugin, WorkspaceLeaf, Modal, Setting } from 'obsidian';
 import { installWorkbuddyWarmup, workbuddyConfigDirectory } from './providers/codebuddy/workbuddyWarmup';
 import { CodebuddyProvider } from './providers/codebuddy';
 import { HermesProvider, isLocalHermesGateway } from './providers/hermes';
+import { GenericAcpProvider } from './providers/generic';
+import type { ChatProvider } from './providers';
 import { discoverHermes, gatewaySetting } from './shared/hermesDiscover';
 import { sanitizeModelForBackend } from './shared/cliOptions';
 import { WorkbuddianChatView, VIEW_TYPE_CHAT } from './features/chat/view';
@@ -30,7 +32,7 @@ import { nextAvailableNotePath } from './shared/noteWriteback';
  */
 export default class WorkbuddianPlugin extends Plugin {
     settings: WorkbuddianSettings;
-    api: CodebuddyProvider | HermesProvider;
+    api: ChatProvider;
     chatView: WorkbuddianChatView | null = null;
     manager: ConversationManager;
     private setupHint: SetupHint;
@@ -45,11 +47,12 @@ export default class WorkbuddianPlugin extends Plugin {
             registerWorkbuddianIcon(); // 品牌图标须在使用该 id 之前注册
             applyPrimaryColor(this.settings.primaryColor);
 
-            this.api = this.settings.backend === 'hermes' ? new HermesProvider() : new CodebuddyProvider();
+            this.api = this.settings.backend === 'hermes' ? new HermesProvider()
+                : this.settings.backend === 'acp' ? new GenericAcpProvider() : new CodebuddyProvider();
             // 在首次连接之前订阅，不漏掉结果
             this.setupHint = new SetupHint({
                 version: this.manifest.version,
-                backend: this.api instanceof HermesProvider ? 'hermes' : 'codebuddy',
+                backend: this.settings.backend,
                 storage: window.localStorage,
                 connection: () => this.api.connection,
                 cli: () => codebuddyLoginSupport(this.api.getScriptPath()),
@@ -58,9 +61,9 @@ export default class WorkbuddianPlugin extends Plugin {
             this.register(this.api.onConnectionChange(() => this.setupHint.update()));
             this.applySettingsToApi();
             // 关闭 vault 窗口时 Obsidian 只触发 pagehide/unload，不调用 onunload；
-            // 这里同步终止本插件拉起的 WorkBuddy worker 和 CodeBuddy CLI，避免残留孤儿进程（Hermes 会自己退出）。
+            // 这里同步终止本插件拉起的 WorkBuddy worker、CodeBuddy CLI 和通用智能体，避免残留孤儿进程（Hermes 会自己退出）。
             this.registerDomEvent(window, 'pagehide', () => {
-                if (this.api instanceof CodebuddyProvider) this.api.killOwnedWorkersNow();
+                if (!(this.api instanceof HermesProvider)) this.api.killOwnedWorkersNow();
             });
             // CodeBuddy 的模型列表以 ACP session/new 返回为准；后台发现不阻塞插件启动。
             if (this.api instanceof CodebuddyProvider) {
@@ -340,6 +343,8 @@ export default class WorkbuddianPlugin extends Plugin {
         this.api.setMcpServersJson(this.settings.mcpServersJson);
         this.api.setCustomAgentsJson(this.settings.customAgentsJson);
         this.api.setThoughtLevel(this.settings.thoughtLevel);
+        // 通用智能体不在启动时连接：发消息或打开模型菜单时才启动
+        if (this.api instanceof GenericAcpProvider) this.api.setAgentCommand(this.settings.acpCommand);
         // Hermes 后端:灌 gateway 地址(留空 = 本机自动发现，不存进设置) + API key(自动从 ~/.hermes 探测)
         if (this.api instanceof HermesProvider) {
             const discovered = discoverHermes();

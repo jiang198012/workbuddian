@@ -2,8 +2,9 @@ export interface DiffLine { type: 'equal' | 'add' | 'remove'; text: string; }
 
 /** 行级 diff（LCS）：按 \n 切行，回溯输出 equal/remove/add 序列 */
 export function lineDiff(oldText: string, newText: string): DiffLine[] {
-    const a = oldText.split('\n');
-    const b = newText.split('\n');
+    // 空文本是没有内容，不是一行空行：否则新文件会多出一条“删除”
+    const a = oldText ? oldText.split('\n') : [];
+    const b = newText ? newText.split('\n') : [];
     const m = a.length, n = b.length;
     const dp: number[][] = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
     for (let i = m - 1; i >= 0; i--) {
