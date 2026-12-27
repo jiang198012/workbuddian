@@ -788,8 +788,9 @@ export async function openModelMenu(view: WorkbuddianChatView, btn: HTMLElement)
     let catalogError = '';
     try { await view.api.refreshAvailableModels(view.vaultPath); }
     catch (e) {
-        // 通用智能体的报错写明了原因（没装、没登录等）
-        catalogError = view.api instanceof GenericAcpProvider && e instanceof Error ? e.message : t('model.catalogUnavailable');
+        // 这两种后端的报错都是写给用户看的（没装、没登录、不能用 WorkBuddy 等）
+        catalogError = (view.api instanceof GenericAcpProvider || view.api instanceof CodebuddyProvider) && e instanceof Error
+            ? e.message : t('model.catalogUnavailable');
         new Notice(catalogError);
     }
     const menu = new Menu();

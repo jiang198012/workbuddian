@@ -4,7 +4,7 @@ import { migrateSettings, exportSettings, parseImportedSettings, MAX_PASTED_IMAG
 import { normalizeTextareaHeightBounds } from '../../shared/inputHeight';
 import { applyLang, t } from '../../i18n';
 import { onConfigChanged } from '../../shared/configEvents';
-import { agentsTooLong, isOfficialCodebuddyCli, resolveCodebuddyPath } from '../../utils/cliPath';
+import { agentsTooLong, isOfficialCodebuddyCli, isWorkbuddyBundledCli, resolveCodebuddyPath } from '../../utils/cliPath';
 import { sanitizeModelForBackend } from '../../shared/cliOptions';
 import { discoverHermes, gatewaySetting, localGatewayUrl } from '../../shared/hermesDiscover';
 import { LogModal } from './logModal';
@@ -220,9 +220,10 @@ export class WorkbuddianSettingTab extends PluginSettingTab {
                     .setIcon('search')
                     .setTooltip(t('settings.pathDetect'))
                     .onClick(async () => {
-                        // 优先检测官方 CodeBuddy CLI，未安装时回退 WorkBuddy 内置 CLI
                         const detected = resolveCodebuddyPath('');
-                        if (detected && detected !== 'codebuddy') {
+                        if (isWorkbuddyBundledCli(detected)) {
+                            new Notice(t('provider.workbuddyBlocked'), 10_000); // 不填入，填了反而会挡住之后安装的官方 CLI
+                        } else if (detected && detected !== 'codebuddy') {
                             this.plugin.settings.codebuddyPath = detected;
                             this.plugin.api.setCodebuddyPath(detected);
                             await this.plugin.saveSettings();
@@ -680,7 +681,7 @@ export class WorkbuddianSettingTab extends PluginSettingTab {
 
         const actions = row.createDiv({ cls: 'workbuddian-plugin-actions' });
         const runPluginCmd = (args: string[], btn: HTMLButtonElement) => {
-            if (!codebuddyPath) {
+            if (!codebuddyPath || isWorkbuddyBundledCli(codebuddyPath)) {
                 new Notice(t('settings.pathNotFound'));
                 return;
             }

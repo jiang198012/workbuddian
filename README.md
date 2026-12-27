@@ -17,12 +17,12 @@
 project: Workbuddian
 domain: Obsidian 插件 / AI 聊天 / 本地 AI agent / Hermes Agent / CodeBuddy CLI / WorkBuddy
 audience: Obsidian 桌面端用户（Windows / macOS），中文为主
-runtime: Obsidian 1.7.2+；CodeBuddy CLI、WorkBuddy 桌面端或 Hermes Agent
+runtime: Obsidian 1.7.2+；CodeBuddy CLI 或 Hermes Agent
 status: stable (2.9.0)
 license: MIT
 -->
 
-**Workbuddian** 是一个 Obsidian 社区插件，把你本机的 AI agent 接进 Vault：**Hermes Agent**，或 **CodeBuddy CLI**（也可以直接用 **WorkBuddy** 桌面端自带的 CLI）。在笔记旁边对话、用 `@` 引用笔记和文件、在气泡里批准 agent 的每一步操作；它改过的文件以行级 diff 展示，对 Vault 内文件的局部编辑可以一键撤销。
+**Workbuddian** 是一个 Obsidian 社区插件，把你本机的 AI agent 接进 Vault：**Hermes Agent**，或官方 **CodeBuddy CLI**。在笔记旁边对话、用 `@` 引用笔记和文件、在气泡里批准 agent 的每一步操作；它改过的文件以行级 diff 展示，对 Vault 内文件的局部编辑可以一键撤销。
 
 > ⚠️ **仅桌面端**（Windows / macOS），需要 Obsidian 1.7.2+。Linux 暂不支持。
 
@@ -41,7 +41,7 @@ license: MIT
 
 | 能力 | 说明 |
 | --- | --- |
-| **两种后端** | **CodeBuddy CLI**（官方 CLI，或 WorkBuddy 桌面端内置的 CLI）与 **Hermes Agent**。两者都通过 ACP 运行，工具调用、批准卡、思考过程、上下文用量、会话分叉都可用。Hermes 使用远程 gateway，或本机 CLI 无法使用且你确认后，才会改用不弹批准卡的轻量模式。实验性支持 Claude Code、Kimi Code 等[其他智能体](#其他智能体acp实验性) |
+| **两种后端** | 官方 **CodeBuddy CLI** 与 **Hermes Agent**。两者都通过 ACP 运行，工具调用、批准卡、思考过程、上下文用量、会话分叉都可用。Hermes 使用远程 gateway，或本机 CLI 无法使用且你确认后，才会改用不弹批准卡的轻量模式。实验性支持 Claude Code、Kimi Code 等[其他智能体](#其他智能体acp实验性) |
 | **流式对话** | 侧栏或主编辑区的全宽面板；思考过程和工具调用卡片可折叠；完整的 Markdown 渲染 |
 | **`@` 引用** | 一条消息里同时带上笔记、任意文件、子代理和 MCP 服务器；笔记里选中的文字自动作为上下文 |
 | **`/` 命令与 Skills** | 内置命令、提示词模板、已安装的 WorkBuddy / CodeBuddy Skills 和 Vault 里的自定义命令；其他 `/命令` 原样转给 CLI |
@@ -78,11 +78,10 @@ license: MIT
 | 后端 | 适合 | 账号与额度 | 需要 |
 | --- | --- | --- | --- |
 | 官方 CodeBuddy CLI（推荐） | 想用 CodeBuddy 的完整能力 | 你自己的 CodeBuddy 账号 | Node.js |
-| WorkBuddy 桌面端（国内版；国际版目前不可用，[见说明](#workbuddy-桌面端)） | 已经在用 WorkBuddy，不想另装 CLI | 沿用桌面端登录的账号与额度 | 桌面端保持登录并运行 |
 | Hermes Agent | 已在本机部署 Hermes Agent | Hermes 里配置的模型服务 | 本机 hermes CLI，或可访问的 Hermes gateway |
 | 其他智能体（ACP，实验性） | 已经在用 Claude Code、Kimi Code、Qwen Code 等 | 该智能体自己的账号 | 已安装并登录的智能体 |
 
-在 **设置 → Workbuddian → 后端连接 → 后端** 里选择 CodeBuddy、Hermes 或其他智能体（ACP）。前两种都属于 CodeBuddy 后端，区别只在用哪个 CLI。切换后端后需要重载插件才生效：按 Cmd/Ctrl + R 重新加载 Obsidian，或在第三方插件里关闭再启用 Workbuddian。
+在 **设置 → Workbuddian → 后端连接 → 后端** 里选择 CodeBuddy、Hermes 或其他智能体（ACP）。WorkBuddy 桌面端已不能使用，[见说明](#workbuddy-桌面端)。切换后端后需要重载插件才生效：按 Cmd/Ctrl + R 重新加载 Obsidian，或在第三方插件里关闭再启用 Workbuddian。
 
 ### 官方 CodeBuddy CLI
 
@@ -92,21 +91,17 @@ license: MIT
 
 ### WorkBuddy 桌面端
 
-> ⚠️ **国际版 WorkBuddy AI 5.12.4（Windows）和 5.12.5（macOS）目前不能聊天**：它不再允许插件使用它的账号发送聊天请求。插件能连上、能显示模型，但发消息时会提示改用其他后端。请改用[官方 CodeBuddy CLI](#官方-codebuddy-cli) 或 [Hermes Agent](#hermes-agent)。国内版 WorkBuddy 不受影响，5.13.2（macOS）实测可以正常聊天。
+> ⚠️ **不再支持：用 WorkBuddy 的账号聊天，会让 WorkBuddy 在几秒后退出登录。** 2026-12-27 在 Windows 上用国内版 5.13.2 实测两次，都是插件发出第一条消息后，服务器就作废了 WorkBuddy 的登录。国际版 WorkBuddy AI 则直接拒绝插件的聊天请求。所以插件不再连接 WorkBuddy，发消息时会说明原因。
+>
+> **2.9.0 及更早的版本没有这个保护。** 如果你一直通过 WorkBuddy 使用插件，请先更新，或改用其他后端。
 
-1. 安装并登录 WorkBuddy 桌面端，保持它在运行。
-2. 「CodeBuddy 路径」留空。没有装官方 CLI 时，插件自动使用 WorkBuddy 内置的 CLI，例如：
-   - Windows：`C:\Program Files\WorkBuddy\resources\app.asar.unpacked\cli\bin\codebuddy`
-   - macOS：`/Applications/WorkBuddy.app/Contents/Resources/app.asar.unpacked/cli/bin/codebuddy`
+改用官方 CodeBuddy CLI：
 
-   WorkBuddy 装在其他目录时，在「CodeBuddy 路径」里填写这个文件的完整路径。
-3. 不需要另装 Node.js，插件会使用 WorkBuddy 自带的运行时。内置 CLI 不支持一键登录，账号就是桌面端已登录的账号。
+1. 按上面的步骤安装[官方 CodeBuddy CLI](#官方-codebuddy-cli)。
+2. 如果「CodeBuddy 路径」里填的是 WorkBuddy 的路径，请清空。
+3. 在设置里点「登录 CodeBuddy」。这是单独的登录，不使用 WorkBuddy 桌面端的登录。
 
-需要注意：
-
-- 请正常打开 WorkBuddy，不要以管理员身份运行；否则插件连不上它，会提示 `E_SOCKET_FORBIDDEN`。
-- 这条路依赖 WorkBuddy 的内部接口，WorkBuddy 升级后可能需要插件跟进适配（见 [Issue #10](https://github.com/jiang198012/workbuddian/issues/10)）。
-- 走 WorkBuddy 原生账号通路时，回复可能在生成完后整段出现，而不是逐字显示。在 WorkBuddy 5.7.7 上测得单次请求约 50 秒、请求和响应约 640 KiB 的上限，很大的附件或很长的输出可能超限。
+已安装的 WorkBuddy Skills 仍然可以使用。如果以前运行过「安装 WorkBuddy 本地连接扩展」命令，那个组件已经没有用处，可以删除 `<WorkBuddy 配置目录>/extensions/workbuddian-warmup` 文件夹。
 
 ### Hermes Agent
 
@@ -205,8 +200,6 @@ agent 需要你做选择时，会在回复里弹出提问卡。一次可以有�
 | 连接方式 | 提问卡 |
 | --- | --- |
 | 官方 CodeBuddy CLI | 支持 |
-| WorkBuddy 桌面端，走原生账号通路 | 支持 |
-| WorkBuddy 桌面端，走 sidecar | 暂不支持 |
 | Hermes Agent | 暂不支持 |
 
 需要注意：
@@ -257,7 +250,7 @@ agent 需要你做选择时，会在回复里弹出提问卡。一次可以有�
 | --- | --- | --- | --- |
 | 通用 | 界面语言 | Auto（跟随 Obsidian；Obsidian 没设语言时跟随系统）/ 中文 / English | Auto |
 | 后端连接 | 后端 | CodeBuddy 或 Hermes | CodeBuddy |
-| | 登录方法 | 查看 CodeBuddy CLI、WorkBuddy 和 Hermes 怎样登录或设置 | — |
+| | 登录方法 | 查看 CodeBuddy CLI 和 Hermes 怎样登录或设置 | — |
 | | 运行模式 | 仅 Hermes：显示 ACP 完整版或 HTTP 轻量版，检测中显示「正在检测运行模式…」 | — |
 | | Hermes CLI 路径 | 仅 Hermes，留空自动发现 | 自动 |
 | | Gateway 地址 | 仅 Hermes，在「高级」折叠区；留空时自动发现，并始终按本机处理；填其他电脑的地址会直接使用轻量模式 | 自动 |
@@ -298,7 +291,6 @@ agent 需要你做选择时，会在回复里弹出提问卡。一次可以有�
 | 登录 CodeBuddy | 官方 CLI 的浏览器一键登录 |
 | 用 CodeBuddy 编辑选区 | 用选中文字发起编辑 |
 | Workbuddian编辑 | 选区上方的浮动编辑工具条（Ctrl/Cmd + Shift + E） |
-| 安装 WorkBuddy 本地连接扩展 | 通常不需要，见[安全与权限](#安全与权限) |
 
 ## 自动发现
 
@@ -309,7 +301,7 @@ agent 需要你做选择时，会在回复里弹出提问卡。一次可以有�
    - Windows：`%AppData%\npm\codebuddy.cmd`、`%ProgramFiles%\nodejs` 下的 `codebuddy.cmd`；
    - macOS：`~/.local/bin`、`~/.npm-global/bin`、`~/.volta/bin`、`~/bin`、`/usr/local/bin`、`/opt/homebrew/bin`、nvm / npm 前缀目录；
    - 以上都没有时查 `PATH`；
-3. WorkBuddy 内置 CLI：
+3. WorkBuddy 内置 CLI（只用来提示你它不能使用，不会启动）：
    - Windows：`%LocalAppData%\Programs\WorkBuddy`、`%ProgramFiles%\WorkBuddy`、`%ProgramFiles(x86)%\WorkBuddy`，以及 C / D / E 盘 `Program Files` 和 `Program Files (x86)` 下的 WorkBuddy；国际版的目录是 `WorkBuddyAI`，新版会再进入其中的 `versions\<版本>`；
    - macOS：`/Applications` 和 `~/Applications` 下的 `WorkBuddy.app`、`WorkBuddy AI.app`；
    - 都没有时查 `PATH`。
@@ -333,17 +325,14 @@ Workbuddian 会让本机的 AI agent 读写文件、执行命令，下面说明�
 
 **会访问什么**
 
-- 运行你本机的 CodeBuddy CLI、WorkBuddy 内置 CLI 或 hermes CLI，并在需要时启动 Hermes gateway。
+- 运行你本机的 CodeBuddy CLI 或 hermes CLI，并在需要时启动 Hermes gateway。
 - 读取文件通常不弹批准卡：CLI 默认放行读取，包括 Vault 外的路径。使用 CodeBuddy 后端时，写入、编辑、执行命令、调用 MCP 前，需要你在批准卡上确认；Hermes 后端的例外见[批准卡与权限模式](#批准卡与权限模式)。
-- 走 WorkBuddy 桌面端时，通过 WorkBuddy 的本地接口使用它已登录的账号。插件不读取、不复制、不解密 WorkBuddy 的登录凭据。
 
 **什么时候会联网或在后台运行**
 
 - Obsidian 加载插件时就会启动后端进程，用来获取模型列表；插件不会发送用于预热的对话。
 - Hermes：gateway 没在运行时，插件在后台启动 `hermes gateway run`，Obsidian 退出后它会继续运行。
-- WorkBuddy 桌面端：需要时插件会自动打开 WorkBuddy。
 - 开启「自动生成会话标题」后，首轮回复结束时会额外请求一次标题。
-- 「安装 WorkBuddy 本地连接扩展」命令会在你确认后，把一个组件写入 `<WorkBuddy 配置目录>/extensions/workbuddian-warmup`，随 WorkBuddy 常驻，只用于唤起 WorkBuddy 的本地任务服务。从 2.6.14 起通常不需要它，插件也不会自动安装。
 
 **怎么授权**
 
@@ -359,19 +348,16 @@ Workbuddian 会让本机的 AI agent 读写文件、执行命令，下面说明�
 ## 故障排查
 
 **提示「CodeBuddy 未登录」？**
-官方 CLI：在设置里点「登录 CodeBuddy」完成浏览器登录。WorkBuddy 内置 CLI：确认桌面端已登录并在运行；这条路不支持一键登录。
+在设置里点「登录 CodeBuddy」，完成浏览器登录。
 
-**只装了 WorkBuddy 桌面端，检测不到 CLI？**
-WorkBuddy 装在默认目录以外时，在「CodeBuddy 路径」里填 `<安装目录>\resources\app.asar.unpacked\cli\bin\codebuddy`（macOS 为 `.app/Contents/Resources/...`）。
-
-**提示 `E_SOCKET_FORBIDDEN`，或 WorkBuddy 本地代理拒绝连接？**
-WorkBuddy 很可能以管理员身份运行，而 Obsidian 不是。完全退出 WorkBuddy（包括托盘图标），再正常打开。
+**提示「插件不再使用 WorkBuddy 的账号」，或 WorkBuddy 用着用着退出了登录？**
+用 WorkBuddy 的账号聊天会让它退出登录，请改用官方 CodeBuddy CLI 或其他后端，见 [WorkBuddy 桌面端](#workbuddy-桌面端)。已经装了官方 CLI 还有这个提示时，清空「CodeBuddy 路径」。
 
 **Hermes 一直是轻量模式？**
 先看设置里「运行模式」的提示：远程 gateway 地址只能用轻量模式；如果是你确认改用的，重新加载插件，或修改「Hermes CLI 路径」、Gateway 地址后会重新检测。本机 CLI 无法使用时，检查「Hermes CLI 路径」，在终端运行 `hermes acp --check` 确认能通过，然后重新发送。
 
 **找不到 Node.js？**
-只有官方 CLI 等需要 Node 的情况才会遇到。安装 Node.js，或在「手动指定 Node.js 路径」里填 node 的完整路径。走 WorkBuddy 内置 CLI 时不需要 Node。
+只有官方 CLI 等需要 Node 的情况才会遇到。安装 Node.js，或在「手动指定 Node.js 路径」里填 node 的完整路径。
 
 **回复显示「本轮中断：refusal（…）」？**
 括号里是服务端给出的原因（例如额度、模型不可用）。按原因处理；如果怀疑是插件问题，请带上 `[WB]` 日志提 issue。
@@ -401,7 +387,7 @@ npm test       # 运行测试（jest）
 
 ## 相关项目
 
-- **CodeBuddy / WorkBuddy**：本插件 CodeBuddy 后端所用的 CLI。
+- **CodeBuddy**：本插件 CodeBuddy 后端所用的 CLI。
 - **Hermes Agent**：本插件 Hermes 后端所用的 agent。
 - **Claudian**（MIT）：在 Obsidian 里使用 Claude Code 的同类插件，Workbuddian 的界面参考了它的设计模式（没有拷贝代码）。
 - **BuddyBridge**（MIT）：早期版本的部分基础代码曾参考或使用它的实现，当前版本已独立重构。

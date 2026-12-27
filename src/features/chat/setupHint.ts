@@ -60,7 +60,7 @@ export function renderSetupHint(view: WorkbuddianChatView): void {
             });
         } else {
             addButton('action', t(hint.checking ? 'setup.checking' : 'setup.recheck'), () => void recheck(view));
-            if (issue === 'missing') addButton('settings', t('setup.openSettings'), () => openWorkbuddianSettings(view));
+            if (issue === 'missing' || issue === 'workbuddy') addButton('settings', t('setup.openSettings'), () => openWorkbuddianSettings(view));
         }
     }
 
