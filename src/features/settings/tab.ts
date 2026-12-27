@@ -180,7 +180,7 @@ export class WorkbuddianSettingTab extends PluginSettingTab {
             const preset = ACP_AGENT_PRESETS.find((p) => p.command === settings.acpCommand);
             new Setting(containerEl)
                 .setName(t('acp.agent'))
-                .setDesc(preset ? t('acp.presetDesc').replace('{install}', preset.install).replace('{login}', preset.login) : t('acp.customDesc'))
+                .setDesc(preset ? t('acp.presetDesc').replace('{install}', preset.install).replace('{login}', preset.login) + (preset.note ? t(preset.note) : '') : t('acp.customDesc'))
                 .addDropdown(dropdown => dropdown
                     .addOptions({ ...Object.fromEntries(ACP_AGENT_PRESETS.map((p) => [p.command, p.tested ? p.name : p.name + t('acp.untested')])), '': t('acp.custom') })
                     .setValue(preset?.command ?? '')

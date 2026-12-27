@@ -7,11 +7,13 @@ export interface AcpAgentPreset {
     login: string;
     /** 用真实程序跑通过全部流程（模型服务是本机模拟的，没有用真实账号） */
     tested?: boolean;
+    /** 只针对这个智能体的提醒（i18n 键） */
+    note?: string;
 }
 
 /** 命令名和参数以各项目当前的官方说明为准（2026-12-26 核对） */
 export const ACP_AGENT_PRESETS: readonly AcpAgentPreset[] = [
-    { name: 'Claude Code', command: 'claude-agent-acp', install: 'npm i -g @agentclientprotocol/claude-agent-acp', login: 'claude', tested: true },
+    { name: 'Claude Code', command: 'claude-agent-acp', install: 'npm i -g @agentclientprotocol/claude-agent-acp', login: 'claude', tested: true, note: 'acp.claudeNote' },
     { name: 'Codex', command: 'codex-acp', install: 'npm i -g @agentclientprotocol/codex-acp', login: 'codex login' },
     { name: 'Kimi Code', command: 'kimi acp', install: 'npm i -g @moonshot-ai/kimi-code', login: 'kimi', tested: true },
     { name: 'Qwen Code', command: 'qwen --acp', install: 'npm i -g @qwen-code/qwen-code', login: 'qwen', tested: true },

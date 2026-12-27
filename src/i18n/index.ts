@@ -86,6 +86,7 @@ export const STRINGS: Record<string, { zh: string; en: string; [lang: string]: s
     'acp.untested': { zh: '（未验证）', en: ' (untested)' },
     'acp.custom': { zh: '自定义命令', en: 'Custom command' },
     'acp.presetDesc': { zh: '实验性。首次使用前，先在终端运行 {install} 安装，再运行 {login} 登录或配置。笔记内容会发给它使用的模型服务，费用算在它的账号上。', en: 'Experimental. Before first use, install it in a terminal with {install}, then sign in or set it up with {login}. Note content goes to the model service it uses, billed to its account.' },
+    'acp.claudeNote': { zh: '登录时建议选 Claude Console（按 API 计费），能否用订阅账号以 Anthropic 的条款为准。', en: ' We suggest signing in with Claude Console (billed as API usage); whether you may use a subscription depends on Anthropic\'s terms.' },
     'acp.customDesc': { zh: '实验性。填写任何支持 ACP（stdio）的智能体的启动命令。笔记内容会发给它使用的模型服务，费用算在它的账号上。', en: 'Experimental. Enter the start command of any agent that supports ACP over stdio. Note content goes to the model service it uses, billed to its account.' },
     'acp.command': { zh: '启动命令', en: 'Start command' },
     'acp.commandDesc': { zh: '命令名或完整路径，后面可以跟参数；路径里有空格时加引号。找不到命令时，填完整路径。', en: 'A command name or full path, with optional arguments. Quote paths that contain spaces. If the command is not found, enter its full path.' },

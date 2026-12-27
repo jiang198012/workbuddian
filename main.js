@@ -116,6 +116,7 @@ var init_i18n = __esm({
       "acp.untested": { zh: "\uFF08\u672A\u9A8C\u8BC1\uFF09", en: " (untested)" },
       "acp.custom": { zh: "\u81EA\u5B9A\u4E49\u547D\u4EE4", en: "Custom command" },
       "acp.presetDesc": { zh: "\u5B9E\u9A8C\u6027\u3002\u9996\u6B21\u4F7F\u7528\u524D\uFF0C\u5148\u5728\u7EC8\u7AEF\u8FD0\u884C {install} \u5B89\u88C5\uFF0C\u518D\u8FD0\u884C {login} \u767B\u5F55\u6216\u914D\u7F6E\u3002\u7B14\u8BB0\u5185\u5BB9\u4F1A\u53D1\u7ED9\u5B83\u4F7F\u7528\u7684\u6A21\u578B\u670D\u52A1\uFF0C\u8D39\u7528\u7B97\u5728\u5B83\u7684\u8D26\u53F7\u4E0A\u3002", en: "Experimental. Before first use, install it in a terminal with {install}, then sign in or set it up with {login}. Note content goes to the model service it uses, billed to its account." },
+      "acp.claudeNote": { zh: "\u767B\u5F55\u65F6\u5EFA\u8BAE\u9009 Claude Console\uFF08\u6309 API \u8BA1\u8D39\uFF09\uFF0C\u80FD\u5426\u7528\u8BA2\u9605\u8D26\u53F7\u4EE5 Anthropic \u7684\u6761\u6B3E\u4E3A\u51C6\u3002", en: " We suggest signing in with Claude Console (billed as API usage); whether you may use a subscription depends on Anthropic's terms." },
       "acp.customDesc": { zh: "\u5B9E\u9A8C\u6027\u3002\u586B\u5199\u4EFB\u4F55\u652F\u6301 ACP\uFF08stdio\uFF09\u7684\u667A\u80FD\u4F53\u7684\u542F\u52A8\u547D\u4EE4\u3002\u7B14\u8BB0\u5185\u5BB9\u4F1A\u53D1\u7ED9\u5B83\u4F7F\u7528\u7684\u6A21\u578B\u670D\u52A1\uFF0C\u8D39\u7528\u7B97\u5728\u5B83\u7684\u8D26\u53F7\u4E0A\u3002", en: "Experimental. Enter the start command of any agent that supports ACP over stdio. Note content goes to the model service it uses, billed to its account." },
       "acp.command": { zh: "\u542F\u52A8\u547D\u4EE4", en: "Start command" },
       "acp.commandDesc": { zh: "\u547D\u4EE4\u540D\u6216\u5B8C\u6574\u8DEF\u5F84\uFF0C\u540E\u9762\u53EF\u4EE5\u8DDF\u53C2\u6570\uFF1B\u8DEF\u5F84\u91CC\u6709\u7A7A\u683C\u65F6\u52A0\u5F15\u53F7\u3002\u627E\u4E0D\u5230\u547D\u4EE4\u65F6\uFF0C\u586B\u5B8C\u6574\u8DEF\u5F84\u3002", en: "A command name or full path, with optional arguments. Quote paths that contain spaces. If the command is not found, enter its full path." },
@@ -5806,7 +5807,7 @@ var HermesProvider = class {
 
 // src/shared/acpAgents.ts
 var ACP_AGENT_PRESETS = [
-  { name: "Claude Code", command: "claude-agent-acp", install: "npm i -g @agentclientprotocol/claude-agent-acp", login: "claude", tested: true },
+  { name: "Claude Code", command: "claude-agent-acp", install: "npm i -g @agentclientprotocol/claude-agent-acp", login: "claude", tested: true, note: "acp.claudeNote" },
   { name: "Codex", command: "codex-acp", install: "npm i -g @agentclientprotocol/codex-acp", login: "codex login" },
   { name: "Kimi Code", command: "kimi acp", install: "npm i -g @moonshot-ai/kimi-code", login: "kimi", tested: true },
   { name: "Qwen Code", command: "qwen --acp", install: "npm i -g @qwen-code/qwen-code", login: "qwen", tested: true },
@@ -10804,7 +10805,7 @@ var WorkbuddianSettingTab = class extends import_obsidian12.PluginSettingTab {
         await this.plugin.saveSettings();
       };
       const preset = ACP_AGENT_PRESETS.find((p) => p.command === settings.acpCommand);
-      new import_obsidian12.Setting(containerEl).setName(t("acp.agent")).setDesc(preset ? t("acp.presetDesc").replace("{install}", preset.install).replace("{login}", preset.login) : t("acp.customDesc")).addDropdown((dropdown) => {
+      new import_obsidian12.Setting(containerEl).setName(t("acp.agent")).setDesc(preset ? t("acp.presetDesc").replace("{install}", preset.install).replace("{login}", preset.login) + (preset.note ? t(preset.note) : "") : t("acp.customDesc")).addDropdown((dropdown) => {
         var _a2;
         return dropdown.addOptions({ ...Object.fromEntries(ACP_AGENT_PRESETS.map((p) => [p.command, p.tested ? p.name : p.name + t("acp.untested")])), "": t("acp.custom") }).setValue((_a2 = preset == null ? void 0 : preset.command) != null ? _a2 : "").onChange(async (command) => {
           settings.model = "auto";
