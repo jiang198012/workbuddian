@@ -18,7 +18,7 @@ project: Workbuddian
 domain: Obsidian plugin / AI chat / local AI agent / Hermes Agent / CodeBuddy CLI / WorkBuddy
 audience: Obsidian desktop users (Windows / macOS)
 runtime: Obsidian 1.7.2+; CodeBuddy CLI or Hermes Agent
-status: stable (2.9.1)
+status: stable (2.9.2)
 license: MIT
 -->
 
@@ -372,7 +372,7 @@ Not yet; only Windows and macOS desktop are supported.
 
 ## Latest release
 
-**2.9.1**: stops using the WorkBuddy account, because chatting with it signs WorkBuddy out. If you use the plugin through WorkBuddy, switch to the official CodeBuddy CLI, Hermes or another agent after updating; [here is how](#workbuddy-desktop-app). Coming from 2.8.0 or earlier, you also get the approval card security fix from 2.9.0, so please update soon.
+**2.9.2**: reminds you to quit WorkBuddy completely before you use the plugin, because using the same account in both can sign you out of both. Since 2.9.1 the plugin no longer uses the WorkBuddy account; switch to the official CodeBuddy CLI, Hermes or another agent ([here is how](#workbuddy-desktop-app)). Coming from 2.8.0 or earlier, you also get the approval card security fix from 2.9.0, so please update soon.
 
 See [CHANGELOG.md](CHANGELOG.md) for the full version history.
 
