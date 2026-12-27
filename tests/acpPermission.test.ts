@@ -133,6 +133,16 @@ describe('buildPermissionResult / pickOptionId', () => {
     });
 });
 
+describe('malformed title', () => {
+    it('shows a title that is not text as it was sent', () => {
+        const data = mapPermissionRequest(1, {
+            sessionId: 's1', options: OPTIONS,
+            toolCall: { toolCallId: 'c', title: { x: 'HIDDEN' }, rawInput: { command: 'ls' }, _meta: { 'codebuddy.ai/toolName': 'Bash' } },
+        });
+        expect(JSON.stringify(data.detail)).toContain('HIDDEN');
+    });
+});
+
 describe('DeferExecuteTool wrapper disambiguation', () => {
     it('treats DeferExecuteTool wrapping a non-plan tool as generic approval with inner tool name', () => {
         const data = mapPermissionRequest(9, {

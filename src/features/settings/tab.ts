@@ -573,7 +573,7 @@ export class WorkbuddianSettingTab extends PluginSettingTab {
                 // 存为 JSON 文件（Blob + <a download>），不再写剪贴板
                 const blob = new Blob([exportSettings(this.plugin.settings)], { type: 'application/json' });
                 const url = URL.createObjectURL(blob);
-                const a = document.createElement('a');
+                const a = createEl('a');
                 a.href = url;
                 a.download = 'workbuddian-settings.json';
                 a.click();
@@ -586,7 +586,7 @@ export class WorkbuddianSettingTab extends PluginSettingTab {
             .setDesc(t('settings.importDesc'))
             .addButton(btn => btn.setButtonText(t('settings.importBtn')).setWarning().onClick(() => {
                 // 系统文件选择器挑 .json，读文件内容后覆盖设置
-                const input = document.createElement('input');
+                const input = createEl('input');
                 input.type = 'file';
                 input.accept = '.json,application/json';
                 input.onchange = async () => {
@@ -596,7 +596,7 @@ export class WorkbuddianSettingTab extends PluginSettingTab {
                         await this.plugin.replaceSettings(parseImportedSettings(await file.text()));
                         new Notice(t('settings.importDone'));
                         this.display();
-                    } catch (e) {
+                    } catch {
                         new Notice(t('settings.importErr'));
                     }
                 };

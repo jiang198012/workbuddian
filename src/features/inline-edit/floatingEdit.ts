@@ -99,8 +99,8 @@ export class FloatingInlineEdit {
         this.outsideClickHandler = (e: MouseEvent) => {
             if (this.el && !this.el.contains(e.target as Node)) this.close();
         };
-        setTimeout(() => document.addEventListener('mousedown', this.outsideClickHandler), 100);
-        setTimeout(() => input.focus(), 50);
+        window.setTimeout(() => document.addEventListener('mousedown', this.outsideClickHandler), 100);
+        window.setTimeout(() => input.focus(), 50);
         return true;
     }
 

@@ -48,7 +48,7 @@ function definition(value: unknown): Record<string, unknown> {
         if (sourceReasoning.summary !== undefined) reasoning.summary = text(sourceReasoning.summary, 64);
         if (sourceReasoning.canDisableThinking !== undefined) reasoning.canDisableThinking = boolean(sourceReasoning.canDisableThinking);
         if (sourceReasoning.supportedEfforts !== undefined) {
-            const values = sourceReasoning.supportedEfforts;
+            const values = sourceReasoning.supportedEfforts as string[];
             if (!Array.isArray(values) || values.length > efforts.length || values.some(value => !efforts.includes(value))) throw new Error(failure);
             reasoning.supportedEfforts = [...values];
         }

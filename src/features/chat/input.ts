@@ -1,3 +1,6 @@
+import * as fs from 'fs';
+import * as path from 'path';
+import { clipboard, nativeImage, webUtils } from 'electron';
 import { getAllTags, Menu, Notice, setIcon, setTooltip, TFile } from 'obsidian';
 import { getErrorMessage, DEFAULT_CONTEXT_WINDOW_SIZE, type ChatMessage, type ConversationWorkspace } from '../../types';
 import { extractAtQuery, parseAtReferences, removeAtReference } from '../../shared/atReferences';
@@ -14,7 +17,7 @@ import { findTemplate, filterTemplates } from '../../shared/promptTemplates';
 import { buildVaultStats } from '../../shared/vaultStats';
 import { fileBasename, buildAttachmentBlock, attachmentDirs, isAbsolutePath, isPathInsideVault } from '../../shared/attachments';
 import { parseFileChange, type FileEdit, type FileWrite } from '../../shared/toolDetail';
-import { lineDiff, type DiffLine } from '../../shared/lineDiff';
+import { lineDiff } from '../../shared/lineDiff';
 import { toolIconName, toolsHeaderText } from '../../shared/toolSummary';
 import { renderDiffRows } from '../../shared/diffRows';
 import { approvalButtons, pickOptionId, type PermissionCardData, type PermissionDetail } from '../../providers/acp/permission';
@@ -252,10 +255,9 @@ export function thumbSrc(view: WorkbuddianChatView, absPath: string): string {
     if (cached !== undefined) return cached;
     let result = '';
     try {
-        const fs = require('fs');
         if (fs.statSync(absPath).size <= MAX_THUMB_SOURCE_BYTES) {
-            const buf = fs.readFileSync(absPath) as Buffer;
-            const ext = require('path').extname(absPath);
+            const buf = fs.readFileSync(absPath);
+            const ext = path.extname(absPath);
             result = `data:${mimeForExt(ext)};base64,${buf.toString('base64')}`;
         }
     } catch {
@@ -273,8 +275,7 @@ export function thumbSrc(view: WorkbuddianChatView, absPath: string): string {
  */
 function undoEdit(change: FileEdit, btn: HTMLButtonElement) {
     try {
-        const fs = require('fs');
-        const content = fs.readFileSync(change.path, 'utf8') as string;
+        const content = fs.readFileSync(change.path, 'utf8');
         const idx = content.indexOf(change.newText);
         if (idx === -1) {
             new Notice(t('tool.undoStale'));
@@ -626,8 +627,7 @@ function attachmentPath(f: File): string {
     const legacy = (f as File & { path?: string }).path;
     if (legacy) return legacy;
     try {
-        const electron = require('electron') as { webUtils?: { getPathForFile?: (file: File) => string } };
-        return electron.webUtils?.getPathForFile?.(f) ?? '';
+        return webUtils?.getPathForFile(f) ?? '';
     } catch {
         return '';
     }
@@ -635,7 +635,7 @@ function attachmentPath(f: File): string {
 
 /** 打开系统文件选择器挑任意文件，把绝对路径加入待发送附件 */
 export function openAttachmentPicker(view: WorkbuddianChatView) {
-    const input = document.createElement('input');
+    const input = createEl('input');
     input.type = 'file';
     input.multiple = true;
     input.onchange = () => {
@@ -654,10 +654,6 @@ async function savePastedImage(view: WorkbuddianChatView, file: File, mime: stri
     let ext = extForMime(mime);
     if (mime === 'image/tiff') {
         try {
-            // 与 attachmentPath 同款内联结构类型：electron 无类型声明，不进依赖
-            const { nativeImage } = require('electron') as {
-                nativeImage: { createFromBuffer(b: Buffer): { toPNG(): Buffer } };
-            };
             bytes = new Uint8Array(nativeImage.createFromBuffer(Buffer.from(bytes)).toPNG());
             ext = '.png';
         } catch {
@@ -676,17 +672,9 @@ async function savePastedImage(view: WorkbuddianChatView, file: File, mime: stri
  */
 function pasteNativeClipboardImage(view: WorkbuddianChatView): boolean {
     try {
-        // 与 attachmentPath 同款内联结构类型：electron 无类型声明，不进依赖
-        const electron = require('electron') as {
-            clipboard?: {
-                readImage(): { isEmpty(): boolean; toPNG(): Buffer };
-                read(format: string): string;
-            };
-        };
-        const clip = electron.clipboard;
-        if (!clip) return false;
+        if (!clipboard) return false;
         // 1) 原生图像（截图等）：直接落成 PNG
-        const img = clip.readImage();
+        const img = clipboard.readImage();
         if (!img.isEmpty()) {
             const seq = `${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
             const p = writeImageFile(pastedDir(view), new Uint8Array(img.toPNG()), pastedImageName(seq, '.png'));
@@ -696,7 +684,7 @@ function pasteNativeClipboardImage(view: WorkbuddianChatView): boolean {
             return true;
         }
         // 2) Finder 复制的图片文件：按 handleDrop 语义以原路径入附件
-        const fileUrl = clip.read('public.file-url');
+        const fileUrl = clipboard.read('public.file-url');
         if (fileUrl) {
             const p = decodeURIComponent(fileUrl.replace(/^file:\/\//, ''));
             if (isImagePath(p)) {
@@ -1172,7 +1160,7 @@ export async function sendText(view: WorkbuddianChatView, text: string, permissi
         }
         const msgEl = view.streamingRow;
         const streamingBubble = msgEl.querySelector('.workbuddian-bubble');
-        if (!(streamingBubble instanceof HTMLElement)) {
+        if (!streamingBubble?.instanceOf(HTMLElement)) {
             throw new Error(t('input.bubbleNotFound'));
         }
 
@@ -1239,7 +1227,7 @@ export async function sendText(view: WorkbuddianChatView, text: string, permissi
                 firstChunk = false;
                 // 移除思考指示器
                 const thinking = bubble.querySelector('.workbuddian-thinking');
-                if (thinking instanceof HTMLElement) {
+                if (thinking?.instanceOf(HTMLElement)) {
                     thinking.addClass('workbuddian-thinking-fadeout');
                     await new Promise(r => window.setTimeout(r, 200));
                     thinking.remove();
@@ -1251,7 +1239,7 @@ export async function sendText(view: WorkbuddianChatView, text: string, permissi
             if (chunk.type === 'thinking') {
                 thinkingContent += chunk.content;
                 let block = bubble.querySelector('.workbuddian-thinking-block');
-                if (!(block instanceof HTMLElement)) {
+                if (!block?.instanceOf(HTMLElement)) {
                     block = bubble.createDiv({ cls: 'workbuddian-thinking-block' });
                     const header = block.createDiv({ cls: 'workbuddian-thinking-header' });
                     const icon = header.createSpan({ cls: 'workbuddian-thinking-header-icon' });
@@ -1267,7 +1255,7 @@ export async function sendText(view: WorkbuddianChatView, text: string, permissi
                     });
                 }
                 const body = block.querySelector('.workbuddian-thinking-body');
-                if (body instanceof HTMLElement) {
+                if (body?.instanceOf(HTMLElement)) {
                     body.setText(thinkingContent);
                 }
             } else if (chunk.type === 'tool') {
@@ -1280,7 +1268,7 @@ export async function sendText(view: WorkbuddianChatView, text: string, permissi
                     }
                 }
                 let toolsBlock = bubble.querySelector('.workbuddian-tools-block');
-                if (!(toolsBlock instanceof HTMLElement)) {
+                if (!toolsBlock?.instanceOf(HTMLElement)) {
                     toolsBlock = bubble.createDiv({ cls: 'workbuddian-tools-block' });
                     const hdr = toolsBlock.createDiv({
                         cls: 'workbuddian-tools-header',
@@ -1293,7 +1281,7 @@ export async function sendText(view: WorkbuddianChatView, text: string, permissi
 
                     const toggleTools = () => {
                         const list = toolsBlock.querySelector('.workbuddian-tools-list');
-                        if (list instanceof HTMLElement) {
+                        if (list?.instanceOf(HTMLElement)) {
                             const hidden = list.hasClass('workbuddian-hidden');
                             list.toggleClass('workbuddian-hidden', !hidden);
                             chevron.textContent = hidden ? '▾' : '▸';
@@ -1310,7 +1298,7 @@ export async function sendText(view: WorkbuddianChatView, text: string, permissi
                     toolsBlock.createDiv({ cls: 'workbuddian-tools-list workbuddian-hidden' });
                 }
                 const list = toolsBlock.querySelector('.workbuddian-tools-list');
-                if (list instanceof HTMLElement) {
+                if (list?.instanceOf(HTMLElement)) {
                     const toolName = chunk.toolName || '';
                     const toolDetail = chunk.toolDetail || '';
                     // completed chunk 的 toolDetail 是 JSON 快照：行文本只留路径，JSON 仅供 parseFileChange
@@ -1485,11 +1473,11 @@ export async function sendText(view: WorkbuddianChatView, text: string, permissi
         // 清理占位的思考指示器：正常情况下已在首个 chunk 到达时移除（见上方 firstChunk 分支），
         // 这里是零 chunk（例如流式一开始就报错）场景的兜底
         const thinkingPlaceholder = streamingBubble.querySelector('.workbuddian-thinking');
-        if (thinkingPlaceholder instanceof HTMLElement) {
+        if (thinkingPlaceholder?.instanceOf(HTMLElement)) {
             thinkingPlaceholder.remove();
         }
         const thinkingLabel = streamingBubble.querySelector('.workbuddian-thinking-header-text');
-        if (thinkingLabel instanceof HTMLElement) {
+        if (thinkingLabel?.instanceOf(HTMLElement)) {
             thinkingLabel.setText(t('input.thought'));
         }
         // renderMessages 原本顺带做的两件事，跳过它之后须显式补上：刷新用量圆环、滚到底部

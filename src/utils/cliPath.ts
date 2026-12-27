@@ -210,7 +210,7 @@ export function isOfficialCodebuddyCli(scriptPath: string): boolean {
     let realPath = npmPackageScript(scriptPath);
     try { realPath = fs.realpathSync(realPath); } catch { /* 尚未安装或 PATH 裸命令 */ }
     try {
-        const product = JSON.parse(fs.readFileSync(path.join(path.dirname(realPath), '..', 'product.json'), 'utf8'));
+        const product = JSON.parse(fs.readFileSync(path.join(path.dirname(realPath), '..', 'product.json'), 'utf8')) as { productName?: string; authentication?: { id?: string } } | null;
         return product?.productName === 'CodeBuddy'
             || product?.authentication?.id === 'Tencent-Cloud.coding-copilot';
     } catch { return false; }
@@ -221,7 +221,8 @@ export function cliPackageVersion(scriptPath: string): string {
     let realPath = npmPackageScript(scriptPath);
     try { realPath = fs.realpathSync(realPath); } catch { /* 尚未安装或 PATH 裸命令 */ }
     try {
-        return String(JSON.parse(fs.readFileSync(path.join(path.dirname(realPath), '..', 'package.json'), 'utf8')).version ?? '');
+        const pkg = JSON.parse(fs.readFileSync(path.join(path.dirname(realPath), '..', 'package.json'), 'utf8')) as { version?: string };
+        return String(pkg.version ?? '');
     } catch { return ''; }
 }
 
@@ -231,7 +232,7 @@ export function isWorkbuddyBundledCli(scriptPath: string): boolean {
     try { realPath = fs.realpathSync(scriptPath); } catch { /* 尚未安装或 PATH 裸命令 */ }
     if (/[\\/]WorkBuddy(?:\.app[\\/]Contents)?[\\/]Resources[\\/]app\.asar\.unpacked[\\/]cli[\\/]/i.test(realPath)) return true;
     try {
-        const product = JSON.parse(fs.readFileSync(path.join(path.dirname(realPath), '..', 'product.json'), 'utf8'));
+        const product = JSON.parse(fs.readFileSync(path.join(path.dirname(realPath), '..', 'product.json'), 'utf8')) as { productName?: string; authentication?: { id?: string } } | null;
         return ['WorkBuddy', 'WorkBuddy AI'].includes(product?.productName)
             || ['workbuddy-desktop', 'workbuddy-desktop-ai'].includes(product?.authentication?.id);
     } catch { return false; }

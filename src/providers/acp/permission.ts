@@ -100,7 +100,7 @@ function completeDetail(
     const rest = raw && typeof raw === 'object' && !Array.isArray(raw)
         ? Object.fromEntries(Object.entries(raw).filter(([key, value]) => !(key in shown && shown[key] === value) || (key === 'content' && !value))) : raw;
     const extra = joinLines([
-        toolCall.title !== toolName ? clip(String(toolCall.title ?? ''), 500) : '',
+        toolCall.title !== toolName ? clip(typeof toolCall.title === 'string' ? toolCall.title : rawText(toolCall.title), 500) : '',
         clip(rawText(rest), 8000),
         clip(joinLines(items(toolCall.locations).map((l) => l.path).filter((path) => path !== shown.path)), 2000),
         ...describeContent(items(toolCall.content).filter((c) => !(detail.kind === 'edit' && c.type === 'diff'

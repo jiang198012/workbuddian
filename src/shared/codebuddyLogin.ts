@@ -117,7 +117,7 @@ export async function startCodebuddyLoginServer(opts: StartLoginServerOptions): 
     let disposed = false;
     let ready = false;
     let output = '';
-    let timer: ReturnType<typeof setTimeout> | undefined;
+    let timer: number | undefined;
 
     const exit = new Promise<void>((resolve) => {
         child.once('close', () => resolve());
@@ -127,13 +127,13 @@ export async function startCodebuddyLoginServer(opts: StartLoginServerOptions): 
     const dispose = async (): Promise<void> => {
         if (disposed) return;
         disposed = true;
-        if (timer) clearTimeout(timer);
+        if (timer) window.clearTimeout(timer);
         opts.signal?.removeEventListener('abort', onAbort);
         if (child.exitCode === null && !child.killed) {
             try { child.kill('SIGTERM'); } catch { /* 已退出 */ }
             await Promise.race([
                 exit,
-                new Promise<void>((resolve) => setTimeout(resolve, 3_000)),
+                new Promise<void>((resolve) => window.setTimeout(resolve, 3_000)),
             ]);
             if (child.exitCode === null) { try { child.kill('SIGKILL'); } catch { /* 已退出 */ } }
         }
@@ -151,7 +151,7 @@ export async function startCodebuddyLoginServer(opts: StartLoginServerOptions): 
             void dispose();
             reject(new Error(message));
         };
-        timer = setTimeout(() => fail('CodeBuddy 登录服务启动超时（30 秒）'), timeoutMs);
+        timer = window.setTimeout(() => fail('CodeBuddy 登录服务启动超时（30 秒）'), timeoutMs);
 
         const consume = (text: string) => {
             if (ready) return;
@@ -159,11 +159,11 @@ export async function startCodebuddyLoginServer(opts: StartLoginServerOptions): 
             const parsed = parseLoginServerOutput(output);
             if (!parsed.endpoint || !parsed.webUiUrl) return;
             ready = true;
-            if (timer) clearTimeout(timer);
+            if (timer) window.clearTimeout(timer);
             // Web UI 的 ?password= 同时是网关密码；换成 Bearer token 后才能连 ACP。
             exchangeLoginToken(parsed.endpoint, parsed.webUiUrl).then((authToken) => {
                 resolve({ endpoint: parsed.endpoint!, url: parsed.webUiUrl!, authToken, dispose });
-            }, (error) => {
+            }, (error: Error) => {
                 void dispose();
                 reject(error);
             });
@@ -277,11 +277,11 @@ export async function probeCodebuddyLogin(
     const pending = new Map<number, {
         resolve(value: unknown): void;
         reject(error: Error): void;
-        timer: ReturnType<typeof setTimeout>;
+        timer: number;
     }>();
     let nextId = 1;
     const settleAll = (error: Error) => {
-        for (const entry of pending.values()) { clearTimeout(entry.timer); entry.reject(error); }
+        for (const entry of pending.values()) { window.clearTimeout(entry.timer); entry.reject(error); }
         pending.clear();
     };
     try {
@@ -289,20 +289,20 @@ export async function probeCodebuddyLogin(
             ? { Authorization: `Bearer ${authToken}`, 'x-codebuddy-web-ui': '1' }
             : {};
         connection = await WorkbuddyHostConnection.connect(endpoint, (message) => {
-            const rec = message as { id?: unknown; error?: { message?: unknown }; result?: unknown };
+            const rec = message as { id?: unknown; error?: { message?: string }; result?: unknown };
             const id = typeof rec.id === 'number' ? rec.id : null;
             if (id === null) return;
             const entry = pending.get(id);
             if (!entry) return;
             pending.delete(id);
-            clearTimeout(entry.timer);
+            window.clearTimeout(entry.timer);
             if (rec.error) entry.reject(new Error(String(rec.error.message ?? 'acp rpc error')));
             else entry.resolve(rec.result);
         }, (error) => settleAll(error), extraHeaders);
 
         const request = (method: string, params: Record<string, unknown>): Promise<unknown> => new Promise((resolve, reject) => {
             const id = nextId++;
-            const timer = setTimeout(() => {
+            const timer = window.setTimeout(() => {
                 pending.delete(id);
                 reject(new Error(`${method} timeout`));
             }, timeoutMs);
@@ -312,7 +312,7 @@ export async function probeCodebuddyLogin(
                 const entry = pending.get(id);
                 if (!entry) return;
                 pending.delete(id);
-                clearTimeout(entry.timer);
+                window.clearTimeout(entry.timer);
                 reject(error as Error);
             });
         });
@@ -347,8 +347,8 @@ export interface WaitForLoginOptions {
 function delay(ms: number, signal?: AbortSignal): Promise<void> {
     if (signal?.aborted) return Promise.reject(new Error('cancelled'));
     return new Promise<void>((resolve, reject) => {
-        const timer = setTimeout(() => { cleanup(); resolve(); }, ms);
-        const onAbort = () => { clearTimeout(timer); cleanup(); reject(new Error('cancelled')); };
+        const timer = window.setTimeout(() => { cleanup(); resolve(); }, ms);
+        const onAbort = () => { window.clearTimeout(timer); cleanup(); reject(new Error('cancelled')); };
         const cleanup = () => signal?.removeEventListener('abort', onAbort);
         signal?.addEventListener('abort', onAbort, { once: true });
     });

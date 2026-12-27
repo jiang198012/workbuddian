@@ -259,11 +259,11 @@ export async function renderMarkdownContent(view: WorkbuddianChatView, bubble: H
 
     // 查找或创建 Markdown 容器（复用已有容器避免频繁 DOM 创建）
     let markdownContainer = bubble.querySelector('.workbuddian-markdown-content');
-    if (!(markdownContainer instanceof HTMLElement)) {
+    if (!markdownContainer?.instanceOf(HTMLElement)) {
         markdownContainer = bubble.createDiv({ cls: 'workbuddian-markdown-content' });
     }
 
-    if (!(markdownContainer instanceof HTMLElement)) return;
+    if (!markdownContainer?.instanceOf(HTMLElement)) return;
 
     // 关键:始终把 Markdown 容器锚定在 bubble 末尾(思考块/工具块之后)。
     // 之前用「插到思考块之前」的写法,但思考块/工具块会在流式过程中被重建,
@@ -272,14 +272,14 @@ export async function renderMarkdownContent(view: WorkbuddianChatView, bubble: H
     const lastBlock = (() => {
         const thinking = bubble.querySelector('.workbuddian-thinking-block');
         const tools = bubble.querySelector('.workbuddian-tools-block');
-        if (thinking instanceof HTMLElement && tools instanceof HTMLElement) {
+        if (thinking?.instanceOf(HTMLElement) && tools?.instanceOf(HTMLElement)) {
             // 两者都存在:取 DOM 顺序更靠后的那个
             return thinking.compareDocumentPosition(tools) & Node.DOCUMENT_POSITION_FOLLOWING ? tools : thinking;
         }
-        return (thinking instanceof HTMLElement) ? thinking : (tools instanceof HTMLElement) ? tools : null;
+        return thinking?.instanceOf(HTMLElement) ? thinking : tools?.instanceOf(HTMLElement) ? tools : null;
     })();
 
-    if (lastBlock instanceof HTMLElement) {
+    if (lastBlock?.instanceOf(HTMLElement)) {
         // 只有当前不在正确位置时才移动,避免频繁 DOM 操作
         if (markdownContainer.previousElementSibling !== lastBlock) {
             lastBlock.insertAdjacentElement('afterend', markdownContainer);
@@ -302,7 +302,7 @@ export async function renderMarkdownContent(view: WorkbuddianChatView, bubble: H
     // 代码块级复制：给每个 <pre> 包一层容器 + 右上角复制钮（hover 代码块浮出）。
     // 消息级复制在行操作里，但代码块往往很长，用户只想复制那一段。
     markdownContainer.querySelectorAll('pre').forEach((pre) => {
-        if (!(pre instanceof HTMLElement)) return;
+        if (!pre.instanceOf(HTMLElement)) return;
         if (pre.querySelector('.workbuddian-code-copy-wrap')) return; // 已包过
 
         const wrap = pre.createDiv({ cls: 'workbuddian-code-copy-wrap' });

@@ -245,7 +245,7 @@ export function migrateSettings(stored: unknown): WorkbuddianSettings {
 /** RFC4122 v4 uuid：优先加密随机源，退回 Math.random（测试锁定 8-4-4-4-12 与版本位） */
 export function generateId(): string {
     const bytes = new Uint8Array(16);
-    const csp = (globalThis as { crypto?: { getRandomValues?: (b: Uint8Array) => void } }).crypto;
+    const csp = window.crypto;
     if (csp?.getRandomValues) {
         csp.getRandomValues(bytes);
     } else {

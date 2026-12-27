@@ -1,6 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { createServer, type ServerResponse } from 'http';
+import { createServer, type IncomingMessage, type ServerResponse } from 'http';
 import type { Socket } from 'net';
 import { spawn } from 'child_process';
 import { createHash, randomBytes, timingSafeEqual } from 'crypto';
@@ -103,8 +103,8 @@ async function accountBroker(configDir: string, runtime: ReturnType<typeof insta
             if (Date.now() >= deadline) throw new Error('WorkBuddy 本地账号代理未就绪，请确认已正常启动并登录；未重发任何消息');
         }
         await new Promise<void>((resolve, reject) => {
-            const abort = () => { clearTimeout(timer); reject(cancelled()); };
-            const timer = setTimeout(() => { signal?.removeEventListener('abort', abort); resolve(); }, 200);
+            const abort = () => { window.clearTimeout(timer); reject(cancelled()); };
+            const timer = window.setTimeout(() => { signal?.removeEventListener('abort', abort); resolve(); }, 200);
             signal?.addEventListener('abort', abort, { once: true });
             if (signal?.aborted) abort();
         });
@@ -133,7 +133,7 @@ export async function startWorkbuddyNative(configDir: string, scriptPath: string
         if (!res.headersSent) res.writeHead(422, { 'content-type': 'application/json' });
         res.end(JSON.stringify({ error: { type: 'workbuddy_local_transport', code, message } }));
     };
-    const server = createServer(async (req, res) => {
+    const handleRequest = async (req: IncomingMessage, res: ServerResponse) => {
         const controller = new AbortController();
         active.add(controller);
         const abort = () => { if (!res.writableEnded) controller.abort(); };
@@ -151,14 +151,17 @@ export async function startWorkbuddyNative(configDir: string, scriptPath: string
             }
             const chunks: Buffer[] = [];
             let size = 0;
-            for await (const chunk of req) {
+            for await (const chunk of req as AsyncIterable<Buffer>) {
                 size += chunk.length;
                 if (size > 655_360) { res.writeHead(413); res.end('WorkBuddy 本地账号代理请求过大，请减少本轮上下文'); return; }
                 chunks.push(chunk);
             }
             if (controller.signal.aborted) return;
             const headers: Record<string, string> = {};
-            for (const key of ['content-type', 'accept']) if (typeof req.headers[key] === 'string') headers[key] = req.headers[key] as string;
+            for (const key of ['content-type', 'accept']) {
+                const value = req.headers[key];
+                if (typeof value === 'string') headers[key] = value;
+            }
             const result = await broker!.requestFetch({ method: req.method!, path: url.pathname, headers,
                 query: Object.fromEntries(url.searchParams), ...(size ? { body_b64: Buffer.concat(chunks).toString('base64') } : {}) }, controller.signal);
             if (controller.signal.aborted) return;
@@ -183,7 +186,8 @@ export async function startWorkbuddyNative(configDir: string, scriptPath: string
         } finally {
             active.delete(controller); res.removeListener('close', abort);
         }
-    });
+    };
+    const server = createServer((req, res) => { void handleRequest(req, res); });
     server.requestTimeout = 60_000;
     server.headersTimeout = 10_000;
     server.maxConnections = 16;
@@ -199,8 +203,8 @@ export async function startWorkbuddyNative(configDir: string, scriptPath: string
             if (proc && !exited) {
                 proc.kill('SIGTERM');
                 const wait = (ms: number) => new Promise<boolean>(resolve => {
-                    const timer = setTimeout(() => resolve(false), ms);
-                    exit!.then(() => { clearTimeout(timer); resolve(true); });
+                    const timer = window.setTimeout(() => resolve(false), ms);
+                    void exit!.then(() => { window.clearTimeout(timer); resolve(true); });
                 });
                 if (!await wait(5000)) { proc.kill('SIGKILL'); if (!await wait(5000)) throw new Error('WorkBuddy own worker cleanup could not be confirmed'); }
             }
@@ -212,6 +216,7 @@ export async function startWorkbuddyNative(configDir: string, scriptPath: string
     // 获取资源期间不能提前完成 dispose；否则 await 后到达的 broker 会逃过清理。
     const abort = () => { rejectEndpoint?.(cancelled()); if (proc && !exited) proc.kill('SIGTERM'); };
     signal?.addEventListener('abort', abort, { once: true });
+    const assertUsable = () => { if (signal?.aborted) throw cancelled(); if (connectionError) throw connectionError; };
     try {
         const runtime = installedRuntime(scriptPath);
         broker = await accountBroker(configDir, runtime, signal, error => {
@@ -219,12 +224,10 @@ export async function startWorkbuddyNative(configDir: string, scriptPath: string
             // 只终止本插件创建的子进程，令当前请求失败；下一条用户消息才尝试重连。
             if (proc && !exited) proc.kill('SIGTERM');
         });
-        if (signal?.aborted) throw cancelled();
-        if (connectionError) throw connectionError;
+        assertUsable();
         const productPath = path.join(path.dirname(fs.realpathSync(scriptPath)), '..', 'product.json');
-        const modelConfig = await loadWorkbuddyModelConfig(broker, JSON.parse(fs.readFileSync(productPath, 'utf8')), signal);
-        if (signal?.aborted) throw cancelled();
-        if (connectionError) throw connectionError;
+        const modelConfig = await loadWorkbuddyModelConfig(broker, JSON.parse(fs.readFileSync(productPath, 'utf8')) as { models?: unknown; agents?: unknown }, signal);
+        assertUsable();
         const cache = path.join(configDir, 'workbuddian'); ownedDirectory(cache, true);
         const workerDir = path.join(cache, createHash('sha256').update(fs.realpathSync(cwd)).digest('hex')); ownedDirectory(workerDir, true);
         const reaped = reapStaleWorkers(workerDir, ownedWorkerPids);
@@ -250,11 +253,10 @@ export async function startWorkbuddyNative(configDir: string, scriptPath: string
         // 仅恢复已安装的目录型 skills，不读取宿主账号、会话或 settings。
         env.CODEBUDDY_SESSION_SKILL_DIRS = [path.join(configDir, 'skills'), path.join(configDir, 'connectors', 'skills')]
             .filter(dir => { try { return fs.lstatSync(dir).isDirectory(); } catch { return false; } }).join(path.delimiter);
-        if (signal?.aborted) throw cancelled();
-        if (connectionError) throw connectionError;
+        assertUsable();
         const endpoint = new Promise<string>((resolve, reject) => {
             rejectEndpoint = reject;
-            const timer = setTimeout(() => reject(new Error('WorkBuddy 内置 CLI 启动超时；未发送用户消息')), 30_000);
+            const timer = window.setTimeout(() => reject(new Error('WorkBuddy 内置 CLI 启动超时；未发送用户消息')), 30_000);
             let buffer = '', announced = false;
             // .cmd/.exe 的旧 args 没有 Node 入口；桌面运行时始终显式传安装包内的 JS。
             const workerArgs = workbuddyNativeArgs(scriptPath, args, runtime?.script);
@@ -281,20 +283,19 @@ export async function startWorkbuddyNative(configDir: string, scriptPath: string
                     const line = buffer.slice(0, newline).replace(/\x1b\[[0-9;]*m/g, ''); buffer = buffer.slice(newline + 1);
                     const match = /^\s*Endpoint\s+(http:\/\/127\.0\.0\.1:(\d+))\/?\s*$/.exec(line);
                     if (match && Number(match[2]) > 0 && Number(match[2]) <= 65535) {
-                        announced = true; buffer = ''; clearTimeout(timer); resolve(match[1]); return;
+                        announced = true; buffer = ''; window.clearTimeout(timer); resolve(match[1]); return;
                     }
                 }
             });
             // 启动日志可能包含本地密码，绝不写入插件日志或错误内容。
             proc.stderr!.on('data', () => {});
-            const clear = () => clearTimeout(timer);
+            const clear = () => window.clearTimeout(timer);
             proc.once('close', clear); proc.once('error', clear);
             signal?.addEventListener('abort', clear, { once: true });
             void exit.then(() => signal?.removeEventListener('abort', clear));
         });
         const result = await endpoint;
-        if (signal?.aborted) throw cancelled();
-        if (connectionError) throw connectionError;
+        assertUsable();
         // Obsidian 关窗不调用 onunload，异步 dispose 执行不到；窗口卸载时只能同步终止自有子进程。
         const killNow = () => { if (proc && !exited) { try { proc.kill('SIGTERM'); } catch { /* 已退出 */ } } };
         return { endpoint: result, authToken: gatewayPassword, dispose, killNow };

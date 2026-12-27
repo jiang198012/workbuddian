@@ -41,8 +41,8 @@ exports.activate = async function(wb) {
             if (!Array.isArray(result)) throw new Error('Unsupported WorkBuddy sidecar API');
         });
         pending = Promise.race([invoke, new Promise((resolve, reject) => {
-            timer = setTimeout(() => reject(new Error('WorkBuddy host warmup timed out')), 90000);
-        })]).finally(() => { clearTimeout(timer); pending = undefined; });
+            timer = window.setTimeout(() => reject(new Error('WorkBuddy host warmup timed out')), 90000);
+        })]).finally(() => { window.clearTimeout(timer); pending = undefined; });
         return pending;
     }
     // 不接收 prompt、Vault 路径、任意 RPC 或权限参数；认证 nonce 只用于本机的这一服务实例。
@@ -114,7 +114,7 @@ export function installWorkbuddyWarmup(configDir: string): string {
         owned(dir, 'directory');
         const file = path.join(dir, 'extension.json');
         owned(file, 'file');
-        const manifest = JSON.parse(fs.readFileSync(file, 'utf8'));
+        const manifest = JSON.parse(fs.readFileSync(file, 'utf8')) as { id?: unknown; managedBy?: unknown };
         if (manifest.id !== ID || manifest.managedBy !== 'workbuddian') throw new Error('已有扩展不属于 Workbuddian，拒绝覆盖');
     } else fs.mkdirSync(dir, { mode: 0o700 });
     const files: Record<string, string> = {
@@ -144,7 +144,7 @@ export async function warmupWorkbuddy(configDir: string, signal?: AbortSignal): 
         owned(fs.realpathSync(configDir), 'directory'); owned(path.dirname(dir), 'directory'); owned(dir, 'directory');
         const file = path.join(dir, 'endpoint.json');
         owned(file, 'file');
-        metadata = JSON.parse(fs.readFileSync(file, 'utf8'));
+        metadata = JSON.parse(fs.readFileSync(file, 'utf8')) as typeof metadata;
         if (metadata.version !== 1 || metadata.endpoint !== endpointFor(dir)
             || !Number.isSafeInteger(metadata.pid) || metadata.pid <= 0 || !/^[a-f0-9]{64}$/.test(metadata.token)) throw new Error('Invalid warmup metadata');
         process.kill(metadata.pid, 0);
@@ -161,23 +161,23 @@ export async function warmupWorkbuddy(configDir: string, signal?: AbortSignal): 
         let buffer = '', settled = false;
         const finish = (error?: Error) => {
             if (settled) return;
-            settled = true; clearTimeout(timer); signal?.removeEventListener('abort', abort); socket.destroy();
+            settled = true; window.clearTimeout(timer); signal?.removeEventListener('abort', abort); socket.destroy();
             if (error) reject(error); else resolve();
         };
         const abort = () => finish(new Error('WorkBuddy 初始化取消'));
-        const timer = setTimeout(() => finish(new Error('WorkBuddy 初始化超时，未重发任何用户消息，请检查宿主后重试')), 95_000);
+        const timer = window.setTimeout(() => finish(new Error('WorkBuddy 初始化超时，未重发任何用户消息，请检查宿主后重试')), 95_000);
         signal?.addEventListener('abort', abort, { once: true });
         if (signal?.aborted) { abort(); return; }
         socket.setEncoding('utf8');
         socket.on('connect', () => socket.write(JSON.stringify({ method: 'warmup', token: metadata.token }) + '\n'));
         socket.on('error', () => finish(new Error('WorkBuddy 连接扩展连接失败，请确认宿主已启动')));
         socket.on('close', () => finish(new Error('WorkBuddy 连接扩展已断开，请重试')));
-        socket.on('data', chunk => {
+        socket.on('data', (chunk: string) => {
             buffer += chunk;
             if (buffer.length > 1024) { finish(new Error('Invalid WorkBuddy warmup response')); return; }
             if (!buffer.includes('\n')) return;
             try {
-                const result = JSON.parse(buffer.trim());
+                const result = JSON.parse(buffer.trim()) as { ready?: unknown; version?: unknown };
                 finish(result.ready === true && result.version === 1 ? undefined : new Error('WorkBuddy 初始化失败，请检查宿主登录或稍后重试'));
             } catch { finish(new Error('Invalid WorkBuddy warmup response')); }
         });

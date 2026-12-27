@@ -16,7 +16,7 @@ async function collectEditResult(api: ChatProvider, sessionId: string, prompt: s
 }
 
 class InstructionModal extends Modal {
-    constructor(app: App, private onSubmit: (instruction: string) => void) { super(app); }
+    constructor(app: App, private onSubmit: (instruction: string) => Promise<void>) { super(app); }
     onOpen() {
         this.titleEl.setText(t('inline.editTitle'));
         let value = '';
@@ -27,7 +27,7 @@ class InstructionModal extends Modal {
             .addButton(b => b.setButtonText(t('inline.editBtn')).setCta().onClick(() => {
                 if (!value.trim()) { new Notice(t('inline.instructionRequired')); return; }
                 this.close();
-                this.onSubmit(value.trim());
+                void this.onSubmit(value.trim());
             }));
     }
     onClose() { this.contentEl.empty(); }
